@@ -45,6 +45,23 @@ jobs:
             cargo-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', '**/Cargo.toml',
             'Cargo.lock', '.github/workflows/quality-gate.yml') }}
       - run: cargo fmt --all --check
+      # SPEC.md §5.5 forbids candle, candle-mi, CUDA and other Brightfield crates in brightfield-formats,
+      # and §11 adds GPU crates. This step fails if `cargo tree` fails, or if the tree of normal, build
+      # and dev dependencies, with every feature on and for every target platform, holds a crate named
+      # candle, cust, metal, objc2-metal or brightfield (alone or followed by - or _), or one whose name
+      # starts with cuda, other than brightfield-formats itself. `shell: bash` adds pipefail.
+      - name: "brightfield-formats: no candle, CUDA, Metal or Brightfield crates in its tree"
+        shell: bash
+        run: |
+          tree=$(cargo tree -p brightfield-formats --locked --all-features --target all \
+                   -e normal,build,dev --prefix none --format '{p}')
+          bad=$(printf '%s\n' "$tree" | awk '
+                  $1 ~ /^(candle|cust|metal|brightfield)($|[-_])|^cuda|^objc2-metal($|[-_])/ \
+                    && $1 != "brightfield-formats" { print $1 }' | sort -u)
+          if [ -n "$bad" ]; then
+            echo "brightfield-formats must not depend on:" $bad
+            exit 1
+          fi
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo build --workspace --all-targets --locked
       - run: cargo test --workspace --locked

@@ -1,2 +1,7 @@
 .DS_Store
 /target
+
+# Run outputs and feature maps: two of the large artifacts SPEC.md §12 keeps out of git. Model
+# weights and activation stores get patterns once they have a fixed location.
+/runs
+/maps
