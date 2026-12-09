@@ -1,7 +1,8 @@
 //! Repository checks of SPEC.md. Run as `cargo xtask <command>`:
 //!
 //! - `trace`: rules, conformance vectors, and rule references agree (§B.13).
-//! - `lint-claims`: mentions of defaults agree with the defaults table; retired claims stay out.
+//! - `lint-claims`: the mentions of defaults its patterns find agree with the defaults table,
+//!   and the old wording of retired sentences stays out.
 //! - `claude-md`: CLAUDE.md's copy of §12 matches SPEC.md.
 //! - `versions`: spec, formats, crate and FVF versions agree.
 //! - `layout`: directories named in backticked paths are in the §5 tree.

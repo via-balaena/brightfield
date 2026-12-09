@@ -10,9 +10,9 @@ When an entry is settled, record the outcome and its referent (vector, test, mea
 ## Decided
 
 - **N1. Who computes the expected values in conformance vectors?**
-  Decided 2026-12-09: `brightfield-formats` and an independent Python reference in `scripts/conformance/`. A vector counts only when both agree. Recorded in CLAUDE.md (decision 2) and SPEC.md §5.4; the first vectors that test it arrive in L2.
+  Decided 2026-12-09: `brightfield-formats` and an independent Python reference in `scripts/conformance/`. A vector counts only when both agree. Recorded in CLAUDE.md (decision 2) and SPEC.md §5.4; the first vectors arrived in L1 (`formats/testdata/`).
 - **N3. May dictionary and feature IDs change before formats 1.0?**
-  Decided 2026-12-09: yes. IDs record a hash-scheme version, and a pre-1.0 formats bump may change them, with vectors updated in the same PR. Stable from 1.0. Recorded in CLAUDE.md (decision 5); the scheme-version field is L1 work (P0-14).
+  Decided 2026-12-09: yes. IDs record a hash-scheme version, and a pre-1.0 formats bump may change them, with vectors updated in the same PR. Stable from 1.0. Recorded in CLAUDE.md (decision 5). L1 records the scheme version in every manifest (`hash_scheme`, rule `version.hash-scheme-recorded`); the ID strings record it from L5, with the ID grammar.
 - **N2. How are rules named, so a script can link every normative rule to its vectors?**
   Decided 2026-12-09: semantic slugs, such as `version.syntax`, written next to the rule. Recorded in SPEC.md §B.13; checked by `cargo xtask trace`.
 - **P0-15. When the spec text and a conformance vector disagree, which wins?**
@@ -69,7 +69,7 @@ The plan points here. With the Decided section above, this table holds every "Ow
 
 The reviewers' simulations used their own stated assumptions. They show that a mechanism exists, not how large it is on real models.
 
-- **S1 (P2a-2).** Is `same-dict`'s `doc_bootstrap_z` calibrated near the minimum count (20 firings, 10 documents)? The review's simulation found a rejection rate of 0.0087 at nominal 0.001 with about 24 firings in 12 documents.
+- **S1 (P2a-2).** Is `same-dict`'s `doc_bootstrap_z` calibrated near the minimum count (20 firings, 10 documents)? The review's simulation found a rejection rate of 0.0087 at nominal 0.001 with about 24 firings in 12 documents. And the Phase 2a go/no-go compares two disjoint halves of one store, which have no paired documents: how does the bootstrap run there?
   - Settled by: a Rust simulation kept as a regression test, plus A versus A on disjoint document halves of a SmolLM2 statistics store, against a pass bound registered before the run.
   - When: Phase 2a (L10).
 - **S2 (P2a-3).** Does subtracting the median log ratio turn unchanged features into calls when many features shift?
@@ -78,8 +78,8 @@ The reviewers' simulations used their own stated assumptions. They show that a m
 - **S3 (P2a-4).** Does KL recovery against random feature sets separate real calls from a selection by coverage alone? A reviewer's quadratic surrogate says it may not.
   - Settled by: a baseline matched on activation-change mass, computed on SmolLM2.
   - When: Phase 2a (L10).
-- **S4 (N11).** SmolLM2 has no pair of models with no change between them, so a null for continued training exists only with Phase 3's sham pairs. The Phase 2 gate is recorded as provisional until then.
-  - Settled by: re-running the Phase 2 gate statistics on sham pairs.
+- **S4 (N11).** SmolLM2 has no pair of models with no change between them, so a null for continued training exists only with Phase 3's sham pairs. The Phase 2b go/no-go is recorded as provisional until then.
+  - Settled by: re-running the Phase 2b go/no-go statistics on sham pairs.
   - When: Phase 3 (L12).
 - **S5 (P2b-3, P2b-4).** The `match` score includes the activation correlation r. Does r fall as coverage changes, so that large shifts are never matched? And is r undefined (0/0) for sparse features on the 500-document evaluation store?
   - Settled by: firing counts from Phase 1 maps, and a simulation comparing alternatives such as decoder cosine alone or correlation over positions where both features are active.
@@ -126,9 +126,12 @@ The reviewers' simulations used their own stated assumptions. They show that a m
 - **S19 (A-15).** What does an exact screen cost, and how large is the prompt panel?
   - Settled by: measuring a screen of one map on Gemma-2-2B.
   - When: Phase 4 (L13).
-- **S20 (A-2, A-3).** CellGemma's shared token prefix was 84 and 65 positions in the model card's two examples, and its layers 24–41 reuse keys and values computed at layers 22 and 23. Is the prefix long enough for experiment 1 to say anything, and does KL recovery stop at layer 22, or recompute the shared keys and values from the patched stream?
-  - Settled by: the prefix-length distribution over the experiment's corpus, and a check that `B_rest(h)` reproduces B's logits at a few layers on both sides of 22.
+- **S20 (A-2, A-3).** CellGemma's shared token prefix ends at or before the first gene token, which in the model card's two examples falls inside the perturbation description; and its layers 24–41 reuse keys and values computed at layers 22 and 23. Is the prefix long enough for experiment 1 to say anything, and does KL recovery stop at layer 22, or recompute the shared keys and values from the patched stream?
+  - Settled by: the prefix-length distribution over the experiment's corpus, measured by a script under L6's rule for BOS tokens (A-4), and a check that `B_rest(h)` reproduces B's logits at a few layers on both sides of 22.
   - When: Phase 4 (L13), before experiment 1.
+- **S21 (A-15).** What is the largest model whose fp32 captures and diff-SAE training fit on a 12 GB GPU?
+  - Settled by: peak GPU memory measured during Phase 2b's first fp32 captures and diff-SAE training, then on Gemma-2-2B.
+  - When: Phase 2b (L11).
 
 ## Expected revisits
 
@@ -141,4 +144,4 @@ Places where a later layer can reopen an earlier one. When one happens, the chan
 - **Cy8.** Phase 3 can change statistics defaults and FVF test and null names, so that vocabulary has to stay extensible within a MAJOR version.
 - **Cy9.** Changing the `match` score (S5) reopens the evidence for Phase 1's default architecture and for FQ v0.
 - **Cy10.** The measured cost of a `B_rest` run (review C-2) may force a redesign of the null, which changes the FVF `null` key and S13.
-- **Cy11.** Whether the Phase 2 gate is valid can only be checked at L12 (S4).
+- **Cy11.** Whether the Phase 2b go/no-go is valid can only be checked at L12 (S4).

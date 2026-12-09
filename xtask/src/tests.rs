@@ -85,6 +85,7 @@ const DEFAULTS: &[Default] = &[Default {
 const RETIRED: &[Retired] = &[Retired {
     finding: "X-1",
     pattern: r"bad old claim",
+    was: "the bad old claim",
 }];
 
 static NEXT: AtomicUsize = AtomicUsize::new(0);
@@ -253,7 +254,7 @@ fn lint_catches_a_retired_claim_outside_the_changelogs() {
             "A retired claim would be bad.",
             "The bad old claim is back.",
         )],
-        "retired claim (X-1) is back",
+        "retired wording (X-1) is back",
     );
 }
 
@@ -283,7 +284,10 @@ fn lint_catches_a_table_row_without_patterns() {
 
 #[test]
 fn claude_md_catches_a_stale_copy() {
-    assert_one(&[("CLAUDE.md", "- two", "- zwei")], "differs from bullet 2");
+    assert_one(
+        &[("CLAUDE.md", "- two", "- zwei")],
+        "differs at line 2 of the list",
+    );
 }
 
 #[test]
@@ -334,5 +338,111 @@ fn layout_catches_a_directory_missing_from_the_tree() {
     assert_one(
         &[("SPEC.md", "├── docs/\n└── bench/", "└── docs/")],
         "names directory bench/",
+    );
+}
+
+#[test]
+fn every_retired_pattern_matches_the_wording_it_retires() {
+    for retired in claims::RETIRED {
+        let re = regex::Regex::new(retired.pattern).unwrap();
+        assert!(
+            re.is_match(retired.was),
+            "{}: {:?} doesn't match {:?}",
+            retired.finding,
+            retired.pattern,
+            retired.was
+        );
+    }
+}
+
+#[test]
+fn trace_checks_every_rule_in_a_list_of_references() {
+    assert_one(
+        &[(
+            "SPEC.md",
+            "breaking rule `version.syntax`",
+            "breaking rules `version.syntax` and `version.nope`",
+        )],
+        "refers to rule version.nope",
+    );
+}
+
+#[test]
+fn trace_reads_a_capitalized_reference() {
+    assert_one(
+        &[(
+            "SPEC.md",
+            "- A file breaking",
+            "- Rule `version.nope` is cited.\n- A file breaking",
+        )],
+        "refers to rule version.nope",
+    );
+}
+
+#[test]
+fn trace_skips_a_code_span_that_is_not_a_rule_id() {
+    assert_eq!(
+        errors(&[(
+            "SPEC.md",
+            "- A file breaking",
+            "- The rule `--strict` is a flag.\n- A file breaking",
+        )]),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn trace_catches_an_empty_pending_reason() {
+    // The rejected entry no longer covers its rule, which is reported too.
+    let errors = errors(&[(
+        "formats/pending.json",
+        "\"reason\": \"later\"",
+        "\"reason\": \" \"",
+    )]);
+    assert!(
+        errors
+            .iter()
+            .any(|e| e.ends_with("needs a rule and a non-empty reason")),
+        "{errors:#?}"
+    );
+}
+
+#[test]
+fn claude_md_catches_a_continuation_line() {
+    assert_one(
+        &[("CLAUDE.md", "- two\n", "- two\nException: skip it.\n")],
+        "differs at line 3 of the list",
+    );
+}
+
+#[test]
+fn versions_catches_an_fvf_example_that_is_not_at_the_start_of_its_line() {
+    assert_one(
+        &[("SPEC.md", "##fvf_version=0.7", "  ##fvf_version=0.6")],
+        "##fvf_version=0.6",
+    );
+}
+
+#[test]
+fn a_heading_inside_a_code_fence_does_not_end_a_changelog() {
+    assert_eq!(
+        errors(&[(
+            "SPEC.md",
+            "**v0.1**\n- start\n",
+            "**v0.1**\n- start\n\n```\n# example\n```\n\n- the bad old claim, recorded.\n",
+        )]),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn lint_ignores_trailing_zeros_after_a_decimal_point() {
+    assert_eq!(
+        errors(&[(
+            "SPEC.md",
+            "| `replicates` | `5` |",
+            "| `replicates` | `5.0` |"
+        )]),
+        Vec::<String>::new()
     );
 }

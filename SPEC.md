@@ -100,8 +100,8 @@ brightfield/
 │   ├── brightfield-bench/     # truth sets, planted-difference pairs, scoring (§10.3)
 │   ├── brightfield-graph/     # attribution graphs (Phase 5)
 │   └── brightfield-cli/       # `brightfield` binary
-├── xtask/                     # repository checks of this file (`cargo xtask check`): rule traceability (§B.13), defaults, the §12 copy in CLAUDE.md
-├── formats/                   # JSON schemas (formats/schemas/), conformance vectors (formats/testdata/), rules still without vectors (formats/pending.json)
+├── xtask/                     # repository checks of this file (`cargo xtask check`; xtask/src/main.rs lists them)
+├── formats/                   # JSON schemas (formats/schemas/), conformance vectors (formats/testdata/), invalid vector files (formats/invalid-vectors/), rules still without vectors (formats/pending.json)
 ├── fixtures/                  # tiny models, corpora, and reference outputs for tests
 ├── bench/                     # truth-set packages (§B.12), e.g. bench/toy-v0
 ├── panels/                    # versioned prompt panels for screens (§10.5)
@@ -176,11 +176,11 @@ brightfield/
 
 The formats, quality fields, and truth sets are meant to outlive any one tool, as VCF and BAM have in genomics. So they're kept separate from the pipeline:
 
-- **Appendix B is the source of truth.** It defines identifiers, manifests, `.bfmap` maps, activation stores, FVF, provenance, licensing, comparability keys, quality and evidence fields, truth-set packages, and the scoring protocol. It has its own version number, independent of tool releases, and §7 only summarizes it. It lives in this file for now and is published as a standalone document when it reaches 1.0.
+- **Appendix B is the source of truth**, with its conformance vectors, which win where the two disagree (§B.13). It defines identifiers, manifests, `.bfmap` maps, activation stores, FVF, provenance, licensing, comparability keys, quality and evidence fields, truth-set packages, and the scoring protocol. It has its own version number, independent of tool releases, and §7 only summarizes it. It lives in this file for now and is published as a standalone document when it reaches 1.0.
 - **`brightfield-formats` is a small, standalone crate.** It reads, writes, and validates every format, and depends only on light crates (`serde`, `serde_json`, `arrow`/`parquet`, `safetensors`, `sha2`). It MUST NOT depend on candle, candle-mi, CUDA, or any other Brightfield crate, so another Rust project can use the formats without pulling in the pipeline. It is published to crates.io on its own, and its version tracks the format versions.
 - **All other crates use `brightfield-formats`** for every file they read or write; no crate writes a format by hand.
 - **Truth sets are released as standalone data packages** (§B.12): versioned, with their own licenses and a documented scoring protocol, so any tool can be scored against them, not just Brightfield.
-- **Conformance:** JSON Schemas and valid and invalid test vectors in `formats/` define correct behavior. `brightfield validate <path>` checks any output against them.
+- **Conformance:** `formats/` holds the conformance vectors and the JSON Schemas (§B.13). `brightfield validate <path>` checks any output against the schemas.
 
 ## 6. Pipeline stages
 
@@ -246,7 +246,7 @@ Diffing two separately trained dictionaries mixes dictionary noise with real mod
 
 #### 6.5.1 Requirements
 - `same-dict`, `diff-sae`, and `crosscoder` compare activations position by position, so A and B must share architecture, `d_model`, the **tokenization of the diffed corpus**, and (for `same-dict`) residual basis. In practice this means a **fine-tune lineage** (base vs fine-tune, or checkpoints of one run). `brightfield diff` refuses pairs that fail the structural checks. `match` also needs a shared tokenizer for activation correlation; different families go through `conserve` (§10.6).
-- **Extended vocabularies:** some fine-tunes add tokens (e.g. CellGemma's gene tokens). The base model has no trained embeddings for them, so those positions can't be diffed. Worse, in a causal model every *later* position attends to them, so B's activations after the first added token are conditioned on inputs A never learned. `brightfield diff` therefore diffs only documents whose tokenization is identical in both models, or, with `--shared-prefix`, only the positions **before the first token where the two tokenizations differ** in each document, reporting the fraction excluded. That boundary can come before the first added token: the tokenizer that adds tokens can also split the text before them differently (Appendix A). Positions with added tokens are analyzed with a single-model map of B instead.
+- **Extended vocabularies:** some fine-tunes add tokens (e.g. CellGemma's gene tokens). The base model has no trained embeddings for them, so those positions can't be diffed. Worse, in a causal model every *later* position attends to them, so B's activations after the first added token are conditioned on inputs A never learned. `brightfield diff` therefore diffs only documents whose tokenization is identical in both models, or, with `--shared-prefix`, only the positions **before the first token where the two tokenizations differ** in each document, reporting the fraction excluded. Positions with added tokens are analyzed with a single-model map of B instead.
 - **Validity check for `same-dict`:** report A's dictionary loss recovered on B's activations next to its value on A. If it drops by more than a configured threshold, the residual basis has drifted too far, and the report warns that `same-dict` results are unreliable (`FILTER` gets `low_validity`).
 - **Inputs:** paired training stores (or a difference store) for training diff dictionaries, paired **statistics stores** (§6.1) for coverage statistics, and paired **evaluation stores** (§6.1) for KL recovery and KL-based statistics.
 
@@ -548,8 +548,8 @@ Each milestone ends with tests passing on CPU and a short report in `docs/milest
 - **Time box:** Phases 0–3 have estimates in weeks; Phases 4–5 get theirs when they're planned, before they start. If a phase takes more than twice its estimate, pause and re-scope before continuing.
 - **Phase 0:** candle-mi runs SmolLM2-135M (or the documented substitute) on CUDA and CPU with logits matching the reference. If not, evaluate using candle-transformers directly for the model layer before going further.
 - **Phase 1:** on `toy-v0`, dictionaries recover the planted features with recall ≥ 0.8 for features above a minimum frequency (fixed before running). If not, don't build diffing on these dictionaries.
-- **Phase 2a:** on two disjoint halves of one statistics store's documents (same model, same dictionary), `same-dict` calls `PASS` on no more features than a bound written in `docs/milestones/` before the run; and the KL-recovery sanity test passes. Calls on SmolLM2-135M vs Instruct are reported but not part of this check, which tests whether the statistics are calibrated, not whether the two models differ.
-- **Phase 2:** on SmolLM2-135M vs Instruct, `same-dict` or `diff-sae` produces variants passing `FILTER` (which includes the effect-size floor, §6.5.3), **and** their KL recovery is clearly above the random-feature baseline (§6.5.4). If not, the diff methods aren't finding real changes; reassess before building the benchmark around them.
+- **Phase 2a:** on two disjoint halves of one statistics store's documents (same model, same dictionary), `same-dict` calls `PASS` on no more features than a bound written in `docs/milestones/` before the run; and the KL-recovery sanity test passes. The halves have no paired documents, so how `same-dict`'s paired bootstrap runs on them is open (question S1 in `docs/open-questions.md`). Calls on SmolLM2-135M vs Instruct are reported but not part of this check, which tests whether the statistics are calibrated, not whether the two models differ.
+- **Phase 2b:** on SmolLM2-135M vs Instruct, `same-dict` or `diff-sae` produces variants passing `FILTER` (which includes the effect-size floor, §6.5.3), **and** their KL recovery is clearly above the random-feature baseline (§6.5.4). If not, the diff methods aren't finding real changes; reassess before building the benchmark around them.
 - **Phase 3:** on `planted-v1`, for `same-dict` and `diff-sae` separately, over the variant types each mode can call (`same-dict`: `SHIFT`, `DEL`; `diff-sae`: all), excluding don't-care regions: recall ≥ 0.7 among `PASS` calls, **and** the observed false discovery rate among `PASS` calls is at most 2α. If the false discovery rate check fails for a mode, that mode's QUAL ships labeled uncalibrated and its defaults are revisited.
 
 **Phase 0 — Foundations (weeks 1–2)**
@@ -583,7 +583,7 @@ Each milestone ends with tests passing on CPU and a short report in `docs/milest
 - `diff --mode same-dict` with the statistics of §6.5.3 (document bootstrap, effect floor, minimum count, FDR family), the validity check, and KL recovery against the random-feature baseline (§6.5.4).
 - FVF and its sidecar manifest implemented in `brightfield-formats` per §B.11, with test vectors; HTML report.
 - `knockout` using the exact ablation method in §6.6; knockout log format (§B.6.4).
-- Acceptance: unit tests prove knockouts leave the reconstruction error term intact, including for non-unit-norm decoders and normalized inputs; the KL-recovery sanity test (`Δ = h_B − h_A` gives recovery 1) passes; `same-dict` runs end-to-end on SmolLM2-135M vs Instruct.
+- Acceptance: unit tests prove knockouts leave the reconstruction error term intact, including for non-unit-norm decoders and normalized inputs; the KL-recovery sanity test (`Δ = h_B − h_A` gives recovery 1) passes; `same-dict` runs end-to-end on SmolLM2-135M vs Instruct; the Phase 2a go/no-go passes.
 
 **Review checkpoints.** The variant statistics were redesigned twice on paper (v0.12, v0.13) without code, so each part is reviewed before the first phase that builds it. Each checkpoint runs an **independent review**: the reviewer starts fresh, with no part in drafting the spec, on the strongest available model, and checks the sections against what earlier phases actually built, using the milestone reports in `docs/milestones/` for real numbers. Critical and Major findings are fixed in the spec (and in Appendix B, with a formats version bump) before the next phase starts, and the review and the changes are recorded in `docs/milestones/` and the changelog.
 - **Checkpoint 1, before Phase 2a:** §6.5.3 as `same-dict` uses it (the paired document bootstrap, effect floor, minimum count, FDR family), §6.5.4 (KL recovery), and §B.11 (FVF), checked against Phases 0–1 (e.g. measured store sizes, firing counts, and runtimes).
@@ -593,7 +593,7 @@ Each milestone ends with tests passing on CPU and a short report in `docs/milest
 **Phase 2b — diff-SAE and matched diffing (weeks 12–15)**
 - fp32 captures and difference stores (§6.1); diff-SAE training with two seeds; `diff --mode diff-sae` with the per-latent standardized null and document-bootstrap bounds (§6.5.3).
 - At least 5 seed replicates of A; full match score and `τ` (§6.5.2); `diff --mode match` limited to `SHIFT` candidates among matched pairs, with the replicate null standardized by coverage decile.
-- Acceptance: the Phase 2 go/no-go passes.
+- Acceptance: the Phase 2b go/no-go passes.
 
 **Phase 3 — Calibrated truth-set benchmark (weeks 16–21)**
 - Tiny-transformer training and the planted-pair construction of §10.3, with sham controls; `planted-v1` (at least 30 pairs and 200 planted variants) released as a standalone package with the §B.12 scoring protocol.
@@ -690,7 +690,7 @@ Nothing in Phases 0–5 should be built for these layers directly. Revisit after
 - **Truth-set realism:** planted mechanisms in small models may be cleaner than real ones in large models, so benchmark scores can overstate real-world accuracy. Keep adding harder truth sets, and report results per difficulty level.
 - **Screen cost:** exact single-feature screens scale with features × prompts; attribution-patching triage is required, and pairwise screens must be sampled.
 - **Untested statistics:** the tests, nulls, and effect floors in §6.5.3 are reasoned designs, not yet validated. Phase 3 truth sets are where they're checked, and defaults (effect floors, thresholds) may change as a result. The crosscoder null is left open until Phase 4, when crosscoders are built, and is decided on truth sets (§6.5.3).
-- **Cloud dependence for fp32 diffs:** fp32 weights take 4 bytes per parameter, so on a 12 GB GPU fp32 captures stop at about 2B parameters once activations need room (Gemma-2-2B's 2.6B take ~10.4 GB, §13); diff-SAEs on larger models so real-model diff-SAE work beyond SmolLM2 depends on rented GPUs.
+- **Cloud dependence for fp32 diffs:** fp32 weights take 4 bytes per parameter, so Gemma-2-2B's 2.6B take ~10.4 GB of a 12 GB GPU before any activations (§13). The largest model whose fp32 captures and diff-SAE training fit in 12 GB hasn't been measured (question S21 in `docs/open-questions.md`); beyond it, diff-SAE work depends on rented GPUs.
 - **Overlap with active research:** several groups are building diffing toolkits and evaluations. Interoperate and contribute (especially planted-difference truth sets) rather than duplicate.
 - **Licensing:** check model, dictionary, and truth-set licenses before redistributing any derived maps.
 - **Open:** should `.bfmap` also support single-file packaging (e.g. zip) for sharing? Should FVF support multi-sample diffs (cohort studies across many checkpoints)? Should cross-architecture diffing be a v2 goal?
@@ -718,11 +718,12 @@ Brightfield builds on or interoperates with:
 
 **v0.16**
 - Layer L1 of `docs/plan-spec-fixes.md`: conformance, versioning, traceability, and the plan's own rules. Appendix B goes to formats 0.4 (§B.14).
-- §11: two review checkpoints, before Phase 2a and before Phase 2b. They replace the one before Phase 2b, whose premise that Phases 0–2a don't use the variant statistics was false. Phase 2a gets a go/no-go, which checks calibration only. The time box covers Phases 4–5 once they're planned, and §12's bench rule covers diffing and scoring from Phase 3, when diffs are first benchmarked.
-- Contradictions where one side was out of date: `match` needs at least 5 replicates, so A's dictionary is trained at least 6 times; the `null` examples and §10.2's `diff-sae` null; coverage comes from the statistics stores; §7.2's `hash12` covers encoder and normalization settings; flags `A` and `P` use ≥; the crosscoder null is a Phase 4 decision; fp32 captures on 12 GB stop at about 2B parameters; bf16's precision; the §5 tree lists `bench/`, `panels/`, `invariance/`, `cases/`, `runs/`, `maps/`, and `xtask/`; two references.
-- Appendix C: a table of the default values this spec states in more than one place, which `cargo xtask lint-claims` checks every other mention against.
+- §11: two review checkpoints, before Phase 2a and before Phase 2b. They replace the one before Phase 2b, whose premise that Phases 0–2a don't use the variant statistics was false. Phase 2a gets a go/no-go, which checks calibration only, and the go/no-go labeled Phase 2 is Phase 2b's. The time box covers Phases 4–5 once they're planned, and §12's bench rule covers diffing and scoring from Phase 3, when diffs are first benchmarked.
+- Contradictions where one side was out of date: `match` needs at least 5 replicates, so A's dictionary is trained at least 6 times; the `null` examples and §10.2's `diff-sae` null; coverage statistics come from the statistics stores; §7.2's `hash12` covers encoder and normalization settings; flags `A` and `P` use ≥; the crosscoder null is a Phase 4 decision; the fp32 memory risk gives its arithmetic, not a size limit; bf16's precision; the §5 tree lists `bench/`, `panels/`, `invariance/`, `cases/`, `runs/`, `maps/`, and `xtask/`; two references.
+- Appendix C: a table of default values stated in more than one place. `cargo xtask lint-claims` checks the mentions its patterns find.
+- §5.5 points to §B.13 for conformance.
 - Citations: circuit-tracer moved to `decoderesearch`; arXiv 2602.11729 is Jiralerspong and Bricken's crosscoder paper; the diff-SAE results are Dumas, Minder, and Nanda's post.
-- Appendix A, checked against the model cards, configs, technical report, tokenizer, and transformers' implementation (sources listed there): CellGemma's parent is `google/gemma-4-E4B-it`, which v0.13 had replaced with the pretrained model; gene tokens also occur inside perturbation descriptions, so the shared prefix is short, and §6.5.1's `--shared-prefix` now ends where the two tokenizations first differ; Gemma 4 E4B's keys and values aren't unified, and its last 18 layers reuse those of layers 22 and 23.
+- Appendix A, checked against the model cards, configs, technical report, tokenizer, and transformers' implementation (sources listed there): CellGemma's parent is `google/gemma-4-E4B-it`, which v0.12 had replaced with the pretrained model; gene tokens also occur inside perturbation descriptions, so the shared prefix is short, and §6.5.1's `--shared-prefix` now ends where the two tokenizations first differ; Gemma 4 E4B's keys and values aren't unified, and its last 18 layers reuse those of layers 22 and 23.
 - Not recorded before: v0.6 added FVF's INFO key `COV_RATIO_ADJ`, and a later version renamed it `LOG2R_ADJ` without a changelog entry.
 
 **v0.15**
@@ -845,7 +846,7 @@ Brightfield builds on or interoperates with:
 - RDKit scripts in `scripts/` for SMILES variants and chemical fingerprints (§5.4); their outputs feed `brightfield invariance` and the Tanimoto baseline as files.
 
 **Experiments**
-1. **Feasibility check: what did fine-tuning change before the genes?** The model card's two example prompts contain 2,001 and 2,161 gene tokens: two lists of 1,000 genes, plus gene tokens inside the perturbation description. Gene tokens aren't special tokens, so they also match inside ordinary text: the first one falls inside the drug's SMILES string in the card's Panobinostat example, and at the start of the description in its MYC knockdown example. In a causal model every later position is conditioned on them, so the diff is restricted to the positions where both models' tokenizations agree (`--shared-prefix`, §6.5.1): the preamble and at most part of the perturbation description, 84 and 65 positions in those two examples. Run `same-dict` and `diff-sae` there and report KL recovery if the architecture checks allow it. This is deliberately small; it answers whether fine-tuning changed how the model reads perturbation descriptions. If the diff is thin, the write-up says so rather than over-reading it.
+1. **Feasibility check: what did fine-tuning change before the genes?** The model card's two example prompts contain 2,001 and 2,161 gene tokens: two lists of 1,000 genes, plus gene tokens inside the perturbation description. Gene tokens aren't special tokens, so they also match inside ordinary text: the first one falls inside the drug's SMILES string in the card's Panobinostat example, and at the start of the description in its MYC knockdown example. In a causal model every later position is conditioned on them, so the diff is restricted to the positions where both models' tokenizations agree (`--shared-prefix`, §6.5.1): at most the preamble and part of the perturbation description. Run `same-dict` and `diff-sae` there and report KL recovery if the architecture checks allow it. This is deliberately small; it answers whether fine-tuning changed how the model reads perturbation descriptions. If the diff is thin, the write-up says so rather than over-reading it.
    **Main result: a single-model map of B**, built over all positions, including gene tokens. Experiments 2–4 use this map.
 2. **Do features correspond to biology?** Run enrichment annotation (§6.4) on B's features against GO and Reactome. Cell sentences list genes in expression order, so features that track position in the list will appear to "enrich" for highly expressed housekeeping genes. Exclude features flagged `positional`, and add a baseline that enriches each feature's top genes by expression rank alone. Report how many features show significant enrichment after FDR correction, compared with a random dictionary, a shuffled-gene baseline, and the rank-only baseline.
 3. **Meaning or spelling? (synonymous inputs)** For a panel of drugs, generate several equivalent valid SMILES spellings of each molecule and run `brightfield invariance`. Features that track chemistry should be invariant; features that track the string won't be.
@@ -881,18 +882,18 @@ The key words MUST, MUST NOT, SHOULD, and MAY are used as in RFC 2119.
 - **Version strings:** a version is `MAJOR.MINOR`: two decimal integers written in ASCII digits, each from 0 to 4294967295, with no sign, no leading zero (except in `0` itself), and nothing else around them. A reader rejects a file whose version string has any other form. `rule:version.syntax`
 - **Before 1.0:** while MAJOR is `0`, any change may break compatibility, so a reader accepts a `0.x` file only if it implements exactly that version. `rule:version.zero-major-exact`
 - **From 1.0:** MINOR changes are additive (new optional fields, new enum values readers may treat as unknown), so a reader that implements any version of a MAJOR accepts every MINOR version of that MAJOR, older or newer. `rule:version.same-major-any-minor`
-- A reader rejects every other version, with an error that names the format, the file's version, and the versions it implements. `rule:version.reject-unsupported`
+- A reader rejects every other well-formed version, with an error that names the format, the file's version, and the versions it implements. `rule:version.reject-unsupported`
 - **MAJOR** changes may break compatibility. From 1.0, fields MUST NOT change meaning within a MAJOR version; a field whose meaning changes gets a new name.
-- **Operation `version.check`** (§B.13): the input holds `implemented`, the version strings a reader implements, and `file`, the version string a file declares. The result is `{"outcome": "accept"}`; or `{"outcome": "reject", "reason": "malformed"}` when `file` breaks rule `version.syntax`; or `{"outcome": "reject", "reason": "unsupported"}`.
+- **Operation `version.check`** (§B.13): the input is an object with exactly two keys: `implemented`, an array of the well-formed version strings a reader implements, and `file`, the string a file declares as its version. A vector whose input has any other form is invalid. The result is `{"outcome": "accept"}`; or `{"outcome": "reject", "reason": "malformed"}` when `file` breaks rule `version.syntax`; or `{"outcome": "reject", "reason": "unsupported"}`.
 - **Appendix and format versions:** this appendix has its own version, listed at the top, separate from tool versions. Each format also has its own version, recorded in its manifest's `format_version` (§B.5) or in its header, and listed below. A change to this appendix that changes a format bumps that format's version too.
 
 | `format` (§B.5) | Defined in | Version | Status |
 |---|---|---|---|
 | `activation-store` | §B.6.2 | 0.4 | core |
-| `bfdict` | §B.6.3 | 0.4 | core |
+| `bfdict` | §B.6.3 | 0.4 | core; crosscoder dictionaries provisional until Phase 4 |
 | `bfmap` | §B.6.1 | 0.4 | core |
 | `knockout-log` | §B.6.4 | 0.4 | core |
-| `fvf` | §B.11 | 0.7 | core |
+| `fvf` | §B.11 | 0.7 | core; variant types first used in Phase 4 provisional until then |
 | `bench-package` | §B.12 | 0.4 | core |
 | `bench-results` | §B.12.3 | 0.4 | core |
 | `screen` | §B.6.5 | 0.4 | provisional until Phase 4 |
@@ -1229,11 +1230,11 @@ A `generator/` directory holds `generator.json` and `embedding.safetensors`, and
 
 ### B.13 Conformance
 
-- **Rules:** each requirement an implementation must meet ends with its ID in a code span, after the prefix `rule:`. An ID is two or more segments joined by `.`; each segment is lowercase ASCII letters and digits, with single hyphens between words, as in `version.syntax`. IDs are names, not section numbers, so renumbering doesn't change them; a rule whose requirement changes gets a new ID. Statements about how this appendix itself changes carry no ID.
-- **Test vectors:** `formats/testdata/` holds strict JSON files (no duplicate keys, no `NaN` or `Infinity`). Each file is an object with exactly two keys: `op`, the operation its vectors exercise, and `vectors`, an array. Each vector is an object with `id` (unique in its file), `rules` (the IDs it tests, at least one), `input`, `expected`, and optionally `note`, and no other keys. Each operation is defined next to the rules it tests, as `version.check` is in §B.2. Validating a file is an operation too: each format's validation vectors give an input and the expected outcome.
+- **Rules:** a requirement that has an ID ends with it in a code span, after the prefix `rule:`. IDs are added section by section; `cargo xtask trace` lists the sections that have them. An ID is two or more segments joined by `.`; each segment is lowercase ASCII letters and digits, with single hyphens between words, as in `version.syntax`. IDs are names, not section numbers, so renumbering doesn't change them; a rule whose requirement changes gets a new ID. Statements about how this appendix itself changes carry no ID.
+- **Test vectors:** `formats/testdata/` holds vector files. A vector file is JSON with no duplicate keys, no unpaired surrogates in strings, no numbers (how numbers compare is defined when a vector first needs one), and no value nested more than 32 deep, counting the top-level object as depth 1. It is an object with exactly two keys: `op`, the operation its vectors exercise, and `vectors`, a non-empty array. Each vector is an object with `id`, a string unique in its file; `rules`, a non-empty array of the IDs it tests; `input`, valid input for the operation; `expected`; optionally `note`, a string; and no other keys. Both implementations reject a file that breaks any of this; `formats/invalid-vectors/` holds examples, each named for the reason it is rejected. Each operation is defined next to the rules it tests, as `version.check` is in §B.2. Validating a file is an operation too: each format's validation vectors give an input and the expected outcome.
 - **Every rule has a vector**, except the rules listed in `formats/pending.json`, each with the reason it has none yet.
 - **Two implementations:** a vector belongs to the conformance suite only when two independent implementations, written in different languages, compute its `expected` value: `brightfield-formats` and a reference implementation.
-- **Matching:** a result matches `expected` when the two are the same JSON value, with types kept apart: `1`, `1.0` and `true` are three different values.
+- **Matching:** a result matches `expected` when the two are the same JSON value. Vectors check what an operation returns; the wording of error messages is tested by `brightfield-formats`' own tests.
 - **Vectors win:** when this text and a vector in the suite disagree, the vector is authoritative, and the next version of this appendix corrects the text.
 - **Schemas:** JSON Schemas for every manifest live in `formats/schemas/`.
 - **Validator:** the `brightfield-formats` crate provides readers, writers, and validators with no dependency on models or GPUs.
@@ -1241,7 +1242,7 @@ A `generator/` directory holds `generator.json` and `embedding.safetensors`, and
 
 ### B.14 Changelog
 
-**0.4** — Versioning and conformance. Version strings have a syntax. Before 1.0 a reader accepts only the exact `0.x` versions it implements; from 1.0, any MINOR of a MAJOR it implements. Per-format versions are listed (§B.2) for the first time: every format is at 0.4 except FVF, which keeps its own numbering and goes to 0.7, because formats 0.3 changed FVF without bumping it. Every manifest records a hash-scheme version, `hash_scheme`, now `1`. §B.13 defines rule IDs, computed-value test vectors in a strict file format, two independent implementations, and vectors as authoritative when they disagree with the text. FVF: `COV_A` and `COV_B` come from the statistics stores, and the `null` examples match §6.5.3.
+**0.4** — Versioning and conformance. Version strings have a syntax. Before 1.0 a reader accepts only the exact `0.x` versions it implements; from 1.0, any MINOR of a MAJOR it implements. Per-format versions are listed (§B.2) for the first time: every format is at 0.4 except FVF, which keeps its own numbering and goes to 0.7: one bump for formats 0.3's change to FVF, which didn't bump it, and for this version's. Every manifest records a hash-scheme version, `hash_scheme`, now `1`. §B.13 defines rule IDs, computed-value test vectors in a strict file format, two independent implementations, and vectors as authoritative when they disagree with the text. FVF: `COV_A` and `COV_B` come from the statistics stores, except in `DIFF` rows, and the `null` examples match §6.5.3.
 
 **0.3** — Second review fixes: 12-character dictionary hash that also covers encoder and normalization settings, with no length fallback; alias character rule; precise local-weights hash and synthetic `rev7`; dictionary references and short forms with several dictionaries; crosscoder encoder tensors; canonical tokenizer hash plus a per-document token-ID gate; empirical p-value formula, z-test cap of 50, and the `none` test exception; ICC `k₀` formula; per-type FVF header values and new test names; FVF examples updated; planted cases include a sham model; sign-free direction matching and per-mode recall over callable types; per-mode calibration with hierarchical bootstrap and observed FDR; normative `toy-v0` generator specification (§B.12.4). Formats first exercised in Phase 4 remain provisional.
 
@@ -1251,7 +1252,7 @@ A `generator/` directory holds `generator.json` and `embedding.safetensors`, and
 
 ## Appendix C. Default values
 
-Default values and fixed parameters that this spec states in more than one place. Each row is the reference value: `cargo xtask lint-claims` checks every other mention against it, using the patterns in `xtask/src/claims.rs`. To change a value, change its row and every mention in the same commit. Values still stated inconsistently are added when the layer of `docs/plan-spec-fixes.md` that settles them does.
+Default values and fixed parameters that this spec states in more than one place. Each row is the reference value. `cargo xtask lint-claims` checks the mentions that the patterns in `xtask/src/claims.rs` find; it doesn't check a mention they miss, or a value derived from a default (such as `##qual_cap=41` or "seeds 43–47"). To change a value, change its row and every mention in the same commit. Values still stated inconsistently join the table in the layer of `docs/plan-spec-fixes.md` that settles them.
 
 <!-- defaults-table -->
 | Name | Value | Meaning | Defined in |
@@ -1274,5 +1275,6 @@ Default values and fixed parameters that this spec states in more than one place
 | `eval_store_documents` | `500` | Documents in an evaluation store | §6.1 |
 | `planted_pairs` | `30` | Minimum model pairs in `planted-v1` | §10.3 |
 | `planted_variants` | `200` | Minimum planted variants in `planted-v1` | §10.3 |
-| `flag_a_comparison` | `≥` | How flag `A`'s detection score is compared with its threshold | §9 |
-| `flag_p_comparison` | `≥` | How flag `P`'s AUROC is compared with its threshold | §9 |
+| `flag_a_comparison` | `≥` | How flag `A`'s detection score is compared with its threshold | §10.1 |
+| `flag_p_comparison` | `≥` | How flag `P`'s AUROC is compared with its threshold | §10.1 |
+| `gemma2_2b_training_tokens` | `50–100M` | Minimum tokens for training a dictionary on Gemma-2-2B | §13 |

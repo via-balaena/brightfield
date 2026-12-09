@@ -4,7 +4,7 @@ When the plan changes, this file changes in the same PR as the work that changed
 
 Where everything else lives:
 - **`CLAUDE.md`:** the decisions behind this plan, when a layer counts as finished, and the working method.
-- **`docs/open-questions.md`:** the owner decisions each layer starts with, the statistics and truth-set questions (S1–S17), and the places where a later layer can reopen an earlier one.
+- **`docs/open-questions.md`:** the owner decisions each layer starts with, the statistics and truth-set questions (S-numbered), and the places where a later layer can reopen an earlier one.
 - **`docs/reviews/spec-v0.14/REVIEW.md`:** the 122 findings. Of these, 2 are Critical, 68 Major and 32 Minor, and 20 carry no severity (facts and editorial).
 - **`docs/reviews/spec-v0.14/dependency-analysis.md`:** how the findings depend on each other, which sets the order below. It also defines the N, Cy and a/b IDs. Its header maps its layer numbers to this file's.
 
@@ -23,26 +23,26 @@ Where everything else lives:
 - **Findings:**
   - P0-15: computed-value vectors, and whether the spec text or the vector wins. (N1, who computes the vectors, is decided.)
   - N2: rule IDs, plus `xtask trace`, which fails when a rule has no vector or a vector names no rule.
-  - P0-14: the MINOR rule vs "any 0.x change may break"; a table of per-format versions; a hash-scheme version recorded with IDs. (N3 is decided: IDs may change before 1.0.)
+  - P0-14: the MINOR rule vs "any 0.x change may break"; a table of per-format versions; a hash-scheme version, recorded in every manifest; the ID strings record it from L5. (N3 is decided: IDs may change before 1.0.)
   - P2a-1, P2a-19: two statistics review checkpoints, before Phase 2a and before Phase 2b, and a Phase 2a go/no-go.
   - P3-13: the time box and the bench rule.
 - **Contradictions where one side is out of date:**
   - P2b-11: 3 vs 5 replicates, and the cost multiplier.
   - P2b-12: the `null` examples, and the §10.2 wording.
-  - P2a-5: COV comes from the statistics stores.
+  - P2a-5: coverage statistics come from the statistics stores.
   - P0-20, P2a-18, A-14 (the phase of the crosscoder null), A-15, E-1…E-6.
   - Appendix A facts A-1…A-3, each referenced to its source.
 - **Referents:**
   - `cargo xtask check`, with tests of its own (`cargo test -p xtask`):
     - `trace`: every rule has a vector or an entry in `formats/pending.json`, and every vector and rule reference names a defined rule;
-    - `lint-claims`: one table of defaults in the spec, checked against every other place each value is mentioned, and the claims L1 retired, which must not come back;
+    - `lint-claims`: one table of defaults in the spec, checked against the mentions its patterns find; and the v0.15 wording of the sentences L1 retired, if it comes back (a rewording isn't caught);
     - `claude-md`: CLAUDE.md's copy of §12;
     - `versions`: spec, formats, crate and FVF versions;
     - `layout`: every directory a backticked path names is in the §5 tree (E-5).
-  - The conformance harness, which L1 needs for B.2's rules: `version.check` vectors, run by `brightfield-formats`' tests and by `scripts/conformance/check.py`.
+  - The conformance harness, which L1 needs for B.2's rules: `version.check` vectors, run by `brightfield-formats`' tests and by `scripts/conformance/check.py`, and invalid vector files that both must reject.
 
 ### L2 — Atoms: encodings, grammars, names
-- **Findings:** P0-2 with N5 (canonical JSON, and numbers it can't represent exactly), P0-10, P0-17, P0-16, P0-9, N6 with C-4's hook semantics (what each hook name means), P1-4, P0-13a, P3-11a, A-17a.
+- **Findings:** P0-2 with N5 (canonical JSON, and numbers it can't represent exactly; also what §B.5's `integer` admits, and how vector files carry numbers, which §B.13 doesn't allow yet), P0-10, P0-17, P0-16, P0-9, N6 with C-4's hook semantics (what each hook name means), P1-4, P0-13a, P3-11a, A-17a.
 - **Referents:**
   - Canonical-bytes vectors: RFC 8785's published cases, plus `1e-7`, `é`, `-0` and 2^53+1.
   - Grammar vectors: string → valid or invalid, with the parsed fields.
@@ -71,13 +71,14 @@ Where everything else lives:
   - P2a-8.
   - P2a-7a: the short-form rule, stated abstractly. B.11 binds it to FVF fields in L10 (P2a-7b), which resolves Cy1.
   - P0-18, P0-19.
+  - N3's second half: the ID strings record the hash-scheme version (decision 5). L1 records it only in manifests.
 - **Referents:**
   - ID vectors: components → string → parsed back.
   - Short-form resolution vectors.
   - An `xtask` check that every example ID in SPEC.md is computed from a fixture.
 
 ### L6 — Manifest, provenance, comparability, corpus/document/position semantics
-- **Findings:** P2a-17, P1-9 with N7, P1-19, P1-10a, P1-13a, N8 applied, P0-13b, P2a-9, A-4, P0-11 (bench kinds stay provisional until L12), P0-12b, P1-21, C-7's secrets policy. The `--shared-prefix` boundary that L1 changed in §6.5.1 (after A-2's measurement) gets its vectors here, with the per-document gate.
+- **Findings:** P2a-17, P1-9 with N7, P1-19, P1-10a, P1-13a, N8 applied, P0-13b, P2a-9, A-4, P0-11 (bench kinds stay provisional until L12), P0-12b, P1-21, C-7's secrets policy, and what a reader does with a `hash_scheme` it doesn't implement (decided with P2a-9). The `--shared-prefix` boundary that L1 changed in §6.5.1 (after A-2's measurement) gets its vectors here, with the per-document gate.
 - **Referents:**
   - Manifest JSON Schemas.
   - Comparability vectors: (key A, key B, operation) → accept, warn or refuse.
@@ -100,7 +101,7 @@ Where everything else lives:
 ## Later layers (planned in detail when reached)
 
 - **L8 — Containers, FVF syntax, metric definitions** (start of Phase 1).
-  - Findings: P1-13b, P1-14, P1-15, P1-18, P2b-1, P2b-2, P1-5, P2a-14, P2a-10a, P2a-11, P2a-12, P2a-16, P2a-6a, E-7, A-13, P1-10b, P2a-13.
+  - Findings: P1-13b, P1-14, P1-15, P1-18, P2b-1, P2b-2, P1-5, P2a-14, P2a-10a, P2a-11, P2a-12, P2a-16, P2a-6a, E-7, A-13, P1-10b, P2a-13, and whether FVF's `##fvf_version` and its sidecar's `format_version` must agree.
   - Referents:
     - fixture stores and maps;
     - FVF round trips with hostile LABEL and INFO text;
@@ -108,7 +109,7 @@ Where everything else lives:
     - a hand-computed loss-recovered value;
     - a check that the corpora are disjoint.
 - **L9 — Phase 1 measurement.**
-  - Findings: P1-2b, P1-3b, P1-1, P1-17, P1-16, P1-20, P1-8, P1-12, and P1-11's "sensible" loss recovered (its tolerance is L7's).
+  - Findings: P1-2b, P1-3b, P1-1, P1-17, P1-16, P1-20, P1-8, P1-12, P1-11's "sensible" loss recovered (its tolerance is L7's), and I-7.
   - For P1-2b: generator samplers specified bit by bit, golden samples, and ChaCha8 keystream vectors.
   - For P1-8: a matched-L0 sweep.
   - Before any run, a pre-registration file is committed, with its hash.
@@ -119,10 +120,10 @@ Where everything else lives:
   - Then review checkpoint 2 (before Phase 2b).
 - **L11 — Phase 2b statistics.**
   - Findings: P2b-3…P2b-10, P2b-13, P2a-6b, I-1, I-5.
-  - Questions: S5–S8.
+  - Questions: S5–S8, S21.
 - **L12 — Truth sets (Phase 3).**
   - Findings: P3-1 first (question S9), then P3-2…P3-6, P3-8…P3-10, P3-11b and P3-12b.
-  - Open items: N12, N13.
+  - Open items: N12, N13, I-8.
   - Questions: S4, S9–S14.
 - **L13 — Extensions (Phase 4–5).**
   - Findings: A-5…A-12, A-16, A-17b, A-18, P3-7, I-2.
@@ -130,7 +131,7 @@ Where everything else lives:
 
 ## Found after the review
 
-L1's inventory of values the spec states in more than one place found these disagreements, which no review finding names. Each is fixed by the layer shown, and its value then joins the defaults table (SPEC.md Appendix C).
+L1's inventory of values the spec states in more than one place found I-1 to I-6, and L1's fresh review found I-7 and I-8. No review finding names them. Each is fixed by the layer shown, and its value then joins the defaults table (SPEC.md Appendix C).
 
 | ID | Disagreement | Layer |
 |---|---|---|
@@ -140,6 +141,8 @@ L1's inventory of values the spec states in more than one place found these disa
 | I-4 | §10.5 checks the differentiable forward pass before Phase 4 starts; §11 lists it as Phase 4 work (C-5 moves it to Phase 0) | L7 |
 | I-5 | Diff-SAEs need "at least" two seeds (§6.2, §B.11.1) or exactly two (§9, §11, the CLI walkthrough) | L11 |
 | I-6 | §B.6.3 says the weights hash is computed over exactly the listed tensors; §B.4.2 also hashes the encoder and normalization settings | L3 |
+| I-7 | §8's knockout example reads `prompts/panel.jsonl`; the §5 tree keeps prompt panels in `panels/` | L9 |
+| I-8 | §8's bench example writes to `bench/results`, inside the directory of truth-set packages; §11 checks results into `docs/bench/` | L12 |
 
 ## Verification (each layer)
 
@@ -151,7 +154,7 @@ L1's inventory of values the spec states in more than one place found these disa
   - `cargo test --workspace --locked`
 - **From L1:**
   - `cargo xtask check`.
-  - `cargo test -p brightfield-formats` reads every vector.
-  - `python3 -I scripts/conformance/check.py formats/testdata` recomputes every vector and fails on any mismatch.
+  - `cargo test -p brightfield-formats` runs every vector and rejects every file in `formats/invalid-vectors/`.
+  - `python3 -I scripts/conformance/check.py formats/testdata` recomputes every vector and fails on any mismatch; with `--invalid formats/invalid-vectors` it must reject every file there.
 - **Changed rules:** a grep for every phrasing of each changed rule, requiring zero hits.
 - **Fresh review:** one fresh-reviewer pass over the layer's diff, with its two numbers in the PR.

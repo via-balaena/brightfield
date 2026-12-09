@@ -6,6 +6,9 @@ use std::path::Path;
 
 pub struct Spec {
     pub lines: Vec<String>,
+    /// Each line's heading level, or `None` for a line that isn't a heading. A `#` line inside
+    /// a code fence is not a heading.
+    headings: Vec<Option<usize>>,
     /// Line ranges (0-based) of the changelog sections. They record old values on purpose,
     /// so checks of current claims skip them.
     history: Vec<Range<usize>>,
@@ -20,22 +23,33 @@ impl Spec {
     pub fn load(root: &Path) -> Result<Self, String> {
         let text = fs::read_to_string(root.join("SPEC.md"))
             .map_err(|e| format!("reading SPEC.md: {e}"))?;
+        Self::parse(&text)
+    }
+
+    fn parse(text: &str) -> Result<Self, String> {
         let lines: Vec<String> = text.lines().map(str::to_owned).collect();
-        let mut history = Vec::new();
         let mut in_fence = false;
+        let headings: Vec<Option<usize>> = lines
+            .iter()
+            .map(|line| {
+                if line.starts_with("```") {
+                    in_fence = !in_fence;
+                    return None;
+                }
+                heading_level(line).filter(|_| !in_fence)
+            })
+            .collect();
+        let mut history = Vec::new();
         for (i, line) in lines.iter().enumerate() {
-            if line.starts_with("```") {
-                in_fence = !in_fence;
-            }
-            let Some(level) = heading_level(line).filter(|_| !in_fence) else {
+            let Some(level) = headings[i] else {
                 continue;
             };
             if !line.trim_end().ends_with("Changelog") {
                 continue;
             }
-            let end = lines[i + 1..]
+            let end = headings[i + 1..]
                 .iter()
-                .position(|l| heading_level(l).is_some_and(|l| l <= level))
+                .position(|h| h.is_some_and(|h| h <= level))
                 .map_or(lines.len(), |p| i + 1 + p);
             history.push(i..end);
         }
@@ -45,7 +59,11 @@ impl Spec {
                 history.len()
             ));
         }
-        Ok(Self { lines, history })
+        Ok(Self {
+            lines,
+            headings,
+            history,
+        })
     }
 
     pub fn is_history(&self, index: usize) -> bool {
@@ -54,12 +72,11 @@ impl Spec {
 
     /// The nearest heading above line `index`, without its `#`s.
     pub fn section_of(&self, index: usize) -> &str {
-        self.lines[..=index]
-            .iter()
+        (0..=index)
             .rev()
-            .find(|l| heading_level(l).is_some())
-            .map_or("(before the first heading)", |l| {
-                l.trim_start_matches('#').trim()
+            .find(|&i| self.headings[i].is_some())
+            .map_or("(before the first heading)", |i| {
+                self.lines[i].trim_start_matches('#').trim()
             })
     }
 

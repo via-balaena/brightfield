@@ -1,5 +1,7 @@
-//! `cargo xtask layout`: every repository directory SPEC.md names in a backticked path
-//! (`bench/toy-v0`, `invariance/`) is a top-level entry of the §5 tree.
+//! `cargo xtask layout`: every code span in SPEC.md that starts with a path (`bench/toy-v0`,
+//! `invariance/`) names a top-level entry of the §5 tree, or a first segment `NOT_ROOT` lists.
+//! Paths later in a span (`` `--out reports/x.html` ``) and paths in code blocks are not
+//! checked.
 
 use std::collections::BTreeSet;
 

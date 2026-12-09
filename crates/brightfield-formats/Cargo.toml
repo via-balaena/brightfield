@@ -12,5 +12,7 @@ publish = false
 [dependencies]
 
 [dev-dependencies]
-# Reads the conformance vectors in formats/testdata/ (§B.13). §5.5 allows serde_json here.
+# Read the conformance vectors in formats/testdata/ (§B.13). §5.5 allows serde and serde_json
+# here. serde's traits let the test reject duplicate keys and numbers while parsing.
+serde = "1"
 serde_json = "1"

@@ -1,9 +1,9 @@
-"""Independent reference for the conformance vectors in formats/testdata/ (SPEC.md §B.13).
+"""Independent reference for the conformance vectors (SPEC.md §B.13). Standard library only.
 
-Recomputes every vector's expected result and exits non-zero on any mismatch, on a malformed
-vector file, or on an operation this reference does not implement. Standard library only.
-
-Usage: python3 -I scripts/conformance/check.py formats/testdata
+Given formats/testdata, it validates every vector file, recomputes every vector's expected
+value, and exits 1 on an invalid file, a mismatch, or an operation it does not implement.
+Given --invalid formats/invalid-vectors, it exits 1 unless it rejects every file there for the
+reason the file's name gives (the part before "--").
 """
 
 import json
@@ -11,7 +11,21 @@ import re
 import sys
 from pathlib import Path
 
-VECTOR_KEYS = {"id", "rules", "input", "expected", "note"}
+USAGE = """usage: python3 -I scripts/conformance/check.py formats/testdata
+       python3 -I scripts/conformance/check.py --invalid formats/invalid-vectors"""
+
+MAX_DEPTH = 32  # §B.13; the top-level object is depth 1
+VECTOR_KEYS = {"id", "rules", "input", "expected"}
+
+
+class Invalid(Exception):
+    """A vector file §B.13 rejects. `code` names the reason; brightfield-formats' conformance
+    test uses the same codes, and the files in formats/invalid-vectors/ are named after them."""
+
+    def __init__(self, code, message):
+        super().__init__(f"{message} [{code}]")
+        self.code = code
+
 
 # §B.2, rule version.syntax: two components of ASCII digits, no leading zeros, each < 2**32.
 # [0-9] rather than \d, because \d matches every Unicode decimal digit in Python.
@@ -24,10 +38,27 @@ def parse_version(text):
     match = VERSION.fullmatch(text)
     if match is None:
         return None
+    # 4294967295 has 10 digits. Checking length first also keeps int() under CPython's limit
+    # on the number of digits it converts.
+    if any(len(part) > 10 for part in match.groups()):
+        return None
     major, minor = int(match.group(1)), int(match.group(2))
     if major >= U32_LIMIT or minor >= U32_LIMIT:
         return None
     return major, minor
+
+
+def version_check_input(inp):
+    """Valid input for version.check (§B.2), or Invalid."""
+    if not isinstance(inp, dict) or set(inp) != {"implemented", "file"}:
+        raise Invalid("input", "input must be an object with exactly implemented and file")
+    if not isinstance(inp["file"], str):
+        raise Invalid("input", "file must be a string")
+    implemented = inp["implemented"]
+    if not isinstance(implemented, list) or not all(
+        isinstance(text, str) and parse_version(text) is not None for text in implemented
+    ):
+        raise Invalid("input", "implemented must be an array of well-formed versions")
 
 
 def version_check(inp):
@@ -35,12 +66,7 @@ def version_check(inp):
     file_version = parse_version(inp["file"])
     if file_version is None:
         return {"outcome": "reject", "reason": "malformed"}
-    implemented = []
-    for text in inp["implemented"]:
-        parsed = parse_version(text)
-        if parsed is None:
-            raise ValueError(f"implemented holds a malformed version: {text!r}")
-        implemented.append(parsed)
+    implemented = [parse_version(text) for text in inp["implemented"]]
     major = file_version[0]
     if major == 0:
         accepted = file_version in implemented  # rule version.zero-major-exact
@@ -51,7 +77,8 @@ def version_check(inp):
     return {"outcome": "reject", "reason": "unsupported"}  # rule version.reject-unsupported
 
 
-OPERATIONS = {"version.check": version_check}
+# Operation name -> (input validator, operation).
+OPERATIONS = {"version.check": (version_check_input, version_check)}
 
 
 def same(a, b):
@@ -66,67 +93,156 @@ def same(a, b):
 
 
 def no_duplicate_keys(pairs):
-    keys = [k for k, _ in pairs]
-    if len(keys) != len(set(keys)):
-        raise ValueError(f"duplicate key in {keys}")
+    seen = set()
+    for key, _ in pairs:
+        if key in seen:
+            raise Invalid("duplicate-key", f"duplicate key {key!r}")
+        seen.add(key)
     return dict(pairs)
 
 
-def no_constants(name):
-    raise ValueError(f"{name} is not JSON")
+def no_number(text):
+    raise Invalid("number", f"a number ({text})")
 
 
-def load(path):
-    """Parses strictly: no duplicate keys, no NaN or Infinity."""
-    return json.loads(
-        path.read_text(encoding="utf-8"),
-        object_pairs_hook=no_duplicate_keys,
-        parse_constant=no_constants,
-    )
+def no_constant(name):
+    raise Invalid("json", f"{name} is not JSON")
+
+
+def strings(value):
+    """Every string in a parsed value, object keys included."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, list):
+        for item in value:
+            yield from strings(item)
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            yield key
+            yield from strings(item)
+
+
+def depth(value):
+    """Depth of the most deeply nested value, counting `value` itself as 1."""
+    if isinstance(value, list):
+        return 1 + max(map(depth, value), default=0)
+    if isinstance(value, dict):
+        return 1 + max(map(depth, value.values()), default=0)
+    return 1
+
+
+def load(text):
+    """Parses a vector file as §B.13 requires, or raises Invalid."""
+    try:
+        doc = json.loads(
+            text,
+            object_pairs_hook=no_duplicate_keys,
+            parse_int=no_number,
+            parse_float=no_number,
+            parse_constant=no_constant,
+        )
+    except json.JSONDecodeError as e:
+        raise Invalid("json", str(e)) from None
+    # Python decodes an unpaired surrogate escape into a lone surrogate; serde_json refuses it.
+    if any(0xD800 <= ord(c) <= 0xDFFF for s in strings(doc) for c in s):
+        raise Invalid("json", "a string holds an unpaired surrogate")
+    if depth(doc) > MAX_DEPTH:
+        raise Invalid("depth", f"nested more than {MAX_DEPTH} deep")
+    return doc
+
+
+def validate(doc):
+    """Checks a parsed vector file's structure (§B.13); returns its operation and vectors."""
+    if not isinstance(doc, dict) or set(doc) != {"op", "vectors"}:
+        raise Invalid("shape", "the top level must be an object with exactly op and vectors")
+    op, vectors = doc["op"], doc["vectors"]
+    if not isinstance(op, str):
+        raise Invalid("shape", "op must be a string")
+    if not isinstance(vectors, list) or not vectors:
+        raise Invalid("shape", "vectors must be a non-empty array")
+    if op not in OPERATIONS:
+        raise Invalid("op", f"operation {op} is not implemented")
+    valid_input = OPERATIONS[op][0]
+    ids = set()
+    for vector in vectors:
+        if not isinstance(vector, dict):
+            raise Invalid("shape", "a vector must be an object")
+        if not VECTOR_KEYS <= set(vector) <= VECTOR_KEYS | {"note"}:
+            raise Invalid("shape", f"a vector has keys {sorted(vector)}")
+        vid = vector["id"]
+        if not isinstance(vid, str):
+            raise Invalid("shape", "id must be a string")
+        if vid in ids:
+            raise Invalid("duplicate-id", f"duplicate id {vid}")
+        ids.add(vid)
+        rules = vector["rules"]
+        if not isinstance(rules, list) or not rules or not all(isinstance(r, str) for r in rules):
+            raise Invalid("shape", f"{vid}: rules must be a non-empty array of strings")
+        if "note" in vector and not isinstance(vector["note"], str):
+            raise Invalid("shape", f"{vid}: note must be a string")
+        try:
+            valid_input(vector["input"])
+        except Invalid as e:
+            raise Invalid(e.code, f"{vid}: {e}") from None
+    return op, vectors
 
 
 def check_file(path, name):
     """Returns (number of vectors, list of failure messages)."""
-    doc = load(path)
-    if not isinstance(doc, dict) or set(doc) != {"op", "vectors"}:
-        return 0, [f"{name}: top-level keys must be exactly op and vectors"]
-    op = doc["op"]
-    if op not in OPERATIONS:
-        return 0, [f"{name}: operation {op} not implemented"]
-    failures, seen = [], set()
-    for vector in doc["vectors"]:
-        vid = vector.get("id")
-        if vid in seen:
-            failures.append(f"{name}: duplicate id {vid}")
-        seen.add(vid)
-        unknown = set(vector) - VECTOR_KEYS
-        if unknown:
-            failures.append(f"{name}/{vid}: unknown keys {sorted(unknown)}")
-        got = OPERATIONS[op](vector["input"])
+    try:
+        op, vectors = validate(load(path.read_text(encoding="utf-8")))
+    except Invalid as e:
+        return 0, [f"{name}: invalid: {e}"]
+    operation = OPERATIONS[op][1]
+    failures = []
+    for vector in vectors:
+        got = operation(vector["input"])
         if not same(got, vector["expected"]):
-            failures.append(f"{name}/{vid}: expected {vector['expected']}, got {got}")
-    return len(doc["vectors"]), failures
+            failures.append(f"{name}/{vector['id']}: expected {vector['expected']}, got {got}")
+    return len(vectors), failures
+
+
+def check_invalid(path, name):
+    """Returns a failure message, or None when the file is rejected for its named reason."""
+    want = path.stem.split("--")[0]
+    try:
+        validate(load(path.read_text(encoding="utf-8")))
+    except Invalid as e:
+        return None if e.code == want else f"{name}: rejected as {e.code}, not {want}: {e}"
+    return f"{name}: accepted, but it should be rejected as {want}"
 
 
 def main(argv):
-    if len(argv) != 2:
-        print(__doc__.strip().splitlines()[-1], file=sys.stderr)
+    args = argv[1:]
+    invalid = args[:1] == ["--invalid"]
+    if invalid:
+        args = args[1:]
+    if len(args) != 1:
+        print(USAGE, file=sys.stderr)
         return 2
-    root = Path(argv[1])
+    root = Path(args[0])
     files = sorted(root.rglob("*.json"))
     if not files:
         print(f"no vector files under {root}", file=sys.stderr)
         return 1
     total, failures = 0, []
     for path in files:
-        count, problems = check_file(path, path.relative_to(root).as_posix())
-        total += count
-        failures.extend(problems)
+        name = path.relative_to(root).as_posix()
+        if invalid:
+            problem = check_invalid(path, name)
+            failures.extend([problem] if problem else [])
+        else:
+            count, problems = check_file(path, name)
+            total += count
+            failures.extend(problems)
     for problem in failures:
         print(problem, file=sys.stderr)
     if failures:
         return 1
-    print(f"{total} vectors in {len(files)} files match")
+    if invalid:
+        print(f"{len(files)} invalid files rejected, each for the reason its name gives")
+    else:
+        print(f"{total} vectors in {len(files)} files match")
     return 0
 
 

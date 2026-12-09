@@ -68,7 +68,10 @@ fn component(s: &str) -> Option<u32> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum VersionError {
     /// Rule `version.syntax`.
-    Malformed(MalformedVersion),
+    Malformed {
+        format: String,
+        error: MalformedVersion,
+    },
     /// Rule `version.reject-unsupported`.
     Unsupported {
         format: String,
@@ -80,7 +83,7 @@ pub enum VersionError {
 impl fmt::Display for VersionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Malformed(e) => e.fmt(f),
+            Self::Malformed { format, error } => write!(f, "{format}: {error}"),
             Self::Unsupported {
                 format,
                 file,
@@ -111,7 +114,10 @@ pub fn check(
     implemented: &[FormatVersion],
     file: &str,
 ) -> Result<FormatVersion, VersionError> {
-    let file: FormatVersion = file.parse().map_err(VersionError::Malformed)?;
+    let file: FormatVersion = file.parse().map_err(|error| VersionError::Malformed {
+        format: format.to_owned(),
+        error,
+    })?;
     let accepted = if file.major == 0 {
         implemented.contains(&file)
     } else {
@@ -148,6 +154,16 @@ mod tests {
         assert_eq!(
             err,
             "fvf version 0.7 is not supported; this reader implements no version"
+        );
+    }
+
+    #[test]
+    fn malformed_error_names_the_format() {
+        let err = check("bfdict", &[], "01.0").unwrap_err().to_string();
+        assert_eq!(
+            err,
+            "bfdict: \"01.0\" is not a format version: expected MAJOR.MINOR, two decimal \
+             integers without signs or leading zeros, each at most 4294967295"
         );
     }
 

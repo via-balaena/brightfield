@@ -3,7 +3,8 @@
 //! - The status line's spec version is the newest §17 changelog entry.
 //! - The Appendix B formats version is the newest §B.14 entry and the version of the
 //!   `brightfield-formats` crate (`MAJOR.MINOR.0`).
-//! - Every `##fvf_version=` line carries the version §B.2's table gives `fvf`.
+//! - Every `##fvf_version=` outside the changelogs, anywhere on its line, carries the version
+//!   §B.2's table gives `fvf`. Manifest examples' `format_version` values are not checked.
 
 use std::fs;
 use std::path::Path;
@@ -93,15 +94,15 @@ pub fn run(root: &Path, spec: &Spec) -> Vec<String> {
         }
     }
     if let Some((v, vl)) = &fvf {
-        let re = Regex::new(r"^##fvf_version=(.*)$").unwrap();
+        let re = Regex::new(r"##fvf_version=([^\s`]*)").unwrap();
         for (line, text) in spec.current() {
-            if let Some(c) = re.captures(text)
-                && &c[1] != v
-            {
-                errors.push(format!(
-                    "SPEC.md:{line}: ##fvf_version={}, but §B.2's table (line {vl}) gives fvf {v}",
-                    &c[1]
-                ));
+            for c in re.captures_iter(text) {
+                if &c[1] != v {
+                    errors.push(format!(
+                        "SPEC.md:{line}: ##fvf_version={}, but §B.2's table (line {vl}) gives fvf {v}",
+                        &c[1]
+                    ));
+                }
             }
         }
     }

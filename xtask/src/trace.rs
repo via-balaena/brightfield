@@ -1,5 +1,8 @@
-//! `cargo xtask trace`: every rule SPEC.md defines has a conformance vector, and every
-//! vector and every rule reference names a rule that exists (SPEC.md §B.13).
+//! `cargo xtask trace`: every rule SPEC.md defines has a conformance vector or an entry in
+//! `formats/pending.json`, and every vector, and every rule reference in SPEC.md, names a rule
+//! that exists (SPEC.md §B.13). A reference is "rule" or "rules" followed by code spans
+//! (`` rules `a`, `b` and `c` ``); a span that isn't a rule ID is not a reference. Mentions of
+//! rule IDs outside SPEC.md, as in code comments, are not checked.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -37,7 +40,8 @@ pub fn run(root: &Path, spec: &Spec) -> Vec<String> {
     let mut errors = Vec::new();
     let id_grammar = Regex::new(RULE_ID).unwrap();
     let definition = Regex::new(r"`rule:([^`]+)`").unwrap();
-    let reference = Regex::new(r"\brules? `([^`]+)`").unwrap();
+    let reference = Regex::new(r"(?i)\brules? (`[^`]+`(?:(?:,? and |,? or |, )`[^`]+`)*)").unwrap();
+    let span = Regex::new(r"`([^`]+)`").unwrap();
 
     let mut rules: BTreeMap<String, Rule> = BTreeMap::new();
     let mut references = Vec::new();
@@ -59,7 +63,11 @@ pub fn run(root: &Path, spec: &Spec) -> Vec<String> {
             }
         }
         for cap in reference.captures_iter(text) {
-            references.push((line, cap[1].to_owned()));
+            for id in span.captures_iter(&cap[1]) {
+                if id_grammar.is_match(&id[1]) {
+                    references.push((line, id[1].to_owned()));
+                }
+            }
         }
     }
     for (line, id) in references {
@@ -127,8 +135,13 @@ pub fn run(root: &Path, spec: &Spec) -> Vec<String> {
     };
     let mut pending: BTreeMap<String, String> = BTreeMap::new();
     for entry in pending_doc["pending"].as_array().into_iter().flatten() {
-        let (Some(id), Some(reason)) = (entry["rule"].as_str(), entry["reason"].as_str()) else {
-            errors.push("formats/pending.json: each entry needs rule and reason strings".into());
+        let (Some(id), Some(reason)) = (
+            entry["rule"].as_str(),
+            entry["reason"].as_str().filter(|r| !r.trim().is_empty()),
+        ) else {
+            errors.push(
+                "formats/pending.json: each entry needs a rule and a non-empty reason".into(),
+            );
             continue;
         };
         if !rules.contains_key(id) {

@@ -1,6 +1,7 @@
-//! `cargo xtask lint-claims`: every mention of a default in SPEC.md states the value its
-//! defaults table gives, and no retired claim reappears. Changelogs are skipped: they record
-//! old values on purpose.
+//! `cargo xtask lint-claims`: the mentions of each default that its patterns find state the
+//! value SPEC.md's defaults table gives, and no retired sentence's old wording reappears.
+//! Changelogs are skipped: they record old values on purpose. A mention no pattern finds, a
+//! value derived from a default, and a retired claim in new words all pass unchecked.
 
 use std::collections::BTreeMap;
 
@@ -15,17 +16,20 @@ pub struct Default {
     pub patterns: &'static [&'static str],
 }
 
-/// A claim a review found wrong and a layer removed. It must not come back in any phrasing
-/// the pattern covers.
+/// A sentence a review found wrong and a layer removed. The pattern finds its old wording if
+/// that comes back; it doesn't find the same claim reworded.
 pub struct Retired {
     pub finding: &'static str,
     pub pattern: &'static str,
+    /// The v0.15 text the pattern was written from (`git show 29ead74:SPEC.md`). A test checks
+    /// that the pattern matches it.
+    pub was: &'static str,
 }
 
 pub const DEFAULTS: &[Default] = &[
     Default {
         name: "alpha",
-        patterns: &[r#"(?:α` \(default |α = |##alpha=|q>)(\d+(?:\.\d+)?)"#],
+        patterns: &[r#"(?:α` \(default |at α = |##alpha=|q>)(\d+(?:\.\d+)?)"#],
     },
     Default {
         name: "min_count_firings",
@@ -53,11 +57,17 @@ pub const DEFAULTS: &[Default] = &[
     },
     Default {
         name: "diffsae_null_size",
-        patterns: &[r#"(?:\d+ × \d+ = |directions:)(\d[\d,]*)"#],
+        patterns: &[
+            r#"pooled across tested latents \(\d+ × \d+ = (\d[\d,]*)\)"#,
+            r#"directions:(\d[\d,]*)"#,
+        ],
     },
     Default {
         name: "samedict_bootstrap_replicates",
-        patterns: &[r#"(?:statistics store \(|bootstrap:)(\d[\d,]*)"#],
+        patterns: &[
+            r#"statistics store \((\d[\d,]*) replicates"#,
+            r#"bootstrap:(\d[\d,]*)"#,
+        ],
     },
     Default {
         name: "samedict_qual_cap",
@@ -68,7 +78,10 @@ pub const DEFAULTS: &[Default] = &[
     },
     Default {
         name: "match_null_replicates",
-        patterns: &[r#"(?i)at least (\d+) (?:seed )?replicates"#],
+        patterns: &[
+            r#"(?i)at least (\d+) seed replicates of A"#,
+            r#"\(A and (\d+) replicates\)"#,
+        ],
     },
     Default {
         name: "split_merge_r2",
@@ -91,7 +104,10 @@ pub const DEFAULTS: &[Default] = &[
     },
     Default {
         name: "eval_store_documents",
-        patterns: &[r#"(?:evaluation corpus \(default |At )(\d[\d,]*) documents"#],
+        patterns: &[
+            r#"evaluation corpus \(default (\d[\d,]*) documents"#,
+            r#"At (\d[\d,]*) documents this is cheap"#,
+        ],
     },
     Default {
         name: "planted_pairs",
@@ -109,121 +125,152 @@ pub const DEFAULTS: &[Default] = &[
         name: "flag_p_comparison",
         patterns: &[r#"AUROC (≥|above) threshold"#],
     },
+    Default {
+        name: "gemma2_2b_training_tokens",
+        patterns: &[r#"at least (\d+–\d+M) tokens"#],
+    },
 ];
 
 pub const RETIRED: &[Retired] = &[
     Retired {
         finding: "P0-14",
         pattern: r#"any `?0\.x`? change may be breaking"#,
+        was: r#"all formats are `0.x`, and any `0.x` change may be breaking."#,
     },
     Retired {
         finding: "P0-14",
         pattern: r#"MUST accept any MINOR version of a MAJOR they support"#,
+        was: r#"treat as unknown). Readers MUST accept any MINOR version of a MAJOR they support."#,
     },
     Retired {
         finding: "P0-14",
         pattern: r#"fvf_version=0\.6\b"#,
+        was: r#"##fvf_version=0.6"#,
     },
     Retired {
         finding: "P0-20",
         pattern: r#"different weights always get different IDs"#,
+        was: r#"the dictionary weights, so different weights always get different IDs (§B.4). Local models without"#,
     },
     Retired {
         finding: "P0-20",
         pattern: r#"canonical hash of the dictionary weights, so"#,
+        was: r#"and `hash12` comes from a canonical hash of the dictionary weights, so different weights always"#,
     },
     Retired {
         finding: "P2a-1",
         pattern: r#"0–2a don't depend on the variant statistics"#,
+        was: r#"before Phase 2b.** Phases 0–2a don't depend on the variant statistics, but Phase 2b and Phase 3"#,
     },
     Retired {
         finding: "P2a-1",
         pattern: r#"Stop after Phase 2a"#,
+        was: r#"- **Stop after Phase 2a.** Don't start Phase 2b until"#,
     },
     Retired {
         finding: "P2a-5",
         pattern: r#"(?i)coverage on the evaluation corpus"#,
+        was: r#"| `COV_A`, `COV_B` | Coverage on the evaluation corpus; comma-separated in the same"#,
     },
     Retired {
         finding: "P2a-5",
         pattern: r#"evaluation stores\*\* \(§6\.1\) for statistics and KL recovery"#,
+        was: r#"dictionaries, and paired **evaluation stores** (§6.1) for statistics and KL recovery."#,
     },
     Retired {
         finding: "P2a-18",
         pattern: r#"(detection score|AUROC) above threshold"#,
+        was: r#"annotation holds up (held-out detection score above threshold)."#,
     },
     Retired {
         finding: "P2b-11",
         pattern: r#"at least (3|three) (seed )?replicates"#,
+        was: r#"to it. `match` mode needs at least 3 replicates for its null (§6.5.3), and"#,
     },
     Retired {
         finding: "P2b-11",
         pattern: r#"3–5×"#,
+        was: r#"model and layer by roughly 3–5×. Budget for it, and reuse"#,
     },
     Retired {
         finding: "P2b-12",
         pattern: r#"random directions for `diff-sae`"#,
+        was: r#"dictionary seeds for `match`, random directions for `diff-sae`."#,
     },
     Retired {
         finding: "P2b-12",
         pattern: r#"bootstrap:1000|matched_random_directions"#,
+        was: r#"used and its size (e.g. `bootstrap:1000`, `matched_random_directions:5120`)"#,
     },
     Retired {
         finding: "P3-13",
         pattern: r#"training, matching, diffing, or scoring must be re-run"#,
+        was: r#"any change to dictionary training, matching, diffing, or scoring must be re-run against `brightfield bench`,"#,
     },
     Retired {
         finding: "A-1",
         pattern: r#"the pretrained model the CellGemma model card names"#,
+        was: r#"`google/gemma-4-E4B` (A), the pretrained model the CellGemma model card names. Don't use the instruction-tuned"#,
     },
     Retired {
         finding: "A-1",
         pattern: r#"Don't use the instruction-tuned"#,
+        was: r#"CellGemma model card names. Don't use the instruction-tuned `google/gemma-4-E4B-it`:"#,
     },
     Retired {
         finding: "A-2",
         pattern: r#"about 1,000 gene tokens the base model"#,
+        was: r#"genes?** Every prompt contains about 1,000 gene tokens the base model never learned, and in a causal"#,
     },
     Retired {
         finding: "A-2",
         pattern: r#"\*\*before the first (gene|added) token\*\*"#,
+        was: r#"`--shared-prefix`, only the positions **before the first added token** in each document, reporting"#,
     },
     Retired {
         finding: "A-3",
         pattern: r#"(?i)use unified keys and values"#,
+        was: r#"its global attention layers use unified keys and values. Confirm where residual-stream"#,
     },
     Retired {
         finding: "A-14",
         pattern: r#"crosscoder null is deliberately left open"#,
+        was: r#"may change as a result. The crosscoder null is deliberately left open until then."#,
     },
     Retired {
         finding: "A-15",
         pattern: r#"larger than ~1B"#,
+        was: r#"diffs:** diff-SAEs on models larger than ~1B need fp32 captures that don't"#,
     },
     Retired {
         finding: "E-1",
         pattern: r#"safety-research/circuit-tracer"#,
+        was: r#"tracing (Anthropic; github.com/safety-research/circuit-tracer) | Attribution graphs on"#,
     },
     Retired {
         finding: "E-2",
         pattern: r#"model \"diff\" tool"#,
+        was: r#"| Anthropic model "diff" tool / dedicated feature crosscoders"#,
     },
     Retired {
         finding: "E-3",
         pattern: r#"and follow-up diff-SAE results"#,
+        was: r#"artifacts (arXiv 2504.02922) and follow-up diff-SAE results | BatchTopK crosscoders;"#,
     },
     Retired {
         finding: "E-4",
         pattern: r#"about 3 significant digits"#,
+        was: r#"size, and bf16 keeps only about 3 significant digits. Storing in fp32 isn't enough"#,
     },
     Retired {
         finding: "E-6",
         pattern: r#"with a full example\)"#,
+        was: r#"comparability keys (§B.11, with a full example)."#,
     },
 ];
 
-/// Values compare as written, except that a comma between digits is a thousands separator:
-/// `12,800` and `12800` are the same value.
+/// Values compare as written, except that a comma between digits is a thousands separator
+/// (`12,800` is `12800`) and trailing zeros after a decimal point don't count (`0.50` is `0.5`).
 fn same_value(a: &str, b: &str) -> bool {
     let plain = |s: &str| -> String {
         let chars: Vec<char> = s.chars().collect();
@@ -239,7 +286,17 @@ fn same_value(a: &str, b: &str) -> bool {
             .map(|(_, &c)| c)
             .collect()
     };
-    plain(a) == plain(b)
+    let decimal = |s: String| -> String {
+        let is_decimal = s.matches('.').count() == 1
+            && s.chars().all(|c| c.is_ascii_digit() || c == '.')
+            && s.len() > 1;
+        if is_decimal {
+            s.trim_end_matches('0').trim_end_matches('.').to_owned()
+        } else {
+            s
+        }
+    };
+    decimal(plain(a)) == decimal(plain(b))
 }
 
 const TABLE_MARKER: &str = "<!-- defaults-table -->";
@@ -290,7 +347,7 @@ pub fn run(spec: &Spec) -> Vec<String> {
 
 pub fn check(spec: &Spec, defaults: &[Default], retired_claims: &[Retired]) -> Vec<String> {
     let mut errors = Vec::new();
-    // A broken table is reported, and the retired claims are still checked.
+    // A broken table is reported, and the retired wording is still checked.
     let (rows, table_lines) = match table(spec) {
         Ok(t) => t,
         Err(e) => {
@@ -369,15 +426,16 @@ pub fn check(spec: &Spec, defaults: &[Default], retired_claims: &[Retired]) -> V
             if let Some(m) = re.find(text) {
                 retired_present += 1;
                 errors.push(format!(
-                    "SPEC.md:{line}: retired claim ({}) is back: {:?}",
+                    "SPEC.md:{line}: retired wording ({}) is back: {:?}, from v0.15's {:?}",
                     retired.finding,
-                    m.as_str()
+                    m.as_str(),
+                    retired.was
                 ));
             }
         }
     }
     println!(
-        "lint-claims: {} defaults, {mentions} mentions checked; {} retired claims, {retired_present} lines with one",
+        "lint-claims: {} defaults, {mentions} mentions checked; {} retired sentences, {retired_present} lines with one",
         rows.len(),
         retired_claims.len()
     );

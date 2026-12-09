@@ -65,12 +65,12 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo build --workspace --all-targets --locked
       - run: cargo test --workspace --locked
-      # Checks of SPEC.md itself (xtask/src/main.rs lists them): rules and conformance vectors
-      # trace to each other (§B.13), mentions of defaults match the defaults table, retired claims
-      # stay out, CLAUDE.md's copy of §12 matches, and the version numbers agree.
-      - name: "SPEC.md checks: rules, vectors, defaults, retired claims, versions"
+      # Checks of SPEC.md itself; xtask/src/main.rs lists them.
+      - name: "SPEC.md checks (cargo xtask check)"
         run: cargo xtask check
       # §B.13: a vector counts only when an implementation in another language computes it too.
       # The runner's own python3; the script uses the standard library only.
       - name: "Conformance vectors: the Python reference agrees"
-        run: python3 -I scripts/conformance/check.py formats/testdata
+        run: |
+          python3 -I scripts/conformance/check.py formats/testdata
+          python3 -I scripts/conformance/check.py --invalid formats/invalid-vectors
