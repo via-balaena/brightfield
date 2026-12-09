@@ -1,6 +1,6 @@
 # Brightfield — Genome-Style Mapping for Neural Networks
 
-**Status:** Draft v0.14 (see §17 changelog)
+**Status:** Draft v0.15 (see §17 changelog)
 **Formats:** normative definitions live in Appendix B, versioned separately (§5.5)
 **Language:** Rust, edition 2024, for everything users run. Python only in `scripts/`, where Rust has no reasonable equivalent (§5.4). Toolchain pinned in `rust-toolchain.toml` (candle-mi currently needs Rust 1.95+)
 **Primary dev workflow:** Claude Code
@@ -158,6 +158,7 @@ brightfield/
 | SAEBench evaluation of exported maps | SAEBench is a Python suite; reimplementing all of it isn't worth it | 1+ |
 | Converting third-party model files candle can't read (if any, e.g. InterpBench) | Format conversion only; skipped if candle reads them directly | 0, 4 |
 | SMILES variants and chemical fingerprints (RDKit) | No mature Rust cheminformatics library | Appendix A |
+| Independent reference for conformance test vectors (§B.13): a vector counts only when this reference and `brightfield-formats` agree on it | Decided 2026-12-09: the reference is written in a second language, so it doesn't share the Rust implementation's library defaults. For example, serde_json writes `1e-7` and a raw `é` where Python's `json` writes `1e-07` and `\u00e9` by default | 0+ |
 
 - **The boundary is files, never code:** Python reads and writes the same Parquet, safetensors, JSON, and text files Brightfield uses. Brightfield never calls Python, embeds it, or shells out to it. `cargo build`, `cargo test`, and the `brightfield` binary work on a machine with no Python installed; script outputs that tests need are committed as fixtures.
 - **Every script is justified:** `scripts/README.md` lists each script, what it produces, and what Rust lacks. When a Rust replacement becomes reasonable, the script is removed.
@@ -706,6 +707,11 @@ Brightfield builds on or interoperates with:
 | Ouyang, "CellGemma isn't mechanistic" (LessWrong, Dec 2026) | Early critique using equivalent-SMILES tests and mechanism-of-action comparisons | Invariance tests (§10.10); hypotheses for Appendix A |
 
 ## 17. Changelog
+
+**v0.15**
+- SPEC.md moves into the repository. The five-reviewer review of v0.14 is in `docs/reviews/spec-v0.14/REVIEW.md`. Its findings are being fixed one layer at a time, in the order set out in `docs/plan-spec-fixes.md`.
+- §5.4 gains a row for an independent Python reference that recomputes conformance test vectors.
+- No format changes.
 
 **v0.14**
 - Review checkpoint added before Phase 2b: an independent review of the statistics, KL recovery, quality scores, truth sets, and their formats, checked against Phase 0–2a results, with a suggested prompt; Claude Code stops after Phase 2a until it's done (§11, §12).

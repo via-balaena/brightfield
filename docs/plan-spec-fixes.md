@@ -1,0 +1,148 @@
+# Plan: fix the SPEC v0.14 review findings, most foundational layer first
+
+Approved 2026-12-09. When the plan changes, this file changes in the same PR as the work that
+changed it.
+
+Where everything else lives:
+- **`CLAUDE.md`:** the decisions behind this plan, when a layer counts as finished, and the working method.
+- **`docs/open-questions.md`:** the owner decisions each layer starts with, the statistics and truth-set questions (S1–S17), and the places where a later layer can reopen an earlier one.
+- **`docs/reviews/spec-v0.14/REVIEW.md`:** the 122 findings. Of these, 2 are Critical, 68 Major and 32 Minor, and 20 carry no severity (facts and editorial).
+- **`docs/reviews/spec-v0.14/dependency-analysis.md`:** how the findings depend on each other, which sets the order below. It also defines the N, Cy and a/b IDs. Its layer numbers are one lower than this file's.
+
+## Status
+
+Each layer's PR updates its own row.
+
+| Layer | State |
+|---|---|
+| L0 Setup | PR open |
+| L1–L13 | Not started |
+
+## Phase 0 layers
+
+### L0 — Setup (closes no findings)
+- **Records.** SPEC.md v0.14 and REVIEW.md are committed unchanged. Then SPEC v0.15, which adds a §5.4 row for the Python conformance reference.
+- **Docs.** CLAUDE.md, this plan, `docs/open-questions.md`, and the dependency analysis as a record.
+- **Workspace.** `crates/brightfield-cli` (`src/main.rs` moved there) and an empty `crates/brightfield-formats`.
+- **Quality Gate.** A step that fails when `brightfield-formats`' dependency tree holds candle, CUDA, Metal or Brightfield crates.
+- **Not yet.** What later layers need arrives with the first layer that gives it content:
+  - `xtask`, in L1;
+  - `formats/schemas/`, `formats/testdata/`, `scripts/conformance/`, `scripts/README.md` and their CI steps, in L2.
+
+### L1 — Meta: conformance, versioning, traceability, plan rules
+- **Findings:**
+  - P0-15: computed-value vectors, and whether the spec text or the vector wins. (N1, who computes the vectors, is decided.)
+  - N2: rule IDs, plus `xtask trace`, which fails when a rule has no vector or a vector names no rule.
+  - P0-14: the MINOR rule vs "any 0.x change may break"; a table of per-format versions; a hash-scheme version recorded with IDs. (N3 is decided: IDs may change before 1.0.)
+  - P2a-1, P2a-19: the statistics review checkpoint moves before Phase 2a's diff work, and Phase 2a gets a go/no-go.
+  - P3-13: the time box and the bench rule.
+- **Contradictions where one side is out of date:**
+  - P2b-11: 3 vs 5 replicates, and the cost multiplier.
+  - P2b-12: the `null` examples, and the §10.2 wording.
+  - P2a-5: COV comes from the statistics stores.
+  - P0-20, P2a-18, A-14 (the phase of the crosscoder null), A-15, E-1…E-6.
+  - Appendix A facts A-1…A-3, each referenced to its source.
+- **Referents:**
+  - `xtask trace`: reports coverage for now, and becomes a gate as layers fill in.
+  - `xtask lint-defaults`: one table of defaults in the spec, checked against every other place each value is mentioned.
+
+### L2 — Atoms: encodings, grammars, names
+- **Findings:** P0-2 with N5 (canonical JSON, and numbers it can't represent exactly), P0-10, P0-17, P0-16, P0-9, N6 with C-4 (what each hook name means), P1-4, P0-13a, P3-11a, A-17a.
+- **Referents:**
+  - Canonical-bytes vectors: RFC 8785's published cases, plus `1e-7`, `é`, `-0` and 2^53+1.
+  - Grammar vectors: string → valid or invalid, with the parsed fields.
+- **Code:** canonical JSON and the grammar parsers, in `brightfield-formats` and again in `scripts/conformance/`.
+
+### L3 — Schemas of the content that gets hashed
+- **Findings:** P0-1, P1-6a, P0-5, P1-7, P0-4a, N4, N14, P1-2a, P1-3a, and P0-6a with N8.
+- **Referents:**
+  - JSON Schemas, with valid and invalid instances.
+  - Equivalence vectors: the same dictionary written differently gives the same hash.
+  - Distinction vectors: changing any one setting gives a different hash.
+  - A proptest over the schema fields.
+
+### L4 — Hash rules
+- **Findings:** P0-3, P0-4b, P0-7, P0-8, P0-6b, P0-12a with N10, P3-12a with N9.
+- **Referents:**
+  - Computed-value vectors over:
+    - fixture directory trees containing a `.DS_Store`, a nested directory, a symlink, an NFD file name and a pretty-printed `generator.json`;
+    - `tokenizer.json` fixtures;
+    - tiny dictionaries.
+  - "Must not match" vectors: one for each divergent reading in the review's `weights_hash.py`, `tokenizer_hash.py` and `local_hash.py`.
+
+### L5 — Composed identifiers and references
+- **Findings:**
+  - Assembling model references, `dict_id` and feature IDs.
+  - P2a-8.
+  - P2a-7a: the short-form rule, stated abstractly. B.11 binds it to FVF fields in L8, which resolves Cy1.
+  - P0-18, P0-19.
+- **Referents:**
+  - ID vectors: components → string → parsed back.
+  - Short-form resolution vectors.
+  - An `xtask` check that every example ID in SPEC.md is computed from a fixture.
+
+### L6 — Manifest, provenance, comparability, corpus/document/position semantics
+- **Findings:** P2a-17, P1-9 with N7, P1-19, P1-10a, P1-13a, N8 applied, P0-13b, P2a-9, A-4, P0-11 (bench kinds stay provisional until L12), P0-12b, P1-21, C-7.
+- **Referents:**
+  - Manifest JSON Schemas.
+  - Comparability vectors: (key A, key B, operation) → accept, warn or refuse.
+  - Per-document gate vectors.
+  - The secrets-redaction test from Phase 0's acceptance criteria.
+
+### L7 — Phase 0 remainder: core, model wrapper, candle-mi facts
+- **Spec first:**
+  - Rewrite the Phase 0 checklist with C-1…C-9.
+  - Give P1-11's "within tolerance" a number, from measured CPU vs CUDA logits.
+- **Then code:**
+  - `brightfield-core`: config, errors, provenance capture with secret redaction.
+  - `brightfield-model`: wraps candle-mi, with `default-features = false`.
+  - Each C-item becomes a test or a benchmark in `docs/backend-benchmarks.md`.
+  - Reference fixtures are cross-checked against candle-transformers.
+- **Where things run:** CUDA items on the 4070 Ti machine; the Quality Gate on GitHub's ubuntu-24.04 runner; CPU items also on the arm64 Mac used for development.
+- **Reopening:** if a runtime fact contradicts an L2 or L3 decision (for example, hook tensors or normalization), that layer is reopened.
+- **Ends with** the Phase 0 go/no-go and milestone report.
+
+## Later layers (planned in detail when reached)
+
+- **L8 — Containers, FVF syntax, metric definitions** (start of Phase 1).
+  - Findings: P1-13b, P1-14, P1-15, P1-18, P2b-1, P2b-2, P1-5, P2a-14, P2a-10a, P2a-11, P2a-12, P2a-16, P2a-6a, E-7, A-13, P1-10b, P2a-13.
+  - Referents:
+    - fixture stores and maps;
+    - FVF round trips with hostile LABEL and INFO text;
+    - golden FVF bytes;
+    - a hand-computed loss-recovered value;
+    - a check that the corpora are disjoint.
+- **L9 — Phase 1 measurement.**
+  - Findings: P1-2b, P1-3b, P1-1, P1-17, P1-16, P1-20, P1-8, P1-12, P1-11.
+  - For P1-2b: generator samplers specified bit by bit, golden samples, and ChaCha8 keystream vectors.
+  - For P1-8: a matched-L0 sweep.
+  - Before any run, a pre-registration file is committed, with its hash.
+- **L10 — Phase 2a statistics.**
+  - Findings: P1-6b, P2a-2, P2a-3, P2a-4, P2a-15, P2a-20, P2a-21, P2a-10b, P2a-7b.
+  - Questions: S1–S3.
+  - Then the moved review checkpoint.
+- **L11 — Phase 2b statistics.**
+  - Findings: P2b-3…P2b-10, P2b-13, P2a-6b.
+  - Questions: S5–S8.
+- **L12 — Truth sets (Phase 3).**
+  - Findings: P3-1 first (question S9), then P3-2…P3-6 and P3-8…P3-12.
+  - Open items: N12, N13.
+  - Questions: S4, S9–S14.
+- **L13 — Extensions (Phase 4–5).**
+  - Findings: A-5…A-12, A-16, A-17b, A-18, P3-7.
+  - Questions: S15–S17.
+
+## Verification (each layer)
+
+- **The Quality Gate:**
+  - `cargo fmt --all --check`
+  - the `brightfield-formats` dependency-tree step
+  - `cargo clippy --workspace --all-targets --locked -- -D warnings`
+  - `cargo build --workspace --all-targets --locked`
+  - `cargo test --workspace --locked`
+- **From L1:** `cargo xtask trace` and `cargo xtask lint-defaults`.
+- **From L2:**
+  - `cargo test -p brightfield-formats` reads every vector.
+  - `python3 -I scripts/conformance/check.py formats/testdata` recomputes every vector and fails on any mismatch.
+- **Changed rules:** a grep for every phrasing of each changed rule, requiring zero hits.
+- **Fresh review:** one fresh-reviewer pass over the layer's diff, with its two numbers in the PR.
