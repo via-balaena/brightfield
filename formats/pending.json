@@ -1,0 +1,8 @@
+{
+  "pending": [
+    {
+      "rule": "version.hash-scheme-recorded",
+      "reason": "Its vectors validate manifests, which need the manifest schemas (docs/plan-spec-fixes.md, L6)."
+    }
+  ]
+}

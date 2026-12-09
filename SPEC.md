@@ -1,6 +1,6 @@
 # Brightfield — Genome-Style Mapping for Neural Networks
 
-**Status:** Draft v0.15 (see §17 changelog)
+**Status:** Draft v0.16 (see §17 changelog)
 **Formats:** normative definitions live in Appendix B, versioned separately (§5.5)
 **Language:** Rust, edition 2024, for everything users run. Python only in `scripts/`, where Rust has no reasonable equivalent (§5.4). Toolchain pinned in `rust-toolchain.toml` (candle-mi currently needs Rust 1.95+)
 **Primary dev workflow:** Claude Code
@@ -100,9 +100,16 @@ brightfield/
 │   ├── brightfield-bench/     # truth sets, planted-difference pairs, scoring (§10.3)
 │   ├── brightfield-graph/     # attribution graphs (Phase 5)
 │   └── brightfield-cli/       # `brightfield` binary
-├── formats/                   # JSON schemas (formats/schemas/) and conformance test vectors (formats/testdata/)
+├── xtask/                     # repository checks of this file (`cargo xtask check`): rule traceability (§B.13), defaults, the §12 copy in CLAUDE.md
+├── formats/                   # JSON schemas (formats/schemas/), conformance vectors (formats/testdata/), rules still without vectors (formats/pending.json)
 ├── fixtures/                  # tiny models, corpora, and reference outputs for tests
+├── bench/                     # truth-set packages (§B.12), e.g. bench/toy-v0
+├── panels/                    # versioned prompt panels for screens (§10.5)
+├── invariance/                # versioned equivalence sets (§10.10)
+├── cases/                     # case-study configs, e.g. cases/cellgemma/ (Appendix A)
 ├── scripts/                   # the only place Python is allowed (§5.4); each script justified in scripts/README.md
+├── runs/                      # outputs of local runs; gitignored (§12)
+├── maps/                      # feature maps built locally; gitignored (§12)
 └── docs/
 ```
 
@@ -185,7 +192,7 @@ Each stage reads and writes files on disk, so stages can be rerun independently.
   - `--mode store`: write activations to disk as **binary shards** (safetensors, bf16 by default) with a Parquet index of positions (`doc_id`, `token_pos`, `token_id`, shard, row); each shard holds one tensor per layer and hook (§B.6.2). Parquet is used only for the index and metadata, not the dense vectors.
   - `--mode stream`: feed activations straight into dictionary training through a shuffle buffer, with nothing written to disk. Only one model is loaded at a time, so stream mode is for single-model work.
 - **Capture dtype vs storage dtype:** `--capture-dtype` is the precision the *model runs in* (weights and computation); `--dtype` is the precision activations are *stored* in. Both are recorded in the manifest.
-- **Difference stores (`--diff-against <A.store>`):** when capturing model B, read A's stored activations for the same tokens and write `h_B − h_A`, stored in **fp32**. This is required for diff-SAE training: base and fine-tune activations differ by a small amount relative to their size, and bf16 keeps only about 3 significant digits. Storing in fp32 isn't enough on its own, because rounding also accumulates *inside* each forward pass. So both models must be captured with `--capture-dtype f32` and stored as fp32; `brightfield reads --diff-against` refuses otherwise. For models too large to run in fp32 locally (e.g. Gemma-2-2B on 12 GB), capture on a cloud GPU. The only exception is `--allow-bf16-diff`, which first runs a measured check: on at least 100 documents, compute the difference with both models in fp32 (CPU is fine) and in bf16, and proceed only if the median relative error `‖Δ_bf16 − Δ_fp32‖ / ‖Δ_fp32‖` is at most 0.05; the check result is recorded. Difference stores take twice the disk of bf16 stores.
+- **Difference stores (`--diff-against <A.store>`):** when capturing model B, read A's stored activations for the same tokens and write `h_B − h_A`, stored in **fp32**. This is required for diff-SAE training: base and fine-tune activations differ by a small amount relative to their size, and bf16 keeps 8 significant bits, about 2.4 decimal digits. Storing in fp32 isn't enough on its own, because rounding also accumulates *inside* each forward pass. So both models must be captured with `--capture-dtype f32` and stored as fp32; `brightfield reads --diff-against` refuses otherwise. For models too large to run in fp32 locally (e.g. Gemma-2-2B on 12 GB), capture on a cloud GPU. The only exception is `--allow-bf16-diff`, which first runs a measured check: on at least 100 documents, compute the difference with both models in fp32 (CPU is fine) and in bf16, and proceed only if the median relative error `‖Δ_bf16 − Δ_fp32‖ / ‖Δ_fp32‖` is at most 0.05; the check result is recorded. Difference stores take twice the disk of bf16 stores.
 - **Evaluation stores:** KL recovery and KL-based statistics (§6.5) need every position of each document, in order, because `B_rest(h)` runs B's remaining layers from a full sequence of activations. Evaluation stores are captured with `--mode store --sampling none` on a separate, smaller evaluation corpus (default 500 documents), and are never shuffled. Commands that compute KL recovery refuse sampled or shuffled stores. Alternatively, `h_A` can be recomputed on the fly, one model at a time. For `diff-sae` and `crosscoder`, which use `h_B − h_A` directly, the evaluation stores follow the same precision rule as difference stores: both captured with `--capture-dtype f32 --dtype f32` (or an evaluation difference store), with the same `--allow-bf16-diff` exception. At 500 documents this is cheap.
 - **Statistics stores:** coverage statistics for `same-dict` and `match` (§6.5.3) need many documents but not full sequences. Any pair of stores with document IDs and identical sampling works (default: 20,000 documents); bf16 is fine here, since coverage doesn't depend on small activation differences.
 - **Inherited settings:** `--like <store>` and `--diff-against <store>` capture B on exactly the stored corpus, documents, positions, sampling, layers, hooks, and dtypes, read from that store's index and manifest; only the model changes.
@@ -239,9 +246,9 @@ Diffing two separately trained dictionaries mixes dictionary noise with real mod
 
 #### 6.5.1 Requirements
 - `same-dict`, `diff-sae`, and `crosscoder` compare activations position by position, so A and B must share architecture, `d_model`, the **tokenization of the diffed corpus**, and (for `same-dict`) residual basis. In practice this means a **fine-tune lineage** (base vs fine-tune, or checkpoints of one run). `brightfield diff` refuses pairs that fail the structural checks. `match` also needs a shared tokenizer for activation correlation; different families go through `conserve` (§10.6).
-- **Extended vocabularies:** some fine-tunes add tokens (e.g. CellGemma's gene tokens). The base model has no trained embeddings for them, so those positions can't be diffed. Worse, in a causal model every *later* position attends to them, so B's activations after the first added token are conditioned on inputs A never learned. `brightfield diff` therefore diffs only documents whose tokenization is identical in both models, or, with `--shared-prefix`, only the positions **before the first added token** in each document, reporting the fraction excluded. Positions with added tokens are analyzed with a single-model map of B instead.
+- **Extended vocabularies:** some fine-tunes add tokens (e.g. CellGemma's gene tokens). The base model has no trained embeddings for them, so those positions can't be diffed. Worse, in a causal model every *later* position attends to them, so B's activations after the first added token are conditioned on inputs A never learned. `brightfield diff` therefore diffs only documents whose tokenization is identical in both models, or, with `--shared-prefix`, only the positions **before the first token where the two tokenizations differ** in each document, reporting the fraction excluded. That boundary can come before the first added token: the tokenizer that adds tokens can also split the text before them differently (Appendix A). Positions with added tokens are analyzed with a single-model map of B instead.
 - **Validity check for `same-dict`:** report A's dictionary loss recovered on B's activations next to its value on A. If it drops by more than a configured threshold, the residual basis has drifted too far, and the report warns that `same-dict` results are unreliable (`FILTER` gets `low_validity`).
-- **Inputs:** paired training stores (or a difference store) for training diff dictionaries, and paired **evaluation stores** (§6.1) for statistics and KL recovery.
+- **Inputs:** paired training stores (or a difference store) for training diff dictionaries, paired **statistics stores** (§6.1) for coverage statistics, and paired **evaluation stores** (§6.1) for KL recovery and KL-based statistics.
 
 #### 6.5.2 Matching algorithm (`match`)
 - **Match score** between A feature `i` and B feature `j`: `s_ij = (cos(W_dec^A[i], W_dec^B[j]) + r_ij) / 2`, where `r_ij` is the Pearson correlation of their activations over paired evaluation-store positions.
@@ -326,12 +333,12 @@ The formats are defined normatively in **Appendix B** (§5.5). This section summ
 A directory with a manifest, dictionary weights, and Parquet tables for features, activating examples, annotations, and human overrides (§B.6.1).
 
 ### 7.2 Feature IDs
-`<model_short>@<rev7>/<layer>.<hook>/<dict_id>:<index>`, where `dict_id` is `<arch>-<width>-s<seed>-<hash12>` and `hash12` comes from a canonical hash of the dictionary weights, so different weights always get different IDs (§B.4). Local models without a repository revision use a content hash of their weight files plus a `--model-name` alias; dictionaries trained on two models (diff-SAEs, crosscoders) use both model references (§B.4.3).
+`<model_short>@<rev7>/<layer>.<hook>/<dict_id>:<index>`, where `dict_id` is `<arch>-<width>-s<seed>-<hash12>` and `hash12` comes from a canonical hash of the dictionary's weights and of the encoder and normalization settings that change what it computes, so dictionaries that compute different things get different IDs unless their hashes collide (§B.4.2). Local models without a repository revision use a content hash of their weight files plus a `--model-name` alias; dictionaries trained on two models (diff-SAEs, crosscoders) use both model references (§B.4.3).
 
 Example: `gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-3f9a1c08b2d4:4821`
 
 ### 7.3 Feature Variant Format (FVF)
-Tab-separated variant calls with a `##` header, modeled on VCF: variant type, features, match score, QUAL, q-value, FILTER, coverages, label, and extra info. Each `.fvf` file has a sidecar manifest (`<name>.fvf.json`) with provenance, licensing, and both comparability keys (§B.11, with a full example).
+Tab-separated variant calls with a `##` header, modeled on VCF: variant type, features, match score, QUAL, q-value, FILTER, coverages, label, and extra info. Each `.fvf` file has a sidecar manifest (`<name>.fvf.json`) with provenance, licensing, and both comparability keys (§B.11; examples in §B.11.3).
 
 ### 7.4 Provenance, secrets, and reproducibility
 Provenance fields are defined in §B.7. Tool behavior:
@@ -414,7 +421,7 @@ A map is only useful if its quality is measured. Every map and diff reports:
 - **Coverage health:** dead-feature and dense-feature fractions.
 - **Annotation quality:** distributions of detection and fuzzing scores; fraction of features above a usable threshold.
 - **Practical quality:** proxy metrics like MSE and L0 don't reliably predict how useful a dictionary is. Export maps to SAELens format (§8) and run SAEBench's evaluations (e.g. sparse probing, feature absorption, spurious-correlation removal) for dictionary-architecture decisions. SAEBench supports a limited set of models, which may not include SmolLM2; SAEBench runs are optional in Phase 1, but before the default architecture is frozen it must be checked on a SAEBench-supported model (e.g. Gemma-2-2B). Reimplement in Rust only the metrics Brightfield needs on every run.
-- **Diff reliability (noise floor):** diff a map against independently retrained maps of the *same* model (different seeds). The variants found are the noise floor; real diffs are interpreted relative to it. `match` mode needs at least 3 replicates for its null (§6.5.3), and diff-SAEs need 2 seeds, so this multiplies dictionary-training cost per model and layer by roughly 3–5×. Budget for it, and reuse one stored activation set across replicates (§13).
+- **Diff reliability (noise floor):** diff a map against independently retrained maps of the *same* model (different seeds). The variants found are the noise floor; real diffs are interpreted relative to it. `match` mode needs at least 5 seed replicates of A for its null (§6.5.3), so A's dictionary is trained at least 6 times per layer (A and 5 replicates), and diff-SAEs need 2 seeds. Budget for it, and reuse one stored activation set across replicates (§13).
 - **Diff usefulness:** KL recovery per diff mode, against the random-feature baseline (§6.5.4).
 - **Knockout sanity checks:** ablating random features or random directions should have much smaller effects than ablating top-annotated features for a targeted behavior.
 - **Invariance tests ("synonymous inputs," §10.10):** `brightfield invariance` takes sets of inputs that mean the same thing but are written differently (paraphrases, equivalent code, the same molecule written as different valid SMILES strings) and measures how consistently each feature responds within a set versus across sets.
@@ -457,7 +464,7 @@ Every combination of flags maps to exactly one tier. Reports show flags and tier
 *Field definitions for QUAL, QVAL, FILTER, and FQ are normative in §B.10.2; this section explains the methods.*
 *Genomics:* Phred scores (Q = −10·log10 P(error)) made data comparable across labs and machines.
 *Brightfield:*
-- **QUAL, QVAL, and FILTER** come from each diff mode's own test, null, effect floor, and FDR family, defined in §6.5.3. The null depends on the mode because the noise sources differ: corpus sampling for `same-dict`, dictionary seeds for `match`, random directions for `diff-sae`.
+- **QUAL, QVAL, and FILTER** come from each diff mode's own test, null, effect floor, and FDR family, defined in §6.5.3. The null depends on the mode because the noise sources differ: corpus sampling for `same-dict`, dictionary seeds for `match`, and, for `diff-sae`, difference directions taken from other documents and positions.
 - **Not an error probability:** unlike a true Phred score, a p-value isn't the probability that a call is wrong. QUAL is mapped to an error rate only through calibration on truth sets.
 - **FQ (feature quality):** a score on a Phred-like scale, `FQ = −10·log10(1 − P(real))`, capped at 40, where `P(real)` comes from an L2-regularized logistic model **fit on truth sets**, on which a dictionary feature counts as real if it matches a ground-truth feature (cosine ≥ 0.9). `P(real)` is a probability only on the truth-set distribution it was fit on; on real models it's a ranking heuristic. Log coverage uses the same pseudocount as background correction, so dead features don't produce infinities.
   - **FQ v0 (Phase 3)** uses only inputs that exist by then and on synthetic models: the feature's best match score in a seed replicate (the replicate's dictionary ID is recorded as `fq_replicate`), log coverage, and the dead and dense flags.
@@ -538,15 +545,16 @@ Output: a feature × prompt effect matrix (KL divergence, loss change, top-token
 Each milestone ends with tests passing on CPU and a short report in `docs/milestones/`. **Phases 0–3 are the core product.** Phases 4–5 are extensions.
 
 **Go/no-go checks.** Each phase ends with a check. If it fails after a reasonable effort, stop and reassess in `docs/milestones/` before building the next phase on top. Reassessing can mean changing the approach, cutting scope, or stopping.
-- **Time box:** if any phase takes more than twice its estimate, pause and re-scope before continuing.
+- **Time box:** Phases 0–3 have estimates in weeks; Phases 4–5 get theirs when they're planned, before they start. If a phase takes more than twice its estimate, pause and re-scope before continuing.
 - **Phase 0:** candle-mi runs SmolLM2-135M (or the documented substitute) on CUDA and CPU with logits matching the reference. If not, evaluate using candle-transformers directly for the model layer before going further.
 - **Phase 1:** on `toy-v0`, dictionaries recover the planted features with recall ≥ 0.8 for features above a minimum frequency (fixed before running). If not, don't build diffing on these dictionaries.
+- **Phase 2a:** on two disjoint halves of one statistics store's documents (same model, same dictionary), `same-dict` calls `PASS` on no more features than a bound written in `docs/milestones/` before the run; and the KL-recovery sanity test passes. Calls on SmolLM2-135M vs Instruct are reported but not part of this check, which tests whether the statistics are calibrated, not whether the two models differ.
 - **Phase 2:** on SmolLM2-135M vs Instruct, `same-dict` or `diff-sae` produces variants passing `FILTER` (which includes the effect-size floor, §6.5.3), **and** their KL recovery is clearly above the random-feature baseline (§6.5.4). If not, the diff methods aren't finding real changes; reassess before building the benchmark around them.
 - **Phase 3:** on `planted-v1`, for `same-dict` and `diff-sae` separately, over the variant types each mode can call (`same-dict`: `SHIFT`, `DEL`; `diff-sae`: all), excluding don't-care regions: recall ≥ 0.7 among `PASS` calls, **and** the observed false discovery rate among `PASS` calls is at most 2α. If the false discovery rate check fails for a mode, that mode's QUAL ships labeled uncalibrated and its defaults are revisited.
 
 **Phase 0 — Foundations (weeks 1–2)**
 - Workspace (edition 2024, toolchain pinned), CI (fmt, clippy, tests on CPU, building candle-mi with `default-features = false`).
-- Appendix B (formats 0.3) sections for identifiers, the common manifest, provenance, licensing, and the comparability key; `brightfield-formats` crate implementing them (canonical weights hash, feature and dictionary IDs, manifest types, validators) with test vectors; CI check that `brightfield-formats` has no model or GPU dependencies.
+- Appendix B sections for identifiers, the common manifest, provenance, licensing, and the comparability key; `brightfield-formats` crate implementing them (canonical weights hash, feature and dictionary IDs, manifest types, validators) with test vectors; CI check that `brightfield-formats` has no model or GPU dependencies.
 - `brightfield-core`: config, errors, provenance capture with secret redaction (§7.4).
 - `brightfield-model` wrapping candle-mi, with the hook-name mapping table verified (§5.1).
 - **candle-mi capability checklist**, each confirmed or given a documented workaround in `docs/backend-benchmarks.md`:
@@ -577,10 +585,10 @@ Each milestone ends with tests passing on CPU and a short report in `docs/milest
 - `knockout` using the exact ablation method in §6.6; knockout log format (§B.6.4).
 - Acceptance: unit tests prove knockouts leave the reconstruction error term intact, including for non-unit-norm decoders and normalized inputs; the KL-recovery sanity test (`Δ = h_B − h_A` gives recovery 1) passes; `same-dict` runs end-to-end on SmolLM2-135M vs Instruct.
 
-**Review checkpoint before Phase 2b.** Phases 0–2a don't depend on the variant statistics, but Phase 2b and Phase 3 do, and those sections were redesigned twice on paper (v0.12, v0.13) without code. Before any Phase 2b code is written:
-- Run an **independent review** of §6.5.3 (statistics), §6.5.4 (KL recovery), §10.2–§10.3 (quality scores and truth sets), and §B.10–§B.12 (quality fields, FVF, truth packages and scoring). The reviewer starts fresh, with no part in drafting the spec, on the strongest available model, and also checks these sections against what Phases 0–2a actually built (e.g. measured null sizes, store sizes, and runtimes).
-- Suggested prompt: *"Review SPEC.md §6.5.3, §6.5.4, §10.2–§10.3, and §B.10–§B.12 as a skeptical statistician and interpretability researcher, using the Phase 0–2a milestone reports in docs/milestones/ for real numbers. Find correctness errors, contradictions with the rest of the spec or with what was built, and anything not implementable as written. Rank findings by severity; don't rewrite the spec."*
-- Fix Critical and Major findings in the spec (and Appendix B, with a formats version bump) before starting Phase 2b. Record the review and the resulting changes in `docs/milestones/` and the changelog.
+**Review checkpoints.** The variant statistics were redesigned twice on paper (v0.12, v0.13) without code, so each part is reviewed before the first phase that builds it. Each checkpoint runs an **independent review**: the reviewer starts fresh, with no part in drafting the spec, on the strongest available model, and checks the sections against what earlier phases actually built, using the milestone reports in `docs/milestones/` for real numbers. Critical and Major findings are fixed in the spec (and in Appendix B, with a formats version bump) before the next phase starts, and the review and the changes are recorded in `docs/milestones/` and the changelog.
+- **Checkpoint 1, before Phase 2a:** §6.5.3 as `same-dict` uses it (the paired document bootstrap, effect floor, minimum count, FDR family), §6.5.4 (KL recovery), and §B.11 (FVF), checked against Phases 0–1 (e.g. measured store sizes, firing counts, and runtimes).
+- **Checkpoint 2, before Phase 2b:** §6.5.3 for `match`, `diff-sae`, and `crosscoder`, §10.2–§10.3 (quality scores and truth sets), and §B.10–§B.12 (quality fields, FVF, truth packages and scoring), checked against Phases 0–2a (e.g. measured null sizes, store sizes, and runtimes).
+- Suggested prompt, with each checkpoint's sections and phases filled in: *"Review SPEC.md <sections> as a skeptical statistician and interpretability researcher, using the Phase <phases> milestone reports in docs/milestones/ for real numbers. Find correctness errors, contradictions with the rest of the spec or with what was built, and anything not implementable as written. Rank findings by severity; don't rewrite the spec."*
 
 **Phase 2b — diff-SAE and matched diffing (weeks 12–15)**
 - fp32 captures and difference stores (§6.1); diff-SAE training with two seeds; `diff --mode diff-sae` with the per-latent standardized null and document-bootstrap bounds (§6.5.3).
@@ -615,13 +623,13 @@ Put the following in `CLAUDE.md` at the repo root:
 - Keep every crate compiling and `cargo test --workspace` green on CPU after each change. Run `cargo fmt` and `cargo clippy -- -D warnings` before finishing a task.
 - Follow the language policy (§5.4): all product code is Rust. Never add Python outside `scripts/`, never call Python from Rust, and add a justified row to the §5.4 table before writing any new script.
 - Check the go/no-go criteria (§11) at the end of each phase and write the result in the milestone report.
-- **Stop after Phase 2a.** Don't start Phase 2b until the review checkpoint in §11 has been run and its Critical and Major findings are fixed in the spec. Say so in the Phase 2a milestone report.
+- **Stop at the review checkpoints.** Don't start Phase 2a until checkpoint 1 in §11 has been run and its Critical and Major findings are fixed in the spec, and don't start Phase 2b until checkpoint 2 has. Say so in the milestone report of the phase before each.
 - Prefer building on candle-mi and existing formats over reimplementing them. If candle-mi lacks something, note whether it should be upstreamed. Always depend on candle-mi with `default-features = false`.
 - Numerical code needs tests against small hand-computed or reference fixtures; use `proptest` for format round-trips and `insta` snapshots for report output.
 - Interventions always modify the real activation as specified in §6.6 (raw decoder rows, input normalization undone), never the dictionary reconstruction. Every new intervention gets a test proving the error term is preserved.
 - Format changes start in Appendix B: update the spec text and its changelog, bump the format version per §B.2, update schemas and test vectors in `formats/`, then implement in `brightfield-formats`. Never read or write a format outside `brightfield-formats`.
 - `brightfield-formats` must never depend on candle, candle-mi, CUDA, or other Brightfield crates.
-- **From Phase 1 onward** (once `brightfield bench` exists), any change to dictionary training, matching, diffing, or scoring must be re-run against `brightfield bench`, with before/after results in the commit message. Don't merge changes that reduce benchmark precision or recall without an explanation.
+- **From Phase 1 onward** (once `brightfield bench` exists), any change to dictionary training or matching must be re-run against `brightfield bench`; **from Phase 3 onward** (once it scores diffs on truth sets), so must any change to diffing or scoring. Put before/after results in the commit message. Don't merge changes that reduce benchmark precision or recall without an explanation.
 - Follow §10.7 wording in all generated reports: never call a feature causal without flag `K`.
 - Secrets come only from environment variables. Never add a CLI flag or config field for an API key, and never print or persist one.
 - Don't add a dependency without noting why in the commit message; prefer pure-Rust crates.
@@ -681,8 +689,8 @@ Nothing in Phases 0–5 should be built for these layers directly. Revisit after
 - **Annotation cost and bias:** LLM labels can be confidently wrong; scores and human overrides must stay visible in every report.
 - **Truth-set realism:** planted mechanisms in small models may be cleaner than real ones in large models, so benchmark scores can overstate real-world accuracy. Keep adding harder truth sets, and report results per difficulty level.
 - **Screen cost:** exact single-feature screens scale with features × prompts; attribution-patching triage is required, and pairwise screens must be sampled.
-- **Untested statistics:** the tests, nulls, and effect floors in §6.5.3 are reasoned designs, not yet validated. Phase 3 truth sets are where they're checked, and defaults (effect floors, thresholds) may change as a result. The crosscoder null is deliberately left open until then.
-- **Cloud dependence for fp32 diffs:** diff-SAEs on models larger than ~1B need fp32 captures that don't fit a 12 GB GPU, so real-model diff-SAE work beyond SmolLM2 depends on rented GPUs.
+- **Untested statistics:** the tests, nulls, and effect floors in §6.5.3 are reasoned designs, not yet validated. Phase 3 truth sets are where they're checked, and defaults (effect floors, thresholds) may change as a result. The crosscoder null is left open until Phase 4, when crosscoders are built, and is decided on truth sets (§6.5.3).
+- **Cloud dependence for fp32 diffs:** fp32 weights take 4 bytes per parameter, so on a 12 GB GPU fp32 captures stop at about 2B parameters once activations need room (Gemma-2-2B's 2.6B take ~10.4 GB, §13); diff-SAEs on larger models so real-model diff-SAE work beyond SmolLM2 depends on rented GPUs.
 - **Overlap with active research:** several groups are building diffing toolkits and evaluations. Interoperate and contribute (especially planted-difference truth sets) rather than duplicate.
 - **Licensing:** check model, dictionary, and truth-set licenses before redistributing any derived maps.
 - **Open:** should `.bfmap` also support single-file packaging (e.g. zip) for sharing? Should FVF support multi-sample diffs (cohort studies across many checkpoints)? Should cross-architecture diffing be a v2 goal?
@@ -694,12 +702,12 @@ Brightfield builds on or interoperates with:
 | Work | What it provides | Brightfield use |
 |---|---|---|
 | candle-mi (crate, docs.rs/candle-mi) | Rust hooks, interventions, SAE/transcoder loading and training on candle | Model layer (§5.1) |
-| Circuit tracing (Anthropic; github.com/safety-research/circuit-tracer) | Attribution graphs on open-weight models | Phase 5 method and export target |
+| Circuit tracing (Anthropic; github.com/decoderesearch/circuit-tracer) | Attribution graphs on open-weight models | Phase 5 method and export target |
 | InterpBench (arXiv 2407.14494; github.com/FlyingPumba/InterpBench) | Semi-synthetic transformers with known circuits | Truth set (§10.3) |
 | SAEBench (arXiv 2503.09532; github.com/adamkarvonen/SAEBench) | Eight-metric SAE evaluation suite | Architecture evaluation via export (§9) |
 | Paulo & Belrose, "SAEs trained on the same data learn different features" (arXiv 2501.16615) | Seed instability; shared vs orphan features | Noise floor, pan-dictionary (§10.4) |
-| Minder et al., crosscoder sparsity artifacts (arXiv 2504.02922) and follow-up diff-SAE results | BatchTopK crosscoders; diff-SAEs; KL-recovery evaluation | Diff modes (§6.5) |
-| Anthropic model "diff" tool / dedicated feature crosscoders (arXiv 2602.11729) | Cross-architecture model diffing | Future work |
+| Minder et al., crosscoder sparsity artifacts (arXiv 2504.02922); Dumas, Minder, and Nanda, diff-SAE results ("What We Learned Trying to Diff Base and Chat Models", LessWrong, 2025-06-30, lesswrong.com/posts/xmpauEXEerzYcJKNm) | BatchTopK crosscoders; diff-SAEs; KL-recovery evaluation | Diff modes (§6.5) |
+| Jiralerspong and Bricken, cross-architecture model diffing with Dedicated Feature Crosscoders (arXiv 2602.11729) | Cross-architecture model diffing | Future work |
 | Paulo et al., "Automatically interpreting millions of features" (arXiv 2410.13928; github.com/EleutherAI/delphi) | Detection, fuzzing, and intervention scoring | Annotation scoring (§6.4) |
 | Kramár et al., AtP\* (arXiv 2403.00745) | Attribution patching with failure-mode fixes and false-negative bounds | Knockout screens (§10.5) |
 | Lan et al., universal feature spaces across LLMs (arXiv 2410.06981) | Cross-model feature pairing and space similarity | Conservation (§10.6) |
@@ -707,6 +715,15 @@ Brightfield builds on or interoperates with:
 | Ouyang, "CellGemma isn't mechanistic" (LessWrong, Dec 2026) | Early critique using equivalent-SMILES tests and mechanism-of-action comparisons | Invariance tests (§10.10); hypotheses for Appendix A |
 
 ## 17. Changelog
+
+**v0.16**
+- Layer L1 of `docs/plan-spec-fixes.md`: conformance, versioning, traceability, and the plan's own rules. Appendix B goes to formats 0.4 (§B.14).
+- §11: two review checkpoints, before Phase 2a and before Phase 2b. They replace the one before Phase 2b, whose premise that Phases 0–2a don't use the variant statistics was false. Phase 2a gets a go/no-go, which checks calibration only. The time box covers Phases 4–5 once they're planned, and §12's bench rule covers diffing and scoring from Phase 3, when diffs are first benchmarked.
+- Contradictions where one side was out of date: `match` needs at least 5 replicates, so A's dictionary is trained at least 6 times; the `null` examples and §10.2's `diff-sae` null; coverage comes from the statistics stores; §7.2's `hash12` covers encoder and normalization settings; flags `A` and `P` use ≥; the crosscoder null is a Phase 4 decision; fp32 captures on 12 GB stop at about 2B parameters; bf16's precision; the §5 tree lists `bench/`, `panels/`, `invariance/`, `cases/`, `runs/`, `maps/`, and `xtask/`; two references.
+- Appendix C: a table of the default values this spec states in more than one place, which `cargo xtask lint-claims` checks every other mention against.
+- Citations: circuit-tracer moved to `decoderesearch`; arXiv 2602.11729 is Jiralerspong and Bricken's crosscoder paper; the diff-SAE results are Dumas, Minder, and Nanda's post.
+- Appendix A, checked against the model cards, configs, technical report, tokenizer, and transformers' implementation (sources listed there): CellGemma's parent is `google/gemma-4-E4B-it`, which v0.13 had replaced with the pretrained model; gene tokens also occur inside perturbation descriptions, so the shared prefix is short, and §6.5.1's `--shared-prefix` now ends where the two tokenizations first differ; Gemma 4 E4B's keys and values aren't unified, and its last 18 layers reuse those of layers 22 and 23.
+- Not recorded before: v0.6 added FVF's INFO key `COV_RATIO_ADJ`, and a later version renamed it `LOG2R_ADJ` without a changelog entry.
 
 **v0.15**
 - SPEC.md moves into the repository. The five-reviewer review of v0.14 is in `docs/reviews/spec-v0.14/REVIEW.md`. Its findings are being fixed one layer at a time, in the order set out in `docs/plan-spec-fixes.md`.
@@ -815,24 +832,26 @@ Brightfield builds on or interoperates with:
 
 ## Appendix A. Case study: CellGemma (Phase 4)
 
-**Why:** CellGemma is an open (Apache 2.0) model from Google DeepMind that predicts how human cells respond to drugs, CRISPR edits, cytokines, and treatments. It's fine-tuned from Gemma 4 E4B and gives each of ~20,000 human genes its own token. That makes it an unusually good Brightfield target: a clean base-vs-fine-tune pair, a domain with curated external ground truth (gene sets, drug mechanisms), and a live scientific question about whether the model learned biology or surface patterns.
+**Why:** CellGemma is an open (Apache 2.0) model from Google DeepMind that predicts how human cells respond to drugs, CRISPR edits, cytokines, and treatments. It's trained from the instruction-tuned Gemma 4 E4B checkpoint, first by continued pretraining on cell sentences and then by supervised fine-tuning, on about 500 billion tokens in all, and it gives each of ~20,000 human genes its own token. That makes it an unusually good Brightfield target: a fine-tune with a named parent, a domain with curated external ground truth (gene sets, drug mechanisms), and a live scientific question about whether the model learned biology or surface patterns.
 
-**Models:** `google/cellgemma-e4b` (B) and its base, `google/gemma-4-E4B` (A), the pretrained model the CellGemma model card names. Don't use the instruction-tuned `google/gemma-4-E4B-it`: diffing against it would mix the instruction-tuning change into the result. Re-verify both IDs and licenses from the model cards before starting.
+**Models:** `google/cellgemma-e4b` (B) and its parent, the instruction-tuned `google/gemma-4-E4B-it` (A). The technical report says "CellGemma is fine-tuned from a Gemma 4 instruction-tuned checkpoint" (§M.1.2), and the model card's `base_model` field names `google/gemma-4-E4B-it`; the card's prose links the pretrained `google/gemma-4-E4B`, which is the parent's own base. Diffing against the pretrained model would mix the instruction-tuning change into the result. Re-verify both IDs and licenses from the model cards before starting.
 
 **Prerequisites**
 - Gemma 4 architecture support in candle-mi (not in its currently listed backends). Add upstream or via candle-mi's custom-backend path.
 - A cloud GPU: the model card lists ~8B parameters including embeddings (~4.5B effective), roughly 16 GB at bf16, so ≥24 GB for bf16 work and ≥40 GB for the fp32 captures that `diff-sae` needs (§6.1). Quantized local capture is allowed for exploration only and must not be mixed with unquantized results.
-- **Architecture checks** before planning captures or trusting KL recovery (§6.5.4): Gemma 4 E4B gives each layer its own per-layer token embeddings, and its global attention layers use unified keys and values. Confirm where residual-stream hooks sit, and confirm that patching the residual stream at a layer fully determines what comes after it. If later layers read per-layer embeddings or cached state directly, `B_rest(h)` must also be given those inputs. Otherwise KL recovery is unsupported for this model, and so is `diff-sae`, whose test statistic is a KL contribution (§6.5.3); experiment 1 then runs `same-dict` only.
+- **Architecture checks** before planning captures or trusting KL recovery (§6.5.4): Gemma 4 E4B gives each layer its own per-layer token embeddings, computed from the token IDs. Its keys and values have separate projections (`attention_k_eq_v: false`), but its last 18 layers (`num_kv_shared_layers: 18`, layers 24–41) compute none of their own: in transformers' implementation they reuse those of layer 22 (sliding-window layers) or layer 23 (global layers). So `B_rest(h)` from a hook after layer 22 also depends on keys and values computed from the unpatched stream. Confirm where residual-stream hooks sit, and confirm that patching the residual stream at a layer fully determines what comes after it. If later layers read per-layer embeddings or cached state directly, `B_rest(h)` must also be given those inputs. Otherwise KL recovery is unsupported for this model, and so is `diff-sae`, whose test statistic is a KL contribution (§6.5.3); experiment 1 then runs `same-dict` only.
 - An input corpus in CellGemma's expected format, built from the public datasets it documents. Per the model card, a prompt has a preamble, a perturbation description, a `Source:` cell sentence (the top 1,000 expressed genes, one token each), a `Mean Global prediction:` list, and a `Target:`, wrapped in the Gemma 4 turn format. Record the exact prompt format version in provenance.
 - Gene-set files (GMT) for Gene Ontology and Reactome; public mechanism-of-action annotations for a panel of drugs.
 - RDKit scripts in `scripts/` for SMILES variants and chemical fingerprints (§5.4); their outputs feed `brightfield invariance` and the Tanimoto baseline as files.
 
 **Experiments**
-1. **Feasibility check: what did fine-tuning change before the genes?** Every prompt contains about 1,000 gene tokens the base model never learned, and in a causal model every later position is conditioned on them. So the diff is restricted to positions **before the first gene token** (`--shared-prefix`, §6.5.1): the preamble and the perturbation description, including drug names and SMILES. Run `same-dict` and `diff-sae` there and report KL recovery if the architecture checks allow it. This is deliberately small; it answers whether fine-tuning changed how the model reads perturbation descriptions. If the diff is thin, the write-up says so rather than over-reading it.
+1. **Feasibility check: what did fine-tuning change before the genes?** The model card's two example prompts contain 2,001 and 2,161 gene tokens: two lists of 1,000 genes, plus gene tokens inside the perturbation description. Gene tokens aren't special tokens, so they also match inside ordinary text: the first one falls inside the drug's SMILES string in the card's Panobinostat example, and at the start of the description in its MYC knockdown example. In a causal model every later position is conditioned on them, so the diff is restricted to the positions where both models' tokenizations agree (`--shared-prefix`, §6.5.1): the preamble and at most part of the perturbation description, 84 and 65 positions in those two examples. Run `same-dict` and `diff-sae` there and report KL recovery if the architecture checks allow it. This is deliberately small; it answers whether fine-tuning changed how the model reads perturbation descriptions. If the diff is thin, the write-up says so rather than over-reading it.
    **Main result: a single-model map of B**, built over all positions, including gene tokens. Experiments 2–4 use this map.
 2. **Do features correspond to biology?** Run enrichment annotation (§6.4) on B's features against GO and Reactome. Cell sentences list genes in expression order, so features that track position in the list will appear to "enrich" for highly expressed housekeeping genes. Exclude features flagged `positional`, and add a baseline that enriches each feature's top genes by expression rank alone. Report how many features show significant enrichment after FDR correction, compared with a random dictionary, a shuffled-gene baseline, and the rank-only baseline.
 3. **Meaning or spelling? (synonymous inputs)** For a panel of drugs, generate several equivalent valid SMILES spellings of each molecule and run `brightfield invariance`. Features that track chemistry should be invariant; features that track the string won't be.
 4. **Mechanism vs chemical similarity:** group drugs by mechanism of action and test whether B's internal representations cluster drugs by mechanism beyond what chemical fingerprint similarity (e.g. Tanimoto) already explains. Tanimoto similarity is the mandatory baseline (§10.3).
+
+**Sources for the facts above** (checked 2026-12-09): the model card and `config.json` of `google/cellgemma-e4b` (revision `6212145e`), `google/gemma-4-E4B` (`11b8250e`), and `google/gemma-4-E4B-it` (`4ecc2ba6`); the CellGemma technical report (§M.1.2 and abstract); transformers' `configuration_gemma4.py` and `modeling_gemma4.py` (main at `4e572ec9`). Gene-token counts and positions were measured with the card's own prompt-building code and its tokenizer (`tokenizers` 0.23.3), on the first cell of each example dataset.
 
 **Framing:** an early public critique reports that CellGemma's predictions shift under equivalent SMILES spellings and that its internal representations track mechanism worse than a simple chemical-similarity baseline. Experiments 3 and 4 test those claims independently. Report results neutrally either way; the point is a reproducible method, not a verdict on the model.
 
@@ -843,7 +862,7 @@ Brightfield builds on or interoperates with:
 
 ## Appendix B. Formats specification (normative)
 
-**Formats version:** Draft 0.3, versioned separately from the rest of this spec (§B.2).
+**Formats version:** Draft 0.4, versioned separately from the rest of this spec (§B.2).
 **Scope:** file formats, identifiers, quality fields, and benchmark packages for mapping and diffing neural-network features.
 **Relationship to the tool:** this appendix is normative and independent of any implementation. The Brightfield tool described in the rest of this spec is one implementation; any program that reads and writes these formats and passes the conformance tests (§B.13) is conformant. When the formats reach 1.0, this appendix is published as a standalone document so other tools can adopt it without the rest of the spec.
 
@@ -859,12 +878,28 @@ The key words MUST, MUST NOT, SHOULD, and MAY are used as in RFC 2119.
 
 ### B.2 Versioning
 
-- Each format has a version `MAJOR.MINOR`, recorded in its manifest or header.
-- **MINOR** changes are additive (new optional fields, new enum values readers may treat as unknown). Readers MUST accept any MINOR version of a MAJOR they support.
-- **MAJOR** changes may break compatibility. Readers MUST reject a MAJOR version they don't support, with a clear error.
-- Fields MUST NOT change meaning within a MAJOR version. A field whose meaning changes gets a new name.
-- Until this appendix reaches 1.0, all formats are `0.x`, and any `0.x` change may be breaking.
-- This appendix has its own version, listed at the top, separate from tool versions.
+- **Version strings:** a version is `MAJOR.MINOR`: two decimal integers written in ASCII digits, each from 0 to 4294967295, with no sign, no leading zero (except in `0` itself), and nothing else around them. A reader rejects a file whose version string has any other form. `rule:version.syntax`
+- **Before 1.0:** while MAJOR is `0`, any change may break compatibility, so a reader accepts a `0.x` file only if it implements exactly that version. `rule:version.zero-major-exact`
+- **From 1.0:** MINOR changes are additive (new optional fields, new enum values readers may treat as unknown), so a reader that implements any version of a MAJOR accepts every MINOR version of that MAJOR, older or newer. `rule:version.same-major-any-minor`
+- A reader rejects every other version, with an error that names the format, the file's version, and the versions it implements. `rule:version.reject-unsupported`
+- **MAJOR** changes may break compatibility. From 1.0, fields MUST NOT change meaning within a MAJOR version; a field whose meaning changes gets a new name.
+- **Operation `version.check`** (§B.13): the input holds `implemented`, the version strings a reader implements, and `file`, the version string a file declares. The result is `{"outcome": "accept"}`; or `{"outcome": "reject", "reason": "malformed"}` when `file` breaks rule `version.syntax`; or `{"outcome": "reject", "reason": "unsupported"}`.
+- **Appendix and format versions:** this appendix has its own version, listed at the top, separate from tool versions. Each format also has its own version, recorded in its manifest's `format_version` (§B.5) or in its header, and listed below. A change to this appendix that changes a format bumps that format's version too.
+
+| `format` (§B.5) | Defined in | Version | Status |
+|---|---|---|---|
+| `activation-store` | §B.6.2 | 0.4 | core |
+| `bfdict` | §B.6.3 | 0.4 | core |
+| `bfmap` | §B.6.1 | 0.4 | core |
+| `knockout-log` | §B.6.4 | 0.4 | core |
+| `fvf` | §B.11 | 0.7 | core |
+| `bench-package` | §B.12 | 0.4 | core |
+| `bench-results` | §B.12.3 | 0.4 | core |
+| `screen` | §B.6.5 | 0.4 | provisional until Phase 4 |
+| `pan-graph` | §B.6.6 | 0.4 | provisional until Phase 4 |
+| `invariance-report` | §B.6.7 | 0.4 | provisional until Phase 4 |
+
+- **Hash scheme:** the hashes and identifiers this appendix defines (§B.4, §B.9) form one hash scheme, with an integer version, currently `1`. The version changes whenever one of those rules changes what it computes. Every manifest records, as `hash_scheme` (§B.5), the version its hashes and IDs were computed with. Before 1.0, a formats bump may change the scheme, and with it the IDs of existing dictionaries and features. From 1.0, a scheme change is a MAJOR change of every format. `rule:version.hash-scheme-recorded`
 
 ### B.3 Common conventions
 
@@ -906,7 +941,8 @@ Every directory format (§B.6) and every standalone output has a manifest with a
 | Field | Type | Meaning |
 |---|---|---|
 | `format` | string | Format name: `bfmap`, `bfdict`, `activation-store`, `fvf`, `knockout-log`, `screen`, `pan-graph`, `invariance-report`, `bench-package`, or `bench-results` |
-| `format_version` | string | `MAJOR.MINOR` |
+| `format_version` | string | `MAJOR.MINOR` (§B.2) |
+| `hash_scheme` | integer | Version of the hash scheme its hashes and IDs were computed with (§B.2) |
 | `kind` | string | Specific output type within the format, if any |
 | `created` | timestamp | When the output was written |
 | `provenance` | object | §B.7 |
@@ -1042,12 +1078,12 @@ Rules for tools that compare or combine outputs:
 
 ### B.10 Quality and evidence fields
 
-This section defines the fields. Methods for computing them are described in §6.5.3 and §10 of the main spec.
+This section defines the fields. Methods for computing them are described in §6.5.3, §9, and §10 of the main spec.
 
 #### B.10.1 Evidence flags and tiers
 Flags (any combination):
-- `A`: annotation holds up (held-out detection score above threshold).
-- `P`: independently labeled data agrees (concept-label AUROC above threshold, or significant enrichment for a curated reference set).
+- `A`: annotation holds up (held-out detection score ≥ threshold).
+- `P`: independently labeled data agrees (concept-label AUROC ≥ threshold, or significant enrichment for a curated reference set).
 - `K`: causal effect confirmed by exact ablation, beyond negative controls.
 - `R`: recurs across dictionaries (pan-dictionary core).
 - `C`: conserved across model families.
@@ -1080,7 +1116,7 @@ Lines starting with `##` are `key=value` metadata. Required keys:
 - `diff_mode`: `same-dict`, `match`, `diff-sae`, or `crosscoder`
 - what was compared, by mode: `same-dict`: `map_a` and `model_b`; `match`: `map_a`, `map_b`, and `replicates` (comma-separated dictionary IDs); `diff-sae`: `diff_dicts` (comma-separated, two or more seeds), `model_a`, and `model_b`; `crosscoder`: `diff_dicts`, `model_a`, and `model_b`
 - `test`: the test used (`doc_bootstrap_z`, `empirical_replicate_z`, `empirical_latent_z`, `empirical_own_replicate`, `empirical_own_replicate_r2`, or `none`)
-- `null`: the null used and its size (e.g. `bootstrap:1000`, `matched_random_directions:5120`)
+- `null`: the null used and its size (e.g. `bootstrap:2000` for `same-dict`, `latent_standardized_difference_directions:12800` for `diff-sae`)
 - `qual_cap`, `fdr`, `alpha`, `effect_floor`, `min_count`, `tests` (FDR family size)
 - `match_threshold` (`match` mode)
 - **Per-type values:** when one file mixes tests (e.g. a Phase 4 `match` file with `SHIFT`, `INS`, and `SPLIT` rows), `test`, `null`, `qual_cap`, and `effect_floor` are given per variant type as `##test.SHIFT=…`, `##test.INS=…`, and so on. An unsuffixed key applies to every type without its own.
@@ -1096,7 +1132,7 @@ The single line starting with `#` names the columns.
 | `FEATURE_A`, `FEATURE_B` | Feature IDs (short form allowed); `.` if absent; comma-separated for the multi-feature side of `SPLIT` / `MERGE`. In `same-dict` files both columns hold the same A-dictionary feature. In `DIFF` rows, `FEATURE_A` is `.` and `FEATURE_B` is the diff latent's ID (§B.4.3). |
 | `SCORE` | Match score (§6.5.2), if applicable; `.` otherwise |
 | `QUAL`, `QVAL`, `FILTER` | §B.10.2 |
-| `COV_A`, `COV_B` | Coverage on the evaluation corpus; comma-separated in the same order as the feature lists. In `DIFF` rows, `COV_A` is `.` and `COV_B` is the latent's firing rate. |
+| `COV_A`, `COV_B` | Coverage on the paired statistics stores, the stores the coverage tests use (§6.5.3); comma-separated in the same order as the feature lists. In `DIFF` rows, `COV_A` is `.` and `COV_B` is the latent's firing rate on the evaluation store. |
 | `LABEL` | Best available label, or `.` |
 | `INFO` | Semicolon-separated `KEY=value` pairs (e.g. `LOG2R`, `LOG2R_ADJ`, `KL_CONTRIB`, `SEED_MATCH`, `NEAREST_A`); `.` if empty |
 
@@ -1107,7 +1143,7 @@ Space-aligned here for readability; real files use tabs. Rows are excerpts, so t
 
 A `same-dict` file (Phase 2):
 ```
-##fvf_version=0.6
+##fvf_version=0.7
 ##diff_mode=same-dict
 ##map_a=smollm2-135m@12ab34c/6.resid_post/topk-16k-s42-3f9a1c08b2d4
 ##model_b=smollm2-135m-instruct@56de78f
@@ -1130,7 +1166,7 @@ SHIFT  :640       :640       .      .     .       low_count              0.00000
 
 A `diff-sae` file (Phase 2):
 ```
-##fvf_version=0.6
+##fvf_version=0.7
 ##diff_mode=diff-sae
 ##diff_dicts=smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s42-9c0d1e5a7f31,smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s43-77a0b2c4e9d6
 ##model_a=smollm2-135m@12ab34c
@@ -1193,14 +1229,50 @@ A `generator/` directory holds `generator.json` and `embedding.safetensors`, and
 
 ### B.13 Conformance
 
-- **Test vectors:** `formats/testdata/` contains valid and invalid examples of every format, with the expected outcome of validating each.
+- **Rules:** each requirement an implementation must meet ends with its ID in a code span, after the prefix `rule:`. An ID is two or more segments joined by `.`; each segment is lowercase ASCII letters and digits, with single hyphens between words, as in `version.syntax`. IDs are names, not section numbers, so renumbering doesn't change them; a rule whose requirement changes gets a new ID. Statements about how this appendix itself changes carry no ID.
+- **Test vectors:** `formats/testdata/` holds strict JSON files (no duplicate keys, no `NaN` or `Infinity`). Each file is an object with exactly two keys: `op`, the operation its vectors exercise, and `vectors`, an array. Each vector is an object with `id` (unique in its file), `rules` (the IDs it tests, at least one), `input`, `expected`, and optionally `note`, and no other keys. Each operation is defined next to the rules it tests, as `version.check` is in §B.2. Validating a file is an operation too: each format's validation vectors give an input and the expected outcome.
+- **Every rule has a vector**, except the rules listed in `formats/pending.json`, each with the reason it has none yet.
+- **Two implementations:** a vector belongs to the conformance suite only when two independent implementations, written in different languages, compute its `expected` value: `brightfield-formats` and a reference implementation.
+- **Matching:** a result matches `expected` when the two are the same JSON value, with types kept apart: `1`, `1.0` and `true` are three different values.
+- **Vectors win:** when this text and a vector in the suite disagree, the vector is authoritative, and the next version of this appendix corrects the text.
 - **Schemas:** JSON Schemas for every manifest live in `formats/schemas/`.
-- **Validator:** the `brightfield-formats` crate provides readers, writers, and validators with no dependency on models or GPUs. An implementation is conformant when its outputs pass the validator and it reads every valid test vector correctly.
+- **Validator:** the `brightfield-formats` crate provides readers, writers, and validators with no dependency on models or GPUs.
+- **Conformant implementation:** one whose result matches `expected` for every vector in the suite, and whose outputs pass the validator.
 
 ### B.14 Changelog
+
+**0.4** — Versioning and conformance. Version strings have a syntax. Before 1.0 a reader accepts only the exact `0.x` versions it implements; from 1.0, any MINOR of a MAJOR it implements. Per-format versions are listed (§B.2) for the first time: every format is at 0.4 except FVF, which keeps its own numbering and goes to 0.7, because formats 0.3 changed FVF without bumping it. Every manifest records a hash-scheme version, `hash_scheme`, now `1`. §B.13 defines rule IDs, computed-value test vectors in a strict file format, two independent implementations, and vectors as authoritative when they disagree with the text. FVF: `COV_A` and `COV_B` come from the statistics stores, and the `null` examples match §6.5.3.
 
 **0.3** — Second review fixes: 12-character dictionary hash that also covers encoder and normalization settings, with no length fallback; alias character rule; precise local-weights hash and synthetic `rev7`; dictionary references and short forms with several dictionaries; crosscoder encoder tensors; canonical tokenizer hash plus a per-document token-ID gate; empirical p-value formula, z-test cap of 50, and the `none` test exception; ICC `k₀` formula; per-type FVF header values and new test names; FVF examples updated; planted cases include a sham model; sign-free direction matching and per-mode recall over callable types; per-mode calibration with hierarchical bootstrap and observed FDR; normative `toy-v0` generator specification (§B.12.4). Formats first exercised in Phase 4 remain provisional.
 
 **0.2** — Review fixes: canonical weights hash with explicit length prefixes; width naming rule; `arch` split from `objective` and `origin`; model references for local and synthetic models; two-model feature IDs; sidecar manifests for single-file outputs; dictionary format (`.bfdict`) with normative tensor names and encoder settings; shard layout, capture dtype, sampling, and bf16 check for stores; knockout log, screen matrix, pan graph, and invariance report formats; nullable evidence and FQ columns with `evidence_evaluated`; total tier rule; comparability key with layer and hook lists, synthetic models, and a tokenizer rule; QUAL test types, FDR family, effect floors, and FILTER reasons; FQ defined; ICC(1) invariance; FVF 0.6 with `DIFF` rows, mode-specific headers, and new examples; truth-variant schema with don't-care rows; scoring for calibration over all tested rows and for circuit cases.
 
 **0.1** — Initial draft (as a separate file in spec v0.10, merged into this appendix in v0.11): identifiers, common manifest, `.bfmap`, activation stores, provenance, licensing, comparability key, quality and evidence fields, FVF 0.5, truth-set packages and scoring protocol, conformance.
+
+## Appendix C. Default values
+
+Default values and fixed parameters that this spec states in more than one place. Each row is the reference value: `cargo xtask lint-claims` checks every other mention against it, using the patterns in `xtask/src/claims.rs`. To change a value, change its row and every mention in the same commit. Values still stated inconsistently are added when the layer of `docs/plan-spec-fixes.md` that settles them does.
+
+<!-- defaults-table -->
+| Name | Value | Meaning | Defined in |
+|---|---|---|---|
+| `alpha` | `0.05` | FDR level for Benjamini–Hochberg | §6.5.3 |
+| `min_count_firings` | `20` | Minimum firings, in at least one model, for a feature to be tested | §6.5.3 |
+| `min_count_documents` | `10` | Minimum number of documents those firings come from | §6.5.3 |
+| `effect_floor_log2_ratio` | `0.5` | Effect floor on the coverage log2 ratio (`same-dict`, `match`) | §6.5.3 |
+| `diffsae_kl_contribution_floor` | `0.01` | Effect floor on the lower 95% bound of a `diff-sae` latent's KL contribution | §6.5.3 |
+| `diffsae_seed_match_cosine` | `0.7` | Cosine a `diff-sae` latent needs with a latent of the second seed | §6.5.3 |
+| `diffsae_tested_latents` | `256` | `diff-sae` latents tested (top `N`) | §6.5.3 |
+| `diffsae_null_size` | `12800` | Pooled `diff-sae` null values (256 latents × 50 patches) | §6.5.3 |
+| `samedict_bootstrap_replicates` | `2000` | Paired document bootstrap replicates for `same-dict` | §6.5.3 |
+| `samedict_qual_cap` | `50` | QUAL cap for the bootstrap z-test | §6.5.3 |
+| `match_null_replicates` | `5` | Minimum seed replicates of A for the `match` null | §6.5.3 |
+| `split_merge_r2` | `0.8` | `R²` a many-to-one decoder fit needs for `SPLIT`/`MERGE` | §6.5.2 |
+| `kl_random_sets` | `100` | Random feature sets in the KL-recovery baseline | §6.5.4 |
+| `fq_cap` | `40` | Cap on FQ | §10.2 |
+| `stats_store_documents` | `20000` | Documents in a statistics store | §6.1 |
+| `eval_store_documents` | `500` | Documents in an evaluation store | §6.1 |
+| `planted_pairs` | `30` | Minimum model pairs in `planted-v1` | §10.3 |
+| `planted_variants` | `200` | Minimum planted variants in `planted-v1` | §10.3 |
+| `flag_a_comparison` | `≥` | How flag `A`'s detection score is compared with its threshold | §9 |
+| `flag_p_comparison` | `≥` | How flag `P`'s AUROC is compared with its threshold | §9 |

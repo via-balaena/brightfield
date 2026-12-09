@@ -23,8 +23,8 @@ jobs:
   gate:
     name: Quality Gate
     runs-on: ubuntu-24.04
-    # Not from any run's times: the crate has no dependencies yet. Set it from the step times
-    # once it has some, as vbci's and tentzhen's gates do.
+    # Not from any run's times yet. Set it from the step times of the first runs that build
+    # serde_json and regex (L1's pull request), as vbci's and tentzhen's gates do.
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -65,3 +65,12 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo build --workspace --all-targets --locked
       - run: cargo test --workspace --locked
+      # Checks of SPEC.md itself (xtask/src/main.rs lists them): rules and conformance vectors
+      # trace to each other (§B.13), mentions of defaults match the defaults table, retired claims
+      # stay out, CLAUDE.md's copy of §12 matches, and the version numbers agree.
+      - name: "SPEC.md checks: rules, vectors, defaults, retired claims, versions"
+        run: cargo xtask check
+      # §B.13: a vector counts only when an implementation in another language computes it too.
+      # The runner's own python3; the script uses the standard library only.
+      - name: "Conformance vectors: the Python reference agrees"
+        run: python3 -I scripts/conformance/check.py formats/testdata

@@ -1,0 +1,13 @@
+[package]
+name = "xtask"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+# Repository checks of SPEC.md, run as `cargo xtask <command>` (alias in .cargo/config.toml).
+[dependencies]
+# Rule IDs, default values and retired claims are found by pattern in SPEC.md.
+regex = "1"
+# Reads the conformance vectors in formats/testdata/.
+serde_json = "1"

@@ -36,19 +36,19 @@ A layer is finished when all of the following hold. It is never finished just be
 
 ## From SPEC.md §12
 
-This section is copied from SPEC.md §12 (v0.15). When §12 changes, change this section in the same commit.
+This section is copied from SPEC.md §12. When §12 changes, change this section in the same commit; `cargo xtask claude-md` checks that they match.
 
 - Read `SPEC.md` before starting any task; work one milestone at a time and don't start the next until acceptance criteria pass.
 - Keep every crate compiling and `cargo test --workspace` green on CPU after each change. Run `cargo fmt` and `cargo clippy -- -D warnings` before finishing a task.
 - Follow the language policy (§5.4): all product code is Rust. Never add Python outside `scripts/`, never call Python from Rust, and add a justified row to the §5.4 table before writing any new script.
 - Check the go/no-go criteria (§11) at the end of each phase and write the result in the milestone report.
-- **Stop after Phase 2a.** Don't start Phase 2b until the review checkpoint in §11 has been run and its Critical and Major findings are fixed in the spec. Say so in the Phase 2a milestone report.
+- **Stop at the review checkpoints.** Don't start Phase 2a until checkpoint 1 in §11 has been run and its Critical and Major findings are fixed in the spec, and don't start Phase 2b until checkpoint 2 has. Say so in the milestone report of the phase before each.
 - Prefer building on candle-mi and existing formats over reimplementing them. If candle-mi lacks something, note whether it should be upstreamed. Always depend on candle-mi with `default-features = false`.
 - Numerical code needs tests against small hand-computed or reference fixtures; use `proptest` for format round-trips and `insta` snapshots for report output.
 - Interventions always modify the real activation as specified in §6.6 (raw decoder rows, input normalization undone), never the dictionary reconstruction. Every new intervention gets a test proving the error term is preserved.
 - Format changes start in Appendix B: update the spec text and its changelog, bump the format version per §B.2, update schemas and test vectors in `formats/`, then implement in `brightfield-formats`. Never read or write a format outside `brightfield-formats`.
 - `brightfield-formats` must never depend on candle, candle-mi, CUDA, or other Brightfield crates.
-- **From Phase 1 onward** (once `brightfield bench` exists), any change to dictionary training, matching, diffing, or scoring must be re-run against `brightfield bench`, with before/after results in the commit message. Don't merge changes that reduce benchmark precision or recall without an explanation.
+- **From Phase 1 onward** (once `brightfield bench` exists), any change to dictionary training or matching must be re-run against `brightfield bench`; **from Phase 3 onward** (once it scores diffs on truth sets), so must any change to diffing or scoring. Put before/after results in the commit message. Don't merge changes that reduce benchmark precision or recall without an explanation.
 - Follow §10.7 wording in all generated reports: never call a feature causal without flag `K`.
 - Secrets come only from environment variables. Never add a CLI flag or config field for an API key, and never print or persist one.
 - Don't add a dependency without noting why in the commit message; prefer pure-Rust crates.
