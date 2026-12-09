@@ -12,7 +12,7 @@ When an entry is settled, record the outcome and its referent (vector, test, mea
 - **N1. Who computes the expected values in conformance vectors?**
   Decided 2026-12-09: `brightfield-formats` and an independent Python reference in `scripts/conformance/`. A vector counts only when both agree. Recorded in CLAUDE.md (decision 2) and SPEC.md §5.4; the first vectors arrived in L1 (`formats/testdata/`).
 - **N3. May dictionary and feature IDs change before formats 1.0?**
-  Decided 2026-12-09: yes. IDs record a hash-scheme version, and a pre-1.0 formats bump may change them, with vectors updated in the same PR. Stable from 1.0. Recorded in CLAUDE.md (decision 5). L1 records the scheme version in every manifest (`hash_scheme`, rule `version.hash-scheme-recorded`); the ID strings record it from L5, with the ID grammar.
+  Decided 2026-12-09: yes. IDs record a hash-scheme version, and a pre-1.0 formats bump may change them, with vectors updated in the same PR. Stable from 1.0. Recorded in CLAUDE.md (decision 5). L1 records the scheme version in every manifest (`hash_scheme`, rule `version.hash-scheme-recorded`); the ID strings record it from L5, with the ID grammar. The owner confirmed on 2026-12-09 that decision 5 means the ID strings.
 - **N2. How are rules named, so a script can link every normative rule to its vectors?**
   Decided 2026-12-09: semantic slugs, such as `version.syntax`, written next to the rule. Recorded in SPEC.md §B.13; checked by `cargo xtask trace`.
 - **P0-15. When the spec text and a conformance vector disagree, which wins?**
