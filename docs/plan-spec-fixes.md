@@ -16,15 +16,15 @@ Where everything else lives:
 - **Workspace.** `crates/brightfield-cli` (`src/main.rs` moved there) and an empty `crates/brightfield-formats`.
 - **Quality Gate.** A step that checks `brightfield-formats`' dependency tree against a list of crate names, which the workflow comment gives.
 - **Not yet.** What later layers need arrives with the first layer that gives it content:
-  - `xtask`, in L1;
-  - `formats/schemas/`, `formats/testdata/`, `scripts/conformance/`, `scripts/README.md` and their CI steps, in L2.
+  - `xtask`, `formats/testdata/`, `scripts/conformance/`, `scripts/README.md` and their CI steps, in L1 (which needed vectors for its own rules);
+  - `formats/schemas/`, in L3.
 
 ### L1 — Meta: conformance, versioning, traceability, plan rules
 - **Findings:**
   - P0-15: computed-value vectors, and whether the spec text or the vector wins. (N1, who computes the vectors, is decided.)
   - N2: rule IDs, plus `xtask trace`, which fails when a rule has no vector or a vector names no rule.
   - P0-14: the MINOR rule vs "any 0.x change may break"; a table of per-format versions; a hash-scheme version recorded with IDs. (N3 is decided: IDs may change before 1.0.)
-  - P2a-1, P2a-19: the statistics review checkpoint moves before Phase 2a's diff work, and Phase 2a gets a go/no-go.
+  - P2a-1, P2a-19: two statistics review checkpoints, before Phase 2a and before Phase 2b, and a Phase 2a go/no-go.
   - P3-13: the time box and the bench rule.
 - **Contradictions where one side is out of date:**
   - P2b-11: 3 vs 5 replicates, and the cost multiplier.
@@ -33,18 +33,23 @@ Where everything else lives:
   - P0-20, P2a-18, A-14 (the phase of the crosscoder null), A-15, E-1…E-6.
   - Appendix A facts A-1…A-3, each referenced to its source.
 - **Referents:**
-  - `xtask trace`: reports coverage for now, and becomes a gate as layers fill in.
-  - `xtask lint-defaults`: one table of defaults in the spec, checked against every other place each value is mentioned.
+  - `cargo xtask check`, with tests of its own (`cargo test -p xtask`):
+    - `trace`: every rule has a vector or an entry in `formats/pending.json`, and every vector and rule reference names a defined rule;
+    - `lint-claims`: one table of defaults in the spec, checked against every other place each value is mentioned, and the claims L1 retired, which must not come back;
+    - `claude-md`: CLAUDE.md's copy of §12;
+    - `versions`: spec, formats, crate and FVF versions;
+    - `layout`: every directory a backticked path names is in the §5 tree (E-5).
+  - The conformance harness, which L1 needs for B.2's rules: `version.check` vectors, run by `brightfield-formats`' tests and by `scripts/conformance/check.py`.
 
 ### L2 — Atoms: encodings, grammars, names
 - **Findings:** P0-2 with N5 (canonical JSON, and numbers it can't represent exactly), P0-10, P0-17, P0-16, P0-9, N6 with C-4's hook semantics (what each hook name means), P1-4, P0-13a, P3-11a, A-17a.
 - **Referents:**
   - Canonical-bytes vectors: RFC 8785's published cases, plus `1e-7`, `é`, `-0` and 2^53+1.
   - Grammar vectors: string → valid or invalid, with the parsed fields.
-- **Code:** canonical JSON and the grammar parsers, in `brightfield-formats` and again in `scripts/conformance/`.
+- **Code:** canonical JSON and the grammar parsers, in `brightfield-formats` and again in `scripts/conformance/check.py`.
 
 ### L3 — Schemas of the content that gets hashed
-- **Findings:** P0-1, P1-6a, P0-5, P1-7, P0-4a, N4, N14, P1-2a, P1-3a, and P0-6a with N8.
+- **Findings:** P0-1, P1-6a, P0-5, P1-7, P0-4a, N4, N14, P1-2a, P1-3a, P0-6a with N8, and I-6.
 - **Referents:**
   - JSON Schemas, with valid and invalid instances.
   - Equivalence vectors: the same dictionary written differently gives the same hash.
@@ -72,7 +77,7 @@ Where everything else lives:
   - An `xtask` check that every example ID in SPEC.md is computed from a fixture.
 
 ### L6 — Manifest, provenance, comparability, corpus/document/position semantics
-- **Findings:** P2a-17, P1-9 with N7, P1-19, P1-10a, P1-13a, N8 applied, P0-13b, P2a-9, A-4, P0-11 (bench kinds stay provisional until L12), P0-12b, P1-21, C-7's secrets policy.
+- **Findings:** P2a-17, P1-9 with N7, P1-19, P1-10a, P1-13a, N8 applied, P0-13b, P2a-9, A-4, P0-11 (bench kinds stay provisional until L12), P0-12b, P1-21, C-7's secrets policy. The `--shared-prefix` boundary that L1 changed in §6.5.1 (after A-2's measurement) gets its vectors here, with the per-document gate.
 - **Referents:**
   - Manifest JSON Schemas.
   - Comparability vectors: (key A, key B, operation) → accept, warn or refuse.
@@ -81,7 +86,7 @@ Where everything else lives:
 
 ### L7 — Phase 0 remainder: core, model wrapper, candle-mi facts
 - **Spec first:**
-  - Rewrite the Phase 0 checklist with C-1…C-9. For C-4 and C-7, L7 closes the candle-mi facts, and L2 and L6 close their spec rules.
+  - Rewrite the Phase 0 checklist with C-1…C-9, I-3 and I-4. For C-4 and C-7, L7 closes the candle-mi facts, and L2 and L6 close their spec rules.
   - Give P1-11's "within tolerance" a number, from measured CPU vs CUDA logits.
 - **Then code:**
   - `brightfield-core`: config, errors, provenance capture with secret redaction.
@@ -107,20 +112,34 @@ Where everything else lives:
   - For P1-2b: generator samplers specified bit by bit, golden samples, and ChaCha8 keystream vectors.
   - For P1-8: a matched-L0 sweep.
   - Before any run, a pre-registration file is committed, with its hash.
+  - Then review checkpoint 1 (before Phase 2a).
 - **L10 — Phase 2a statistics.**
   - Findings: P1-6b, P2a-2, P2a-3, P2a-4, P2a-15, P2a-20, P2a-21, P2a-10b, P2a-7b.
   - Questions: S1–S3.
-  - Then the moved review checkpoint.
+  - Then review checkpoint 2 (before Phase 2b).
 - **L11 — Phase 2b statistics.**
-  - Findings: P2b-3…P2b-10, P2b-13, P2a-6b.
+  - Findings: P2b-3…P2b-10, P2b-13, P2a-6b, I-1, I-5.
   - Questions: S5–S8.
 - **L12 — Truth sets (Phase 3).**
   - Findings: P3-1 first (question S9), then P3-2…P3-6, P3-8…P3-10, P3-11b and P3-12b.
   - Open items: N12, N13.
   - Questions: S4, S9–S14.
 - **L13 — Extensions (Phase 4–5).**
-  - Findings: A-5…A-12, A-16, A-17b, A-18, P3-7.
-  - Questions: S15–S17.
+  - Findings: A-5…A-12, A-16, A-17b, A-18, P3-7, I-2.
+  - Questions: S15–S20.
+
+## Found after the review
+
+L1's inventory of values the spec states in more than one place found these disagreements, which no review finding names. Each is fixed by the layer shown, and its value then joins the defaults table (SPEC.md Appendix C).
+
+| ID | Disagreement | Layer |
+|---|---|---|
+| I-1 | §10.4 assigns a narrow feature's parent "above the threshold", where §6.5.2 uses `≥ τ`; and §10.4's threshold is on the cosine scale, `τ` on the match-score scale | L11 |
+| I-2 | §15 sizes CellGemma's cloud GPU at ~16 GB (bf16) and twice that for fp32; Appendix A asks for at least 24 GB and 40 GB | L13 |
+| I-3 | §5.2's Phase 0 benchmark trains one SAE step; §11's Phase 0 list trains TopK and BatchTopK steps | L7 |
+| I-4 | §10.5 checks the differentiable forward pass before Phase 4 starts; §11 lists it as Phase 4 work (C-5 moves it to Phase 0) | L7 |
+| I-5 | Diff-SAEs need "at least" two seeds (§6.2, §B.11.1) or exactly two (§9, §11, the CLI walkthrough) | L11 |
+| I-6 | §B.6.3 says the weights hash is computed over exactly the listed tensors; §B.4.2 also hashes the encoder and normalization settings | L3 |
 
 ## Verification (each layer)
 
@@ -130,8 +149,8 @@ Where everything else lives:
   - `cargo clippy --workspace --all-targets --locked -- -D warnings`
   - `cargo build --workspace --all-targets --locked`
   - `cargo test --workspace --locked`
-- **From L1:** `cargo xtask trace` and `cargo xtask lint-defaults`.
-- **From L2:**
+- **From L1:**
+  - `cargo xtask check`.
   - `cargo test -p brightfield-formats` reads every vector.
   - `python3 -I scripts/conformance/check.py formats/testdata` recomputes every vector and fails on any mismatch.
 - **Changed rules:** a grep for every phrasing of each changed rule, requiring zero hits.

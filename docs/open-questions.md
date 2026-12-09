@@ -13,7 +13,14 @@ When an entry is settled, record the outcome and its referent (vector, test, mea
   Decided 2026-12-09: `brightfield-formats` and an independent Python reference in `scripts/conformance/`. A vector counts only when both agree. Recorded in CLAUDE.md (decision 2) and SPEC.md §5.4; the first vectors that test it arrive in L2.
 - **N3. May dictionary and feature IDs change before formats 1.0?**
   Decided 2026-12-09: yes. IDs record a hash-scheme version, and a pre-1.0 formats bump may change them, with vectors updated in the same PR. Stable from 1.0. Recorded in CLAUDE.md (decision 5); the scheme-version field is L1 work (P0-14).
-
+- **N2. How are rules named, so a script can link every normative rule to its vectors?**
+  Decided 2026-12-09: semantic slugs, such as `version.syntax`, written next to the rule. Recorded in SPEC.md §B.13; checked by `cargo xtask trace`.
+- **P0-15. When the spec text and a conformance vector disagree, which wins?**
+  Decided 2026-12-09: the vector, when the Rust and Python implementations agree on it; the text is corrected with a version bump. Recorded in SPEC.md §B.13.
+- **P2a-1. Where does the statistics review checkpoint go?**
+  Decided 2026-12-09: two checkpoints. One at the end of Phase 1 covers the statistics Phase 2a uses; the one before Phase 2b covers the rest. Recorded in SPEC.md §11.
+- **P2a-19. What does Phase 2a's go/no-go test?**
+  Decided 2026-12-09: calibration only. A versus A on disjoint document halves stays within a bound registered before the run (S1), and the KL-recovery sanity test passes. Calls on SmolLM2 vs Instruct are reported, not gated. Recorded in SPEC.md §11.
 - **Cy1–Cy4**, four of the dependency analysis's cycles, are resolved by the order of `docs/plan-spec-fixes.md`, not yet by referents:
   - Cy1 by stating the short-form rule abstractly in L5 and binding it to FVF fields in L10 (P2a-7b);
   - Cy2 by N3 above together with N4 (L3);
@@ -26,10 +33,6 @@ The plan points here. With the Decided section above, this table holds every "Ow
 
 | ID | Question | Layer |
 |---|---|---|
-| N2 | How rules are named so a script can link every normative rule to its vectors | L1 |
-| P0-15 | When the spec text and a computed vector disagree, which one wins? | L1 |
-| P2a-1 | Where the statistics review checkpoint goes, given that Phase 2a's diff work depends on it | L1 |
-| P2a-19 | The go/no-go criterion for Phase 2a | L1 |
 | P0-2 | Canonical JSON: cite RFC 8785, or write a custom rule? | L2 |
 | N5 | How numbers that RFC 8785 can't hold exactly are written in hashed JSON: u64 values above 2^53, constants that start as f32. Or are they stored as tensors instead? | L2 |
 | P0-10 | Is the width written with a `k` suffix if and only if it is an exact multiple of 1,024? | L2 |
@@ -117,6 +120,15 @@ The reviewers' simulations used their own stated assumptions. They show that a m
 - **S17 (A-7).** A single child currently satisfies the SPLIT/MERGE criterion. What is the minimum number of children, and the R² definition?
   - Settled by: not designed yet; designed when L13 is planned in detail.
   - When: Phase 4 (L13).
+- **S18 (A-14).** The crosscoder's `ρ_j = ‖W_dec^B[j]‖ / (‖W_dec^A[j]‖ + ‖W_dec^B[j]‖)` uses 0.1 and 0.9 as cutoffs, the values Minder et al. use for a different statistic, Δnorm. They don't mark the same norm ratios: `ρ < 0.1` means ‖B‖/‖A‖ < 1/9, while Δnorm < 0.1 means ‖B‖/‖A‖ < 0.2. Use Δnorm with its cutoffs, or keep ρ and choose its own?
+  - Settled by: not designed yet; decided on Phase 4 truth sets with the crosscoder null (SPEC.md §6.5.3).
+  - When: Phase 4 (L13).
+- **S19 (A-15).** What does an exact screen cost, and how large is the prompt panel?
+  - Settled by: measuring a screen of one map on Gemma-2-2B.
+  - When: Phase 4 (L13).
+- **S20 (A-2, A-3).** CellGemma's shared token prefix was 84 and 65 positions in the model card's two examples, and its layers 24–41 reuse keys and values computed at layers 22 and 23. Is the prefix long enough for experiment 1 to say anything, and does KL recovery stop at layer 22, or recompute the shared keys and values from the patched stream?
+  - Settled by: the prefix-length distribution over the experiment's corpus, and a check that `B_rest(h)` reproduces B's logits at a few layers on both sides of 22.
+  - When: Phase 4 (L13), before experiment 1.
 
 ## Expected revisits
 
