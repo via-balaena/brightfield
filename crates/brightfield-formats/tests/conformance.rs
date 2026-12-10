@@ -1,0 +1,307 @@
+//! Runs every conformance vector in `formats/testdata/` (SPEC.md §B.13) against this crate,
+//! and checks that every file in `formats/invalid-vectors/` is rejected for the reason its name
+//! gives. `scripts/conformance/check.py` does both with the Python reference. For a file with
+//! one defect, both give the same reason code; a file with several may be rejected for any of
+//! them.
+
+use std::collections::BTreeSet;
+use std::fmt;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use brightfield_formats::version::{self, FormatVersion, VersionError};
+use serde::de::{self, Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
+use serde_json::{Map, Value, json};
+
+/// §B.13; the top-level object is depth 1.
+const MAX_DEPTH: usize = 32;
+
+fn formats_dir(name: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../formats")
+        .join(name)
+}
+
+fn json_files(dir: &Path, out: &mut Vec<PathBuf>) {
+    let mut entries: Vec<_> = fs::read_dir(dir)
+        .unwrap_or_else(|e| panic!("reading {}: {e}", dir.display()))
+        .map(|e| e.unwrap().path())
+        .collect();
+    entries.sort();
+    for path in entries {
+        if path.is_dir() {
+            json_files(&path, out);
+        } else if path.extension().is_some_and(|x| x == "json") {
+            out.push(path);
+        }
+    }
+}
+
+/// A vector file that §B.13 rejects: a reason code, and a message.
+type Invalid = (&'static str, String);
+
+/// A JSON value parsed as §B.13 requires: an object with a duplicate key, or any number, is
+/// an error. serde_json itself refuses unpaired surrogate escapes, `NaN` and `Infinity`.
+struct Strict(Value);
+
+impl<'de> Deserialize<'de> for Strict {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserializer.deserialize_any(StrictVisitor).map(Strict)
+    }
+}
+
+const NUMBER: &str = "a number";
+const DUPLICATE_KEY: &str = "duplicate key";
+
+struct StrictVisitor;
+
+impl<'de> Visitor<'de> for StrictVisitor {
+    type Value = Value;
+
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("JSON with no numbers and no duplicate keys")
+    }
+    fn visit_unit<E>(self) -> Result<Value, E> {
+        Ok(Value::Null)
+    }
+    fn visit_bool<E>(self, b: bool) -> Result<Value, E> {
+        Ok(Value::Bool(b))
+    }
+    fn visit_str<E>(self, s: &str) -> Result<Value, E> {
+        Ok(Value::String(s.to_owned()))
+    }
+    fn visit_string<E>(self, s: String) -> Result<Value, E> {
+        Ok(Value::String(s))
+    }
+    fn visit_i64<E: de::Error>(self, _: i64) -> Result<Value, E> {
+        Err(E::custom(NUMBER))
+    }
+    fn visit_u64<E: de::Error>(self, _: u64) -> Result<Value, E> {
+        Err(E::custom(NUMBER))
+    }
+    fn visit_f64<E: de::Error>(self, _: f64) -> Result<Value, E> {
+        Err(E::custom(NUMBER))
+    }
+    fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Value, A::Error> {
+        let mut items = Vec::new();
+        while let Some(Strict(item)) = seq.next_element()? {
+            items.push(item);
+        }
+        Ok(Value::Array(items))
+    }
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Value, A::Error> {
+        let mut object = Map::new();
+        while let Some(key) = map.next_key::<String>()? {
+            if object.contains_key(&key) {
+                return Err(de::Error::custom(format!("{DUPLICATE_KEY} {key:?}")));
+            }
+            let Strict(value) = map.next_value()?;
+            object.insert(key, value);
+        }
+        Ok(Value::Object(object))
+    }
+}
+
+/// Depth of the most deeply nested value, counting `value` itself as 1.
+fn depth(value: &Value) -> usize {
+    match value {
+        Value::Array(items) => 1 + items.iter().map(depth).max().unwrap_or(0),
+        Value::Object(object) => 1 + object.values().map(depth).max().unwrap_or(0),
+        _ => 1,
+    }
+}
+
+fn load(bytes: &[u8]) -> Result<Value, Invalid> {
+    let text = std::str::from_utf8(bytes).map_err(|e| ("json", format!("not UTF-8: {e}")))?;
+    let Strict(doc) = serde_json::from_str(text).map_err(|e| {
+        let message = e.to_string();
+        // serde_json's own messages: a number too large for an f64 is still a number, and its
+        // recursion limit (128) is far past MAX_DEPTH.
+        let code = if message.starts_with(NUMBER) || message.starts_with("number out of range") {
+            "number"
+        } else if message.starts_with(DUPLICATE_KEY) {
+            "duplicate-key"
+        } else if message.starts_with("recursion limit exceeded") {
+            "depth"
+        } else {
+            "json"
+        };
+        (code, message)
+    })?;
+    if depth(&doc) > MAX_DEPTH {
+        return Err(("depth", format!("nested more than {MAX_DEPTH} deep")));
+    }
+    Ok(doc)
+}
+
+/// Valid input for `version.check` (§B.2).
+fn version_check_input(input: &Value) -> Result<(), Invalid> {
+    let bad = |m: &str| Err(("input", m.to_owned()));
+    let Some(input) = input.as_object() else {
+        return bad("input must be an object");
+    };
+    let keys: BTreeSet<&str> = input.keys().map(String::as_str).collect();
+    if keys != BTreeSet::from(["implemented", "file"]) {
+        return bad("input must have exactly implemented and file");
+    }
+    if !input["file"].is_string() {
+        return bad("file must be a string");
+    }
+    let well_formed = input["implemented"].as_array().is_some_and(|versions| {
+        versions.iter().all(|v| {
+            v.as_str()
+                .is_some_and(|s| s.parse::<FormatVersion>().is_ok())
+        })
+    });
+    if !well_formed {
+        return bad("implemented must be an array of well-formed versions");
+    }
+    Ok(())
+}
+
+/// Operation `version.check` (§B.2), on input `version_check_input` accepted.
+fn version_check(input: &Value) -> Value {
+    let implemented: Vec<FormatVersion> = input["implemented"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap().parse().unwrap())
+        .collect();
+    match version::check("test-format", &implemented, input["file"].as_str().unwrap()) {
+        Ok(_) => json!({"outcome": "accept"}),
+        Err(VersionError::Malformed { .. }) => json!({"outcome": "reject", "reason": "malformed"}),
+        Err(VersionError::Unsupported { .. }) => {
+            json!({"outcome": "reject", "reason": "unsupported"})
+        }
+    }
+}
+
+type Operation = (fn(&Value) -> Result<(), Invalid>, fn(&Value) -> Value);
+
+fn operation(op: &str) -> Option<Operation> {
+    match op {
+        "version.check" => Some((version_check_input, version_check)),
+        _ => None,
+    }
+}
+
+/// Checks a parsed vector file's structure (§B.13), in the order the Python reference does.
+fn validate(doc: &Value) -> Result<(Operation, &Vec<Value>), Invalid> {
+    let shape = |m: String| ("shape", m);
+    let Some(doc) = doc.as_object() else {
+        return Err(shape("the top level must be an object".into()));
+    };
+    let keys: BTreeSet<&str> = doc.keys().map(String::as_str).collect();
+    if keys != BTreeSet::from(["op", "vectors"]) {
+        return Err(shape(
+            "the top level must have exactly op and vectors".into(),
+        ));
+    }
+    let op = doc["op"]
+        .as_str()
+        .ok_or_else(|| shape("op must be a string".into()))?;
+    let vectors = doc["vectors"]
+        .as_array()
+        .filter(|v| !v.is_empty())
+        .ok_or_else(|| shape("vectors must be a non-empty array".into()))?;
+    let operation =
+        operation(op).ok_or_else(|| ("op", format!("operation {op} is not implemented")))?;
+    let mut ids = BTreeSet::new();
+    for vector in vectors {
+        let vector = vector
+            .as_object()
+            .ok_or_else(|| shape("a vector must be an object".into()))?;
+        let required = ["id", "rules", "input", "expected"];
+        if !required.iter().all(|k| vector.contains_key(*k))
+            || !vector
+                .keys()
+                .all(|k| required.contains(&k.as_str()) || k == "note")
+        {
+            return Err(shape(format!("a vector has keys {:?}", vector.keys())));
+        }
+        let id = vector["id"]
+            .as_str()
+            .ok_or_else(|| shape("id must be a string".into()))?;
+        if !ids.insert(id) {
+            return Err(("duplicate-id", format!("duplicate id {id}")));
+        }
+        let rules_ok = vector["rules"]
+            .as_array()
+            .is_some_and(|r| !r.is_empty() && r.iter().all(Value::is_string));
+        if !rules_ok {
+            return Err(shape(format!(
+                "{id}: rules must be a non-empty array of strings"
+            )));
+        }
+        if vector.get("note").is_some_and(|n| !n.is_string()) {
+            return Err(shape(format!("{id}: note must be a string")));
+        }
+        (operation.0)(&vector["input"]).map_err(|(code, m)| (code, format!("{id}: {m}")))?;
+    }
+    Ok((operation, vectors))
+}
+
+#[test]
+fn every_vector_matches() {
+    let root = formats_dir("testdata");
+    let mut files = Vec::new();
+    json_files(&root, &mut files);
+    assert!(!files.is_empty(), "no vector files under formats/testdata");
+
+    let mut failures = Vec::new();
+    let mut count = 0;
+    for path in &files {
+        let name = path.strip_prefix(&root).unwrap().display().to_string();
+        let doc = match load(&fs::read(path).unwrap()) {
+            Ok(doc) => doc,
+            Err((code, m)) => {
+                failures.push(format!("{name}: invalid: {m} [{code}]"));
+                continue;
+            }
+        };
+        let ((_, run), vectors) = match validate(&doc) {
+            Ok(v) => v,
+            Err((code, m)) => {
+                failures.push(format!("{name}: invalid: {m} [{code}]"));
+                continue;
+            }
+        };
+        for vector in vectors {
+            let got = run(&vector["input"]);
+            if got != vector["expected"] {
+                failures.push(format!(
+                    "{name}/{}: expected {}, got {got}",
+                    vector["id"], vector["expected"]
+                ));
+            }
+            count += 1;
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    println!("{count} vectors in {} files match", files.len());
+}
+
+#[test]
+fn every_invalid_file_is_rejected_for_the_reason_its_name_gives() {
+    let root = formats_dir("invalid-vectors");
+    let mut files = Vec::new();
+    json_files(&root, &mut files);
+    assert!(!files.is_empty(), "no files under formats/invalid-vectors");
+
+    let mut failures = Vec::new();
+    for path in &files {
+        let name = path.strip_prefix(&root).unwrap().display().to_string();
+        let stem = path.file_stem().unwrap().to_str().unwrap();
+        let want = stem.split("--").next().unwrap();
+        let bytes = fs::read(path).unwrap();
+        match load(&bytes).and_then(|doc| validate(&doc).map(|_| ())) {
+            Ok(()) => failures.push(format!(
+                "{name}: accepted, but it should be rejected as {want}"
+            )),
+            Err((code, _)) if code == want => {}
+            Err((code, m)) => failures.push(format!("{name}: rejected as {code}, not {want}: {m}")),
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    println!("{} invalid files rejected", files.len());
+}

@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/brightfield-cli", "crates/brightfield-formats"]
+members = ["crates/brightfield-cli", "crates/brightfield-formats", "xtask"]
 resolver = "3"
 
 [workspace.package]

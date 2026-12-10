@@ -23,9 +23,11 @@ jobs:
   gate:
     name: Quality Gate
     runs-on: ubuntu-24.04
-    # Not from any run's times: the crate has no dependencies yet. Set it from the step times
-    # once it has some, as vbci's and tentzhen's gates do.
-    timeout-minutes: 15
+    # Runs 48425835854 to 48492145745, the first six on L1's pull request (#3), took 18 to 33 s
+    # each from job start to end (`gh run view <id> --json jobs`); the slowest was 48452088099.
+    # 5 minutes is 9 times that. Measure again when a layer adds heavy dependencies (arrow,
+    # parquet).
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,3 +67,12 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo build --workspace --all-targets --locked
       - run: cargo test --workspace --locked
+      # Checks of SPEC.md itself; xtask/src/main.rs lists them.
+      - name: "SPEC.md checks (cargo xtask check)"
+        run: cargo xtask check
+      # §B.13: a vector counts only when an implementation in another language computes it too.
+      # The runner's own python3; the script uses the standard library only.
+      - name: "Conformance vectors: the Python reference agrees"
+        run: |
+          python3 -I scripts/conformance/check.py formats/testdata
+          python3 -I scripts/conformance/check.py --invalid formats/invalid-vectors

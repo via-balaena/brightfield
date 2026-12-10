@@ -1,0 +1,524 @@
+{
+  "op": "version.check",
+  "vectors": [
+    {
+      "id": "zero-major-exact-match",
+      "rules": [
+        "version.syntax",
+        "version.zero-major-exact"
+      ],
+      "input": {
+        "implemented": [
+          "0.4"
+        ],
+        "file": "0.4"
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "zero-major-older-minor",
+      "rules": [
+        "version.zero-major-exact",
+        "version.reject-unsupported"
+      ],
+      "input": {
+        "implemented": [
+          "0.4"
+        ],
+        "file": "0.3"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "zero-major-newer-minor",
+      "rules": [
+        "version.zero-major-exact",
+        "version.reject-unsupported"
+      ],
+      "input": {
+        "implemented": [
+          "0.4"
+        ],
+        "file": "0.5"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "zero-major-one-of-several",
+      "rules": [
+        "version.zero-major-exact"
+      ],
+      "input": {
+        "implemented": [
+          "0.3",
+          "0.4"
+        ],
+        "file": "0.3"
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "zero-major-zero-minor",
+      "rules": [
+        "version.syntax",
+        "version.zero-major-exact"
+      ],
+      "input": {
+        "implemented": [
+          "0.0"
+        ],
+        "file": "0.0"
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "same-major-newer-minor",
+      "rules": [
+        "version.same-major-any-minor"
+      ],
+      "input": {
+        "implemented": [
+          "1.2"
+        ],
+        "file": "1.7"
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "same-major-older-minor",
+      "rules": [
+        "version.same-major-any-minor"
+      ],
+      "input": {
+        "implemented": [
+          "1.2"
+        ],
+        "file": "1.0"
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "same-major-among-others",
+      "rules": [
+        "version.same-major-any-minor"
+      ],
+      "input": {
+        "implemented": [
+          "0.9",
+          "2.3"
+        ],
+        "file": "2.0"
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "other-major",
+      "rules": [
+        "version.same-major-any-minor",
+        "version.reject-unsupported"
+      ],
+      "input": {
+        "implemented": [
+          "1.2"
+        ],
+        "file": "2.0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "zero-file-one-reader",
+      "rules": [
+        "version.zero-major-exact",
+        "version.reject-unsupported"
+      ],
+      "input": {
+        "implemented": [
+          "1.0"
+        ],
+        "file": "0.9"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "one-file-zero-reader",
+      "rules": [
+        "version.same-major-any-minor",
+        "version.reject-unsupported"
+      ],
+      "input": {
+        "implemented": [
+          "0.9"
+        ],
+        "file": "1.0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "nothing-implemented",
+      "rules": [
+        "version.reject-unsupported"
+      ],
+      "input": {
+        "implemented": [],
+        "file": "0.4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "largest-components",
+      "rules": [
+        "version.syntax",
+        "version.same-major-any-minor"
+      ],
+      "input": {
+        "implemented": [
+          "4294967295.0"
+        ],
+        "file": "4294967295.4294967295"
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "component-overflow",
+      "rules": [
+        "version.syntax"
+      ],
+      "input": {
+        "implemented": [
+          "1.0"
+        ],
+        "file": "1.4294967296"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "2^32 does not fit"
+    },
+    {
+      "id": "eleven-digit-component",
+      "rules": [
+        "version.syntax"
+      ],
+      "input": {
+        "implemented": [
+          "1.0"
+        ],
+        "file": "10000000000.0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "Above 4294967295 with no leading zero, so too large."
+    },
+    {
+      "id": "five-thousand-digit-major",
+      "rules": [
+        "version.syntax"
+      ],
+      "input": {
+        "implemented": [
+          "1.0"
+        ],
+        "file": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111.0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "CPython's int() refuses strings of more than 4300 digits, so a reference that converts before checking the length crashes here."
+    },
+    {
+      "id": "one-component",
+      "rules": [
+        "version.syntax"
+      ],
+      "input": {
+        "implemented": [
+          "1.0"
+        ],
+        "file": "1"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "three-components",
+      "rules": [
+        "version.syntax"
+      ],
+      "input": {
+        "implemented": [
+          "1.0"
+        ],
+        "file": "1.0.0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "leading-zero-major",
+      "rules": [
+        "version.syntax"
+      ],
+      "input": {
+        "implemented": [
+          "1.0"
+        ],
+        "file": "01.0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "leading-zero-minor",
+      "rules": [
+        "version.syntax"
+      ],
+      "input": {
+        "implemented": [
+          "1.0"
+        ],
+        "file": "1.00"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "plus-sign",
+      "rules": [
+        "version.syntax"
+      ],
+      "input": {
+        "implemented": [
+          "1.0"
+        ],
+        "file": "+1.0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "integer parsers in several languages accept a leading +"
+    },
+    {
+      "id": "minus-sign",
+      "rules": [
+        "version.syntax"
+      ],
+      "input": {
+        "implemented": [
+          "1.0"
+        ],
+        "file": "-1.0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "leading-space",
+      "rules": [
+        "version.syntax"
+      ],
+      "input": {
+        "implemented": [
+          "1.0"
+        ],
+        "file": " 1.0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "trailing-newline",
+      "rules": [
+        "version.syntax"
+      ],
+      "input": {
+        "implemented": [
+          "1.0"
+        ],
+        "file": "1.0\n"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "arabic-indic-digit",
+      "rules": [
+        "version.syntax"
+      ],
+      "input": {
+        "implemented": [
+          "1.0"
+        ],
+        "file": "\u0661.0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "U+0661 is a Unicode decimal digit that some integer parsers accept"
+    },
+    {
+      "id": "fullwidth-digit",
+      "rules": [
+        "version.syntax"
+      ],
+      "input": {
+        "implemented": [
+          "1.0"
+        ],
+        "file": "\uff11.0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "U+FF11 is a Unicode decimal digit that some integer parsers accept"
+    },
+    {
+      "id": "empty",
+      "rules": [
+        "version.syntax"
+      ],
+      "input": {
+        "implemented": [
+          "1.0"
+        ],
+        "file": ""
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "dot-only",
+      "rules": [
+        "version.syntax"
+      ],
+      "input": {
+        "implemented": [
+          "1.0"
+        ],
+        "file": "."
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "missing-minor",
+      "rules": [
+        "version.syntax"
+      ],
+      "input": {
+        "implemented": [
+          "1.0"
+        ],
+        "file": "1."
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "missing-major",
+      "rules": [
+        "version.syntax"
+      ],
+      "input": {
+        "implemented": [
+          "1.0"
+        ],
+        "file": ".1"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "letter",
+      "rules": [
+        "version.syntax"
+      ],
+      "input": {
+        "implemented": [
+          "1.0"
+        ],
+        "file": "1.x"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "malformed-before-unsupported",
+      "rules": [
+        "version.syntax",
+        "version.reject-unsupported"
+      ],
+      "input": {
+        "implemented": [],
+        "file": "x"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "a malformed string is reported as malformed even when nothing is implemented"
+    }
+  ]
+}

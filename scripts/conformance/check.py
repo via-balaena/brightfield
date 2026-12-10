@@ -1,0 +1,265 @@
+"""Independent reference for the conformance vectors (SPEC.md §B.13). Standard library only.
+
+Given formats/testdata, it validates every vector file, recomputes every vector's expected
+value, and exits 1 on an invalid file, a mismatch, or an operation it does not implement.
+Given --invalid formats/invalid-vectors, it exits 1 unless it rejects every file there for the
+reason the file's name gives (the part before "--").
+"""
+
+import json
+import re
+import sys
+from pathlib import Path
+
+USAGE = """usage: python3 -I scripts/conformance/check.py formats/testdata
+       python3 -I scripts/conformance/check.py --invalid formats/invalid-vectors"""
+
+MAX_DEPTH = 32  # §B.13; the top-level object is depth 1
+VECTOR_KEYS = {"id", "rules", "input", "expected"}
+
+
+class Invalid(Exception):
+    """A vector file §B.13 rejects. `code` names the reason, and the files in
+    formats/invalid-vectors/ are named after the codes. For a file with one defect,
+    brightfield-formats' conformance test gives the same code; a file with several may be
+    rejected for any of them."""
+
+    def __init__(self, code, message):
+        super().__init__(f"{message} [{code}]")
+        self.code = code
+
+
+# §B.2, rule version.syntax: two components of ASCII digits, no leading zeros, each < 2**32.
+# [0-9] rather than \d, because \d matches every Unicode decimal digit in Python.
+VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
+U32_LIMIT = 2**32
+
+
+def parse_version(text):
+    """Returns (major, minor), or None when the string breaks rule version.syntax."""
+    match = VERSION.fullmatch(text)
+    if match is None:
+        return None
+    # 4294967295 has 10 digits. Checking length first also keeps int() under CPython's limit
+    # on the number of digits it converts.
+    if any(len(part) > 10 for part in match.groups()):
+        return None
+    major, minor = int(match.group(1)), int(match.group(2))
+    if major >= U32_LIMIT or minor >= U32_LIMIT:
+        return None
+    return major, minor
+
+
+def version_check_input(inp):
+    """Valid input for version.check (§B.2), or Invalid."""
+    if not isinstance(inp, dict) or set(inp) != {"implemented", "file"}:
+        raise Invalid("input", "input must be an object with exactly implemented and file")
+    if not isinstance(inp["file"], str):
+        raise Invalid("input", "file must be a string")
+    implemented = inp["implemented"]
+    if not isinstance(implemented, list) or not all(
+        isinstance(text, str) and parse_version(text) is not None for text in implemented
+    ):
+        raise Invalid("input", "implemented must be an array of well-formed versions")
+
+
+def version_check(inp):
+    """Operation version.check (§B.2)."""
+    file_version = parse_version(inp["file"])
+    if file_version is None:
+        return {"outcome": "reject", "reason": "malformed"}
+    implemented = [parse_version(text) for text in inp["implemented"]]
+    major = file_version[0]
+    if major == 0:
+        accepted = file_version in implemented  # rule version.zero-major-exact
+    else:
+        accepted = any(v[0] == major for v in implemented)  # rule version.same-major-any-minor
+    if accepted:
+        return {"outcome": "accept"}
+    return {"outcome": "reject", "reason": "unsupported"}  # rule version.reject-unsupported
+
+
+# Operation name -> (input validator, operation).
+OPERATIONS = {"version.check": (version_check_input, version_check)}
+
+
+def same(a, b):
+    """JSON equality with types kept apart: Python's == treats True as 1 and 1 as 1.0."""
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(same(a[k], b[k]) for k in a)
+    if isinstance(a, list):
+        return len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))
+    return a == b
+
+
+def no_duplicate_keys(pairs):
+    seen = set()
+    for key, _ in pairs:
+        if key in seen:
+            raise Invalid("duplicate-key", f"duplicate key {key!r}")
+        seen.add(key)
+    return dict(pairs)
+
+
+class Number:
+    """A number seen while parsing. It is reported once the whole file has parsed, so that text
+    like `01` or `1.` is a JSON syntax error here, as it is in serde_json."""
+
+    def __init__(self, text):
+        self.text = text
+
+
+def no_constant(name):
+    raise Invalid("json", f"{name} is not JSON")
+
+
+def walk(doc):
+    """(strings, numbers, depth) of a parsed value: every string, object keys included; every
+    Number; and the depth of the most deeply nested value, counting `doc` itself as 1. Not
+    recursive, so a deeply nested file can't exhaust Python's stack here."""
+    strings, numbers, deepest = [], [], 0
+    stack = [(doc, 1)]
+    while stack:
+        value, level = stack.pop()
+        deepest = max(deepest, level)
+        if isinstance(value, str):
+            strings.append(value)
+        elif isinstance(value, Number):
+            numbers.append(value)
+        elif isinstance(value, list):
+            stack.extend((item, level + 1) for item in value)
+        elif isinstance(value, dict):
+            strings.extend(value)
+            stack.extend((item, level + 1) for item in value.values())
+    return strings, numbers, deepest
+
+
+def load(data):
+    """Parses a vector file's bytes as §B.13 requires, or raises Invalid."""
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError as e:
+        raise Invalid("json", f"not UTF-8: {e}") from None
+    try:
+        doc = json.loads(
+            text,
+            object_pairs_hook=no_duplicate_keys,
+            parse_int=Number,
+            parse_float=Number,
+            parse_constant=no_constant,
+        )
+    except json.JSONDecodeError as e:
+        raise Invalid("json", str(e)) from None
+    except RecursionError:
+        # How deep Python's parser goes depends on the Python version; serde_json stops at 128.
+        raise Invalid("depth", f"nested more than {MAX_DEPTH} deep") from None
+    strings, numbers, deepest = walk(doc)
+    # Python decodes an unpaired surrogate escape into a lone surrogate; serde_json refuses it.
+    if any(0xD800 <= ord(c) <= 0xDFFF for s in strings for c in s):
+        raise Invalid("json", "a string holds an unpaired surrogate")
+    if numbers:
+        raise Invalid("number", f"a number ({numbers[0].text})")
+    if deepest > MAX_DEPTH:
+        raise Invalid("depth", f"nested more than {MAX_DEPTH} deep")
+    return doc
+
+
+def validate(doc):
+    """Checks a parsed vector file's structure (§B.13); returns its operation and vectors."""
+    if not isinstance(doc, dict) or set(doc) != {"op", "vectors"}:
+        raise Invalid("shape", "the top level must be an object with exactly op and vectors")
+    op, vectors = doc["op"], doc["vectors"]
+    if not isinstance(op, str):
+        raise Invalid("shape", "op must be a string")
+    if not isinstance(vectors, list) or not vectors:
+        raise Invalid("shape", "vectors must be a non-empty array")
+    if op not in OPERATIONS:
+        raise Invalid("op", f"operation {op} is not implemented")
+    valid_input = OPERATIONS[op][0]
+    ids = set()
+    for vector in vectors:
+        if not isinstance(vector, dict):
+            raise Invalid("shape", "a vector must be an object")
+        if not VECTOR_KEYS <= set(vector) <= VECTOR_KEYS | {"note"}:
+            raise Invalid("shape", f"a vector has keys {sorted(vector)}")
+        vid = vector["id"]
+        if not isinstance(vid, str):
+            raise Invalid("shape", "id must be a string")
+        if vid in ids:
+            raise Invalid("duplicate-id", f"duplicate id {vid}")
+        ids.add(vid)
+        rules = vector["rules"]
+        if not isinstance(rules, list) or not rules or not all(isinstance(r, str) for r in rules):
+            raise Invalid("shape", f"{vid}: rules must be a non-empty array of strings")
+        if "note" in vector and not isinstance(vector["note"], str):
+            raise Invalid("shape", f"{vid}: note must be a string")
+        try:
+            valid_input(vector["input"])
+        except Invalid as e:
+            raise Invalid(e.code, f"{vid}: {e}") from None
+    return op, vectors
+
+
+def check_file(path, name):
+    """Returns (number of vectors, list of failure messages)."""
+    try:
+        op, vectors = validate(load(path.read_bytes()))
+    except Invalid as e:
+        return 0, [f"{name}: invalid: {e}"]
+    operation = OPERATIONS[op][1]
+    failures = []
+    for vector in vectors:
+        got = operation(vector["input"])
+        if not same(got, vector["expected"]):
+            failures.append(f"{name}/{vector['id']}: expected {vector['expected']}, got {got}")
+    return len(vectors), failures
+
+
+def check_invalid(path, name):
+    """Returns a failure message, or None when the file is rejected for its named reason."""
+    want = path.stem.split("--")[0]
+    try:
+        validate(load(path.read_bytes()))
+    except Invalid as e:
+        return None if e.code == want else f"{name}: rejected as {e.code}, not {want}: {e}"
+    return f"{name}: accepted, but it should be rejected as {want}"
+
+
+def main(argv):
+    args = argv[1:]
+    invalid = args[:1] == ["--invalid"]
+    if invalid:
+        args = args[1:]
+    if len(args) != 1:
+        print(USAGE, file=sys.stderr)
+        return 2
+    root = Path(args[0])
+    files = sorted(p for p in root.rglob("*.json") if p.is_file())
+    if not files:
+        print(f"no vector files under {root}", file=sys.stderr)
+        return 1
+    total, failures = 0, []
+    for path in files:
+        name = path.relative_to(root).as_posix()
+        if invalid:
+            problem = check_invalid(path, name)
+            failures.extend([problem] if problem else [])
+        else:
+            count, problems = check_file(path, name)
+            total += count
+            failures.extend(problems)
+    for problem in failures:
+        print(problem, file=sys.stderr)
+    if failures:
+        return 1
+    if invalid:
+        print(f"{len(files)} invalid files rejected, each for the reason its name gives")
+    else:
+        print(f"{total} vectors in {len(files)} files match")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
