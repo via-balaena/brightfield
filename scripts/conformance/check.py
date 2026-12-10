@@ -243,12 +243,159 @@ def json_read_integer(inp):
     return {"outcome": "reject"} if value is None else {"outcome": "accept", "value": value}
 
 
+# §B.4: identifiers. Character classes are spelled out, because \d and str.isdigit() accept
+# non-ASCII digits and str.lower() lowercases non-ASCII letters.
+NAME = re.compile(r"[a-z0-9][a-z0-9.-]*")
+DIGITS = re.compile(r"[0-9]+")
+LOWER_HEX = re.compile(r"[0-9a-f]+")
+ARCH_SHAPE = re.compile(r"[a-z][a-z0-9]*")
+SITE_CHARS = re.compile(r"[a-z0-9._-]+")
+SINGLE_SITE = re.compile(r"([0-9]+)\.([a-z][a-z0-9_]*)")
+ARCHS = {"relu", "topk", "batchtopk", "jumprelu"}
+HOOKS = {"resid_pre", "attn_out", "mlp_in", "mlp_out", "resid_post", "synthetic"}
+KEEP = set("abcdefghijklmnopqrstuvwxyz0123456789.-")
+
+
+class Malformed(Exception):
+    """An identifier that breaks a rule of §B.4."""
+
+
+def is_name(text):
+    """Rule id.name."""
+    return NAME.fullmatch(text) is not None
+
+
+def id_number(text):
+    """Rule id.number: the value, or None. The length check keeps int() under CPython's limit
+    on digits (vector index-five-thousand-digits)."""
+    if DIGITS.fullmatch(text) is None or (len(text) > 1 and text[0] == "0") or len(text) > 16:
+        return None
+    value = int(text)
+    return value if value <= MAX_INTEGER else None
+
+
+def lower_hex(text, length):
+    return len(text) == length and LOWER_HEX.fullmatch(text) is not None
+
+
+def model_short_from_name(name):
+    """Rule id.model-short-from-name: the default model_short, or None."""
+    short = "".join(
+        chr(ord(c) + 32) if "A" <= c <= "Z" else c if c in KEEP else "-" for c in name
+    )
+    return short if is_name(short) else None
+
+
+def width_from_text(text):
+    """Rule id.width: k if and only if a multiple of 1,024."""
+    if text.endswith("k"):
+        n = id_number(text[:-1])
+        width = None if n is None else n * 1024
+    else:
+        width = id_number(text)
+        if width is not None and width % 1024 == 0:
+            width = None
+    if width is None or not 1 <= width <= MAX_INTEGER:
+        raise Malformed(f"width {text!r}")
+    return width
+
+
+def parse_feature(text):
+    """§B.4.3. Returns the operation's accept result, or raises Malformed; the caller decides
+    unsupported from arch, hook and site, after the whole text is known to be well formed."""
+    body, colon, index_text = text.partition(":")
+    segments = body.split("/")
+    if len(segments) != 3:
+        raise Malformed("expected <models>/<site>/<dict_id>")
+    model_texts, site_text, dict_text = segments
+    model_parts = model_texts.split("~")
+    if len(model_parts) > 2:
+        raise Malformed("more than two model references")
+    models = []
+    for part in model_parts:
+        short, at, rev7 = part.partition("@")
+        if not at or not is_name(short) or not lower_hex(rev7, 7):
+            raise Malformed(f"model reference {part!r}")
+        models.append({"model_short": short, "rev7": rev7})
+    if SITE_CHARS.fullmatch(site_text) is None:
+        raise Malformed(f"site {site_text!r}")
+    single = SINGLE_SITE.fullmatch(site_text)
+    layer = hook = None
+    if single:
+        layer = id_number(single.group(1))
+        hook = single.group(2)
+        if layer is None:
+            raise Malformed(f"layer {single.group(1)!r}")
+        if hook == "synthetic" and layer != 0:
+            raise Malformed("hook synthetic is only at layer 0")
+    dict_parts = dict_text.split("-")
+    if len(dict_parts) != 4:
+        raise Malformed(f"dictionary ID {dict_text!r}")
+    arch, width_text, seed_text, hash12 = dict_parts
+    if ARCH_SHAPE.fullmatch(arch) is None:
+        raise Malformed(f"arch {arch!r}")
+    width = width_from_text(width_text)
+    seed = id_number(seed_text[1:]) if seed_text.startswith("s") else None
+    if seed is None:
+        raise Malformed(f"seed {seed_text!r}")
+    if not lower_hex(hash12, 12):
+        raise Malformed(f"hash12 {hash12!r}")
+    index = None
+    if colon:
+        index = id_number(index_text)
+        if index is None or index >= width:
+            raise Malformed(f"index {index_text!r} for width {width}")
+    supported = arch in ARCHS and single is not None and hook in HOOKS
+    return supported, {
+        "outcome": "accept",
+        "models": models,
+        "layer": layer,
+        "hook": hook,
+        "arch": arch,
+        "width": width,
+        "seed": seed,
+        "hash12": hash12,
+        "index": index,
+    }
+
+
+def id_parse_feature(inp):
+    """Operation id.parse-feature (§B.4.3)."""
+    try:
+        supported, result = parse_feature(inp["text"])
+    except Malformed:
+        return {"outcome": "reject", "reason": "malformed"}
+    return result if supported else {"outcome": "reject", "reason": "unsupported"}
+
+
+def name_input(inp):
+    """Input for id.model-short (§B.4.3)."""
+    one_key(inp, "name", lambda v: isinstance(v, str))
+
+
+def id_model_short(inp):
+    """Operation id.model-short (§B.4.3)."""
+    short = model_short_from_name(inp["name"])
+    return {"outcome": "reject"} if short is None else {"outcome": "accept", "model_short": short}
+
+
+def id_parse_package_ref(inp):
+    """Operation id.parse-package-ref (§B.4.5)."""
+    package, at, version = inp["text"].partition("@")
+    if not at or not is_name(package) or parse_version(version) is None:
+        return {"outcome": "reject"}
+    return {"outcome": "accept", "package": package, "version": version}
+
+
 # Operation name -> (input validator, operation).
 OPERATIONS = {
     "version.check": (version_check_input, version_check),
     "json.canonicalize": (text_input, json_canonicalize),
     "json.format-number": (bits_input, json_format_number),
     "json.read-integer": (text_input, json_read_integer),
+    "id.parse-feature": (text_input, id_parse_feature),
+    "id.model-short": (name_input, id_model_short),
+    "id.parse-package-ref": (text_input, id_parse_package_ref),
 }
 
 

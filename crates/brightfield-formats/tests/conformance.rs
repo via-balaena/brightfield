@@ -9,6 +9,7 @@ use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use brightfield_formats::id::{self, IdError};
 use brightfield_formats::json as bf_json;
 use brightfield_formats::version::{self, FormatVersion, VersionError};
 use serde::de::{self, Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
@@ -246,6 +247,55 @@ fn json_read_integer(input: &Value) -> Value {
     }
 }
 
+/// Input for `id.model-short` (§B.4.3): `{"name": <string>}`.
+fn name_input(input: &Value) -> Result<(), Invalid> {
+    one_key(input, "name", Value::is_string)
+}
+
+/// Operation `id.parse-feature` (§B.4.3).
+fn id_parse_feature(input: &Value) -> Value {
+    match id::parse_feature(input["text"].as_str().unwrap()) {
+        Ok(f) => {
+            let models: Vec<Value> = f
+                .models
+                .iter()
+                .map(|m| json!({"model_short": m.model_short, "rev7": m.rev7}))
+                .collect();
+            json!({
+                "outcome": "accept",
+                "models": models,
+                "layer": f.site.layer,
+                "hook": f.site.hook.as_str(),
+                "arch": f.dict.arch.as_str(),
+                "width": f.dict.width,
+                "seed": f.dict.seed,
+                "hash12": f.dict.hash12,
+                "index": f.index,
+            })
+        }
+        Err(IdError::Malformed(_)) => json!({"outcome": "reject", "reason": "malformed"}),
+        Err(IdError::Unsupported(_)) => json!({"outcome": "reject", "reason": "unsupported"}),
+    }
+}
+
+/// Operation `id.model-short` (§B.4.3).
+fn id_model_short(input: &Value) -> Value {
+    match id::model_short_from_name(input["name"].as_str().unwrap()) {
+        Some(short) => json!({"outcome": "accept", "model_short": short}),
+        None => reject(),
+    }
+}
+
+/// Operation `id.parse-package-ref` (§B.4.5).
+fn id_parse_package_ref(input: &Value) -> Value {
+    match id::parse_package_ref(input["text"].as_str().unwrap()) {
+        Some(r) => {
+            json!({"outcome": "accept", "package": r.package, "version": r.version.to_string()})
+        }
+        None => reject(),
+    }
+}
+
 type Operation = (fn(&Value) -> Result<(), Invalid>, fn(&Value) -> Value);
 
 fn operation(op: &str) -> Option<Operation> {
@@ -254,6 +304,9 @@ fn operation(op: &str) -> Option<Operation> {
         "json.canonicalize" => Some((text_input, json_canonicalize)),
         "json.format-number" => Some((bits_input, json_format_number)),
         "json.read-integer" => Some((text_input, json_read_integer)),
+        "id.parse-feature" => Some((text_input, id_parse_feature)),
+        "id.model-short" => Some((name_input, id_model_short)),
+        "id.parse-package-ref" => Some((text_input, id_parse_package_ref)),
         _ => None,
     }
 }
@@ -352,6 +405,38 @@ fn every_vector_matches() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
     println!("{count} vectors in {} files match", files.len());
+}
+
+/// Every identifier a vector accepts is the one way to write its value (§B.4), so writing it
+/// back gives the same string. This checks the writers, which the vectors can't.
+#[test]
+fn every_accepted_identifier_is_written_back_unchanged() {
+    let mut checked = 0;
+    for (file, parse) in [
+        (
+            "id/parse-feature.json",
+            (|t| id::parse_feature(t).ok().map(|f| f.to_string())) as fn(&str) -> Option<String>,
+        ),
+        ("id/package-ref.json", |t| {
+            id::parse_package_ref(t).map(|r| r.to_string())
+        }),
+    ] {
+        let doc = load(&fs::read(formats_dir("testdata").join(file)).unwrap()).unwrap();
+        for vector in doc["vectors"].as_array().unwrap() {
+            if vector["expected"]["outcome"] == "accept" {
+                let text = vector["input"]["text"].as_str().unwrap();
+                assert_eq!(
+                    parse(text).as_deref(),
+                    Some(text),
+                    "{file}/{}",
+                    vector["id"]
+                );
+                checked += 1;
+            }
+        }
+    }
+    assert!(checked > 0);
+    println!("{checked} identifiers written back unchanged");
 }
 
 #[test]

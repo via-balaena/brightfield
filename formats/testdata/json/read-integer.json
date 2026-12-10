@@ -283,6 +283,19 @@
       }
     },
     {
+      "id": "minus-two-to-the-63",
+      "rules": [
+        "json.integer"
+      ],
+      "input": {
+        "text": "-9223372036854775808"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "The smallest i64, whose absolute value an i64 can't hold."
+    },
+    {
       "id": "five-thousand-digits",
       "rules": [
         "json.integer"

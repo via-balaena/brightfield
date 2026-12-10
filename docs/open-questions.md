@@ -12,7 +12,7 @@ When an entry is settled, record the outcome and its referent (vector, test, mea
 - **N1. Who computes the expected values in conformance vectors?**
   Decided 2026-12-09: `brightfield-formats` and an independent Python reference in `scripts/conformance/`. A vector counts only when both agree. Recorded in CLAUDE.md (decision 2) and SPEC.md §5.4; the first vectors arrived in L1 (`formats/testdata/`).
 - **N3. May dictionary and feature IDs change before formats 1.0?**
-  Decided 2026-12-09: yes. IDs record a hash-scheme version, and a pre-1.0 formats bump may change them, with vectors updated in the same PR. Stable from 1.0. Recorded in CLAUDE.md (decision 5). L1 records the scheme version in every manifest (`hash_scheme`, rule `version.hash-scheme-recorded`); the ID strings record it from L5, with the ID grammar. The owner confirmed on 2026-12-09 that decision 5 means the ID strings.
+  Decided 2026-12-09: yes. IDs record a hash-scheme version, and a pre-1.0 formats bump may change them, with vectors updated in the same PR. Stable from 1.0. Recorded in CLAUDE.md (decision 5). L1 records the scheme version in every manifest (`hash_scheme`, rule `version.hash-scheme-recorded`); the ID strings record it from L5. L2's grammar for dictionary IDs (§B.4.2, rule `id.dict-id`) doesn't hold it yet, so L5 changes that rule and its vectors. The owner confirmed on 2026-12-09 that decision 5 means the ID strings.
 - **N2. How are rules named, so a script can link every normative rule to its vectors?**
   Decided 2026-12-09: semantic slugs, such as `version.syntax`, written next to the rule. Recorded in SPEC.md §B.13; checked by `cargo xtask trace`.
 - **P0-15. When the spec text and a conformance vector disagree, which wins?**
@@ -22,19 +22,19 @@ When an entry is settled, record the outcome and its referent (vector, test, mea
 - **P2a-19. What does Phase 2a's go/no-go test?**
   Decided 2026-12-09: calibration only. A versus A on disjoint document halves stays within a bound registered before the run (S1), and the KL-recovery sanity test passes. Calls on SmolLM2 vs Instruct are reported, not gated. Recorded in SPEC.md §11.
 - **P0-2. Canonical JSON: cite RFC 8785, or write a custom rule?**
-  Decided 2026-12-10: RFC 8785, the JSON Canonicalization Scheme.
+  Decided 2026-12-10: RFC 8785, the JSON Canonicalization Scheme. Recorded in SPEC.md §B.3 (rule `json.canonical`), with vectors in `formats/testdata/json/`.
 - **N5. How are numbers that RFC 8785 can't hold exactly written in hashed JSON?**
-  Decided 2026-12-10: a value stored as an f32 is written as its exact f64 value, so 0.1 stored as an f32 is written `0.10000000149011612`. Integers are within ±(2^53−1), so seeds are limited to that range. A setting whose value is an array is stored as a tensor, not in JSON; L3 decides which settings those are.
+  Decided 2026-12-10: a value stored as an f32 is written as its exact f64 value, so 0.1 stored as an f32 is written `0.10000000149011612`. Integers are within ±(2^53−1), so seeds are limited to that range. A setting whose value is an array is stored as a tensor, not in JSON; L3 decides which settings those are. Recorded in SPEC.md §B.3 (rules `json.integer`, `json.f32-exact`).
 - **P0-10, P0-17. How are numbers spelled in dictionary and feature IDs?**
-  Decided 2026-12-10: a width has the `k` suffix if and only if it is an exact multiple of 1,024, so 16,384 is only `16k`. Seed, layer, width and index are written in ASCII digits with no leading zero, so seed 42 is only `s42`.
+  Decided 2026-12-10: a width has the `k` suffix if and only if it is an exact multiple of 1,024, so 16,384 is only `16k`. Seed, layer, width and index are written in ASCII digits with no leading zero, so seed 42 is only `s42`. Recorded in SPEC.md §B.4 (rules `id.number`, `id.width`), with vectors in `formats/testdata/id/`.
 - **P0-9. Is Matryoshka an `arch`, or a training scheme over an inner activation?**
-  Decided 2026-12-10: a training scheme. `arch` names how the encoder computes: `relu`, `topk`, `batchtopk` or `jumprelu`. Matryoshka is recorded with the training settings, as ReLU + L1's penalty already is, and its prefix sizes leave the hashed `encoder` (L3, P0-1).
+  Decided 2026-12-10: a training scheme. `arch` names how the encoder computes: `relu`, `topk`, `batchtopk` or `jumprelu`. Matryoshka is recorded with the training settings, as ReLU + L1's penalty already is, and its prefix sizes leave the hashed `encoder` (L3, P0-1). Recorded in SPEC.md §B.4.2 (rule `id.arch`), §B.6.3 and §6.2.
 - **N6. What does each hook name mean? In particular, is `mlp_in` the pre-norm or the post-norm tensor?**
-  Decided 2026-12-10: post-norm. `mlp_in` is the tensor the MLP's first layer receives, which candle-mi 0.2.3 captures as `MlpPre` (`src/transformer/mod.rs`, after the pre-MLP norm). If the pre-norm residual is ever needed, it gets its own name, `resid_mid`. Appendix B defines every hook name.
+  Decided 2026-12-10: post-norm. `mlp_in` is the tensor the MLP's first layer receives, which candle-mi 0.2.3 captures as `MlpPre` (`src/transformer/mod.rs`, after the pre-MLP norm). If the pre-norm residual is ever needed, it gets its own name, `resid_mid`. Appendix B defines every hook name. Recorded in SPEC.md §B.4.4 and §5.1. The hook rules wait in `formats/pending.json` until `brightfield-model` can test them (L7).
 - **P1-4. What layer and hook do synthetic stores have?**
-  Decided 2026-12-10: layer `0` and hook `synthetic`, which only synthetic stores and their dictionaries use.
+  Decided 2026-12-10: layer `0` and hook `synthetic`, which only synthetic stores and their dictionaries use. Recorded in SPEC.md §B.4.3 (rule `id.site`), §B.4.4, §B.6.2 and §B.12.4.
 - **A-17a. Reserve an ID form for dictionaries that read one hook and write another, before core 1.0?**
-  Decided 2026-12-10: yes, broadly. A site segment that isn't `<layer>.<hook>` but uses only `[a-z0-9._-]` is reserved: readers reject it as unsupported, not malformed. Phase 5 chooses the form for transcoders and cross-layer transcoders.
+  Decided 2026-12-10: yes, broadly. A site segment that isn't `<layer>.<hook>` but uses only `[a-z0-9._-]` is reserved: readers reject it as unsupported, not malformed. Phase 5 chooses the form for transcoders and cross-layer transcoders. Recorded in SPEC.md §B.4.3 (rule `id.site-reserved`).
 - **Cy1–Cy4**, four of the dependency analysis's cycles, are resolved by the order of `docs/plan-spec-fixes.md`, not yet by referents:
   - Cy1 by stating the short-form rule abstractly in L5 and binding it to FVF fields in L10 (P2a-7b);
   - Cy2 by N3 above together with N4 (L3);

@@ -475,12 +475,11 @@ pub fn integer(text: &str) -> Option<i64> {
         && digits.bytes().all(|b| b.is_ascii_digit())
         && (digits == "0" || !digits.starts_with('0'))
         && text != "-0";
-    // MAX_INTEGER has 16 digits; the length check keeps `parse` from overflowing.
-    if !well_formed || digits.len() > 16 {
+    if !well_formed {
         return None;
     }
     let value: i64 = text.parse().ok()?;
-    (value.abs() <= MAX_INTEGER).then_some(value)
+    (value.unsigned_abs() <= MAX_INTEGER.unsigned_abs()).then_some(value)
 }
 
 #[cfg(test)]

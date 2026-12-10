@@ -1,0 +1,180 @@
+{
+  "op": "id.parse-package-ref",
+  "vectors": [
+    {
+      "id": "planted",
+      "rules": [
+        "id.package-ref",
+        "id.name"
+      ],
+      "input": {
+        "text": "planted-v1@1.0"
+      },
+      "expected": {
+        "outcome": "accept",
+        "package": "planted-v1",
+        "version": "1.0"
+      }
+    },
+    {
+      "id": "toy",
+      "rules": [
+        "id.package-ref",
+        "id.name"
+      ],
+      "input": {
+        "text": "toy-v0@0.3"
+      },
+      "expected": {
+        "outcome": "accept",
+        "package": "toy-v0",
+        "version": "0.3"
+      }
+    },
+    {
+      "id": "largest-version",
+      "rules": [
+        "id.package-ref",
+        "id.name"
+      ],
+      "input": {
+        "text": "planted-v1@4294967295.4294967295"
+      },
+      "expected": {
+        "outcome": "accept",
+        "package": "planted-v1",
+        "version": "4294967295.4294967295"
+      }
+    },
+    {
+      "id": "version-too-large",
+      "rules": [
+        "id.package-ref",
+        "id.name"
+      ],
+      "input": {
+        "text": "planted-v1@4294967296.0"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "version-leading-zero",
+      "rules": [
+        "id.package-ref",
+        "id.name"
+      ],
+      "input": {
+        "text": "planted-v1@01.0"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "version-one-part",
+      "rules": [
+        "id.package-ref",
+        "id.name"
+      ],
+      "input": {
+        "text": "planted-v1@1"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "no-version",
+      "rules": [
+        "id.package-ref",
+        "id.name"
+      ],
+      "input": {
+        "text": "planted-v1"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "two-ats",
+      "rules": [
+        "id.package-ref",
+        "id.name"
+      ],
+      "input": {
+        "text": "planted-v1@1.0@2.0"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "uppercase-name",
+      "rules": [
+        "id.package-ref",
+        "id.name"
+      ],
+      "input": {
+        "text": "Planted@1.0"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "empty-name",
+      "rules": [
+        "id.package-ref",
+        "id.name"
+      ],
+      "input": {
+        "text": "@1.0"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "trailing-space",
+      "rules": [
+        "id.package-ref",
+        "id.name"
+      ],
+      "input": {
+        "text": "planted-v1@1.0 "
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "underscore-name",
+      "rules": [
+        "id.package-ref",
+        "id.name"
+      ],
+      "input": {
+        "text": "planted_v1@1.0"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "version-with-sign",
+      "rules": [
+        "id.package-ref",
+        "id.name"
+      ],
+      "input": {
+        "text": "planted-v1@+1.0"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    }
+  ]
+}

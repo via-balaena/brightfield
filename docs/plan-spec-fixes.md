@@ -51,6 +51,7 @@ Where everything else lives:
 ### L3 — Schemas of the content that gets hashed
 - **Findings:** P0-1, P1-6a, P0-5, P1-7, P0-4a, N4, N14, P1-2a, P1-3a, P0-6a with N8, and I-6.
 - **A rule L1 changed:** §7.2's `hash12` covers the encoder and normalization settings (P0-20). It gets its ID and vectors here.
+- **From L2:** Matryoshka's prefix sizes are recorded with the training stats, not in the hashed `encoder` (P0-9). A setting whose value is an array is stored as a tensor, not in JSON (N5).
 - **Referents:**
   - JSON Schemas, with valid and invalid instances.
   - Equivalence vectors: the same dictionary written differently gives the same hash.

@@ -119,14 +119,15 @@ brightfield/
 
 - `brightfield-model` wraps candle-mi rather than reimplementing forward passes. Keep the wrapper thin so Brightfield can follow upstream releases.
 - **Build flags:** candle-mi enables `cuda` by default, which breaks builds on machines without CUDA (CPU-only CI, contributors without NVIDIA GPUs). Depend on it with `default-features = false` and list features explicitly, e.g. `["transformer", "sae", "mmap"]`, plus `clt`/`training` when needed. Brightfield exposes its own `cuda` feature that turns on candle-mi's `cuda`; enable it on the dev machine (e.g. a cargo alias or `.cargo/config.toml`), and leave it off in CI.
-- **Hook names:** Brightfield uses short string names in CLIs and files; `brightfield-model` maps them to candle-mi's `HookPoint` variants in one place. Verify the variant names against candle-mi's `HOOKS.md` in Phase 0 and keep this table in sync:
+- **Hook names:** Brightfield uses the short names §B.4.4 defines in CLIs and files; `brightfield-model` maps them to candle-mi's `HookPoint` variants in one place. The mapping below was read from candle-mi 0.2.3's source (its generic transformer's forward pass). Until `brightfield-model` tests it, §B.4.4's hook rules are listed in `formats/pending.json`.
 
-| Brightfield name | candle-mi `HookPoint` (verify) |
+| Brightfield name | candle-mi `HookPoint` |
 |---|---|
-| `resid_pre` | residual stream entering layer *n* |
+| `resid_pre` | `ResidPre(n)` |
+| `attn_out` | `AttnOut(n)`, after Gemma 2's post-attention norm |
+| `mlp_in` | `MlpPre(n)`, captured right after the pre-MLP norm. Its doc comment calls it the MLP pre-activation, TransformerLens's `mlp.hook_pre`, but candle-mi's GemmaScope transcoder loader matches it to TransformerLens's `ln2.hook_normalized`, the normalized residual stream. Where the tensor is captured decides. |
+| `mlp_out` | `MlpOut(n)`, after Gemma 2's post-feedforward norm |
 | `resid_post` | `ResidPost(n)` |
-| `mlp_in` / `mlp_out` | MLP input / output at layer *n* |
-| `attn_out` | attention output at layer *n* |
 - Upstream fixes and features to candle-mi where they benefit both projects, instead of forking.
 
 ### 5.2 Compute backend
@@ -203,7 +204,7 @@ Each stage reads and writes files on disk, so stages can be rerun independently.
 
 ### 6.2 `brightfield dict` — dictionary training
 - Train on a read store or a stream (single model), or on two paired stores (diff-SAE, crosscoder).
-- **Architectures (v1):** ReLU + L1 (baseline), TopK, BatchTopK, Matryoshka. Prior work found TopK dictionaries are more seed-dependent than ReLU + L1, and Matryoshka dictionaries disentangle features better at scale.
+- **Architectures (v1):** ReLU + L1 (baseline), TopK, BatchTopK, and Matryoshka training, which is recorded with the training settings rather than as an `arch` (§B.4.2). Prior work found TopK dictionaries are more seed-dependent than ReLU + L1, and Matryoshka dictionaries disentangle features better at scale.
 - **Default architecture, in two steps:** Phase 1 picks a **provisional** default on SmolLM2-135M from loss recovered, dead-feature fraction, `toy-v0` recall, and the **seed-replicate match rate** (fraction of features with a match above threshold in a second seed; this needs only two training runs, not the full pan-dictionary). Phase 1 uses **basic matching**: decoder cosine only, one-to-one (Hungarian or greedy), fixed threshold 0.7. The full match score of §6.5.2 arrives in Phase 2b. Phase 4 **freezes** the default after SAEBench runs on a supported model (e.g. Gemma-2-2B) and pan-dictionary stability results.
 - **Diff-SAE** (for `diff`, §6.5): an SAE trained on the *difference* between two models' activations on the same tokens (B − A), read from an fp32 difference store (§6.1). Training refuses bf16 inputs. It takes the same `--arch` options; its manifest records `objective: diff` (§B.6.3). At least two seeds are trained, because diff latents must be seed-stable to pass `FILTER` (§6.5.3).
 - **Later:** transcoders (Phase 5) and BatchTopK crosscoders (Phase 4).
@@ -718,6 +719,8 @@ Brightfield builds on or interoperates with:
 
 **v0.17**
 - Layer L2 of `docs/plan-spec-fixes.md`: encodings, grammars, and names. Appendix B goes to formats 0.5 (§B.14).
+- §5.1: the hook mapping, read from candle-mi 0.2.3's source. `mlp_in` is the input the MLP receives, after its norm.
+- §6.2: Matryoshka is a way of training, not an `arch`.
 
 **v0.16**
 - Layer L1 of `docs/plan-spec-fixes.md`: conformance, versioning, traceability, and the plan's own rules. Appendix B goes to formats 0.4 (§B.14).
@@ -908,7 +911,7 @@ The key words MUST, MUST NOT, SHOULD, and MAY are used as in RFC 2119.
 ### B.3 Common conventions
 
 - **Text:** UTF-8, Unix line endings.
-- **Hashes:** SHA-256, written as lowercase hex. Short forms use a prefix of the full hash; the length is stated wherever a short form is used.
+- **Hashes** that this appendix defines: SHA-256, written as lowercase hex. Short forms use a prefix of the full hash; the length is stated wherever a short form is used.
 - **Timestamps:** RFC 3339 in UTC (e.g. `2026-12-09T19:30:00Z`).
 - **Floating point:** IEEE 754. Tensor dtypes use safetensors names (`F32`, `BF16`, ...).
 - **Integers in JSON:** a number with no fraction, no exponent and no minus sign on zero, from −9007199254740991 to 9007199254740991 (2^53 − 1), so that every implementation reads it exactly. `rule:json.integer`
@@ -923,27 +926,52 @@ The key words MUST, MUST NOT, SHOULD, and MAY are used as in RFC 2119.
 
 ### B.4 Identifiers
 
+- **Names:** a `model_short`, an alias, a case ID (§B.12.1) and a truth-set package name are each a name: lowercase ASCII letters, digits, `.` and `-`, starting with a letter or a digit (`[a-z0-9][a-z0-9.-]*`). `rule:id.name`
+- **Numbers** in identifiers (layer, width, seed, index) are ASCII digits with no sign and no leading zero, except `0` itself, and are at most 9007199254740991 (2^53 − 1, as in §B.3). `rule:id.number`
+- **Malformed or unsupported:** a reader rejects an identifier that breaks any rule of this section as malformed. It rejects one that breaks none, but has an `arch`, a hook or a site this appendix doesn't define, as unsupported.
+
 #### B.4.1 Model reference
-`<model_short>@<rev7>`
-- **Hub models:** `model_short` defaults to the repository name after the `/`, lowercased, with any character outside `[a-z0-9.-]` replaced by `-` (e.g. `google/gemma-2-2b` → `gemma-2-2b`). A user-supplied alias (`--model-name`) MAY replace it and is recorded in the manifest; aliases MUST match `[a-z0-9.-]+`. `rev7` is the first 7 characters of the repository revision (a commit hash). The full repository ID and revision MUST be recorded in the comparability key (§B.9).
+`<model_short>@<rev7>`, where `rev7` is 7 lowercase hex characters. `rule:id.model-ref`
+- **Hub models:** `model_short` defaults to the repository name, the part of the repository ID after the `/`, with ASCII letters lowercased and every other character outside `[a-z0-9.-]` replaced by one `-` (e.g. `google/gemma-2-2b` → `gemma-2-2b`, `HuggingFaceTB/SmolLM2-135M` → `smollm2-135m`). If the result isn't a name, `--model-name` is required. `rule:id.model-short-from-name` A user-supplied alias (`--model-name`) MAY replace it and is recorded in the manifest; an alias is a name. `rev7` is the first 7 characters of the repository revision, which is the git commit ID in lowercase hex, not one of this appendix's SHA-256 hashes. The full repository ID and revision MUST be recorded in the comparability key (§B.9).
 - **Local models:** `--model-name` is required and becomes `model_short`. `rev7` is the first 7 hex characters of the **local weights hash**: SHA-256 over the model's weight files (`*.safetensors`, `*.bin`, `*.pth`, `*.pt`, `*.gguf`, and their index files) in the model directory, using paths relative to that directory with `/` as the separator, sorted by their UTF-8 bytes. Each file contributes its path length (u64 little-endian), its path, its byte length (u64 little-endian), and its bytes. The comparability key records `model_repo: "local:<model-name>"` and the full hash as `model_revision`.
 - **Synthetic models** (truth-set generators): `model_short` is the case ID, and `rev7` comes from the local weights hash rule applied to the case's `generator/` directory (all files in it).
 
 #### B.4.2 Dictionary ID
-`<arch>-<width>-s<seed>-<hash12>`
-- `arch`: activation type: `relu`, `topk`, `batchtopk`, `matryoshka`, or `jumprelu`. What the dictionary was trained *for* (`objective`) and where it came from (`origin`) are recorded in its manifest (§B.6.3), not in the ID.
-- `width`: number of features in decimal; written with a `k` suffix only when it's an exact multiple of 1,024 (16,384 → `16k`; 16,000 → `16000`).
+`<arch>-<width>-s<seed>-<hash12>`: four parts joined by `-`, where `hash12` is 12 lowercase hex characters. `rule:id.dict-id`
+- `arch`: how the encoder computes its activations: `relu`, `topk`, `batchtopk`, or `jumprelu`. Any other `arch` made of lowercase ASCII letters and digits, starting with a letter, is unsupported, not malformed. `rule:id.arch` Training choices that don't change what the encoder computes aren't part of `arch`: a ReLU dictionary trained with an L1 penalty is `relu`, and Matryoshka training is recorded with the training stats in the manifest (§B.6.3). What the dictionary was trained *for* (`objective`) and where it came from (`origin`) are recorded in its manifest too, not in the ID.
+- `width`: the number of features, at least 1. It is written `<n>k`, meaning n × 1,024, if and only if it is an exact multiple of 1,024: 16,384 is written `16k`, never `16384`, and 16,000 is written `16000`. `rule:id.width`
 - `seed`: training seed, or `0` for imported dictionaries without one.
 - `hash12`: the first 12 hex characters (48 bits) of the **weights hash**. The full hash is in the dictionary manifest. Collisions are improbable at any realistic number of dictionaries; the validator still checks the full hash and reports a collision as an error rather than changing the ID.
 
 **Weights hash:** SHA-256 over the dictionary's tensors and settings in a canonical form, so re-saving the same dictionary doesn't change it and dictionaries that behave differently get different hashes. Sort tensor names by their UTF-8 bytes. For each tensor, append, in order: the name's byte length (u64 little-endian) and bytes; the dtype name's byte length (u64 little-endian) and bytes; the rank (u64 little-endian); each dimension (u64 little-endian); the data's byte length (u64 little-endian) and its raw little-endian bytes. Then append the byte length (u64 little-endian) and bytes of the canonical JSON (§B.3) of the manifest's `encoder` and `input_normalization` objects (§B.6.3), since those change what the dictionary computes.
 
 #### B.4.3 Feature ID
-- **Single-model dictionaries:** `<model_ref>/<layer>.<hook>/<dict_id>:<index>`, e.g. `gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-3f9a1c08b2d4:4821`.
-- **Two-model dictionaries** (diff-SAEs, crosscoders): `<model_ref_A>~<model_ref_B>/<layer>.<hook>/<dict_id>:<index>`, e.g. `smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s42-9c0d1e5a7f31:17`.
-- `layer`: zero-based layer index. `hook`: one of `resid_pre`, `resid_post`, `mlp_in`, `mlp_out`, `attn_out`. `index`: zero-based feature index.
+- **Single-model dictionaries:** `<model_ref>/<site>/<dict_id>:<index>`, e.g. `gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-3f9a1c08b2d4:4821`.
+- **Two-model dictionaries** (diff-SAEs, crosscoders): `<model_ref_A>~<model_ref_B>/<site>/<dict_id>:<index>`, e.g. `smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s42-9c0d1e5a7f31:17`. A feature ID holds one model reference or two. `rule:id.feature`
+- **Site** `<layer>.<hook>`: ASCII digits, then `.`, then a lowercase ASCII letter followed by lowercase letters, digits and `_`. The digits are the zero-based layer index, a number; the rest is the hook, one of the names §B.4.4 defines, and `synthetic` only with layer `0`. A hook of this form that §B.4.4 doesn't define is unsupported, not malformed. `rule:id.site`
+- **Reserved sites:** a site of any other form made only of `[a-z0-9._-]` is reserved for dictionaries that read one site and write another, such as transcoders (Phase 5). It is unsupported, not malformed. `rule:id.site-reserved`
+- `index`: the zero-based feature index, a number less than the dictionary's width. `rule:id.index`
 - **Dictionary reference:** a feature ID without `:<index>` identifies a whole dictionary; FVF headers use it (`map_a`, `diff_dicts`, `replicates`).
 - **Short form** `:<index>` MAY be used inside a file whose header or manifest names the dictionary it refers to. When a header lists several dictionaries (e.g. two diff-SAE seeds), the short form refers to the **first** one listed.
+- **Operations** (§B.13):
+  - `id.parse-feature`: the input is an object with exactly one key, `text`, a string. The result is `{"outcome": "reject", "reason": "malformed"}` when the text isn't a feature ID or a dictionary reference as this section defines them; otherwise `{"outcome": "reject", "reason": "unsupported"}` when its `arch`, hook or site is one this appendix doesn't define; otherwise `{"outcome": "accept"}` with the parts: `models`, an array holding `{"model_short": …, "rev7": …}` for each model reference; `layer`, `hook`, `arch`, `width`, `seed` and `hash12`; and `index`, which is null for a dictionary reference. Numbers are integers, and `width` is the number of features.
+  - `id.model-short`: the input is an object with exactly one key, `name`, a string holding a repository name. The result is `{"outcome": "accept", "model_short": …}` with the default `model_short`, or `{"outcome": "reject"}` when that isn't a name.
+
+#### B.4.4 Hooks
+A hook names a tensor of `d_model` values per token position, at one layer `n` of a transformer whose layers each apply attention and then an MLP, each adding its output to the residual stream. A model whose layers are built otherwise isn't supported until its hooks are defined here.
+
+| Hook | Tensor at layer `n` |
+|---|---|
+| `resid_pre` | The residual stream entering the layer. `rule:hook.resid-pre` |
+| `attn_out` | What the attention sublayer adds to the residual stream: its output, after any norm applied to that output, before the addition. `rule:hook.attn-out` |
+| `mlp_in` | What the MLP's first linear layer receives: the residual stream after the attention addition, after the norm the layer applies before the MLP. `rule:hook.mlp-in` |
+| `mlp_out` | What the MLP sublayer adds to the residual stream: its output, after any norm applied to that output, before the addition. `rule:hook.mlp-out` |
+| `resid_post` | The residual stream leaving the layer, after both additions. `rule:hook.resid-post` |
+| `synthetic` | Not a model tensor: the activations a synthetic generator produces (§B.12.4), always at layer `0`. Only stores of synthetic activations, and the dictionaries and maps built from them, use it. `rule:hook.synthetic` |
+
+#### B.4.5 Truth-set package reference
+`<package>@<version>`: the package's name, which is a name (§B.4), and its version in §B.2's `MAJOR.MINOR` syntax, e.g. `planted-v1@1.0`. The string holds exactly one `@`. `rule:id.package-ref`
+- **Operation `id.parse-package-ref`** (§B.13): the input is an object with exactly one key, `text`, a string. The result is `{"outcome": "accept", "package": …, "version": …}`, both strings, or `{"outcome": "reject"}`.
 
 ### B.5 Common manifest
 
@@ -986,7 +1014,7 @@ my_map.bfmap/
 | `mean_act` | f64 | Mean activation when active |
 | `max_act` | f64 | Maximum observed activation |
 | `fq` | f64, nullable | Feature quality (§B.10.2) |
-| `fq_calibration` | string, nullable | Truth-set package the FQ model was fit on, as `<package>@<version>` |
+| `fq_calibration` | string, nullable | Truth-set package the FQ model was fit on, as `<package>@<version>` (§B.4.5) |
 | `evidence_flags` | string | Flags present, a subset of `APKRC` (§B.10.1); empty if none |
 | `tier` | string | `E0`–`E3`, derived from `evidence_flags` (§B.10.1) |
 | `quality_flags` | list<string> | e.g. `dead`, `dense`, `positional`, `unigram`, `surface_form` |
@@ -1007,7 +1035,7 @@ my_store.reads/
     ├── 000000.safetensors
     └── ...
 ```
-- Each shard holds one tensor per `(layer, hook)`, named `L<layer>.<hook>` (e.g. `L6.resid_post`), each of shape `[rows, d_model]`. Row `r` of every tensor in a shard is the same indexed position.
+- Each shard holds one tensor per `(layer, hook)`, named `L<layer>.<hook>` (e.g. `L6.resid_post`), each of shape `[rows, d_model]`. A store of synthetic activations holds one, `L0.synthetic` (§B.4.4). Row `r` of every tensor in a shard is the same indexed position.
 - **Manifest additions:** `dtype` (storage: `BF16` or `F32`); `capture_dtype` (the precision the model ran in); `d_model`; `layers` and `hooks` (lists); `sampling` (`none`, or the sampling rules and seed); `shuffled` (bool, with the seed if true); `synthetic` (bool).
 - **Evaluation stores** have `sampling: none` and `shuffled: false`, so every position of every document is present in order.
 - **Difference stores** (`.diffreads`) hold `h_B − h_A`. They MUST have `dtype: F32` and `capture_dtype: F32` for both models, unless the manifest records a passed bf16 check (`bf16_check: {documents, median_relative_error}`). They carry `comparability_a` and `comparability_b`.
@@ -1023,10 +1051,10 @@ my_dict.bfdict/
   - `dict_id`, `weights_hash` (full), `arch`, `width`, `d_in`, `d_out`;
   - `objective`: `reconstruct`, `diff`, `crosscode`, or `transcode`;
   - `origin`: `trained` or `imported` (with the source and its license);
-  - `encoder`: everything needed to run the encoder exactly: activation function; `k` for TopK; for BatchTopK, the batch-level `k` used in training and the per-token threshold used at inference; Matryoshka prefix sizes; JumpReLU threshold handling;
+  - `encoder`: everything needed to run the encoder exactly: activation function; `k` for TopK; for BatchTopK, the batch-level `k` used in training and the per-token threshold used at inference; JumpReLU threshold handling;
   - `input_normalization`: method and constants, or null;
   - `decoder_unit_norm`: bool;
-  - training stats (loss recovered, fraction of variance explained, mean L0, dead fraction) and the training store's comparability key.
+  - training stats (loss recovered, fraction of variance explained, mean L0, dead fraction), the training store's comparability key, and, for Matryoshka training, its prefix sizes (§B.4.2).
 
 #### B.6.4 Knockout log (`.knockouts.parquet`, with sidecar manifest)
 One row per intervention × prompt: `feature_id`, `mode` (`zero`, `clamp`, `mean`), `clamp_value`, `positions` (rule or list), `prompt_id`, `delta_loss`, `kl`, `top_token_before`, `top_token_after`, `control` (null, `random_feature`, or `random_direction`).
@@ -1202,7 +1230,7 @@ Truth sets are released as standalone, versioned packages, so any tool can be sc
 #### B.12.1 Package layout
 ```
 planted-v1.bench/
-├── manifest.json        # common manifest + package version, case list, licenses
+├── manifest.json        # common manifest + package name and version (§B.4.5), case list, licenses
 ├── README.md            # what each case tests, and how it was built
 └── cases/
     └── <case_id>/
@@ -1217,7 +1245,7 @@ planted-v1.bench/
         │   └── effects.parquet    # optional: ground-truth causal effects, for scoring knockouts
         └── inputs/              # evaluation inputs (prompts, corpus) for the case
 ```
-Case types: `feature-recovery`, `planted-diff`, and `circuit`.
+Case types: `feature-recovery`, `planted-diff`, and `circuit`. A case ID is a name (§B.4).
 
 **`truth/variants.parquet`** (truth files are not FVF, which describes calls, not answers): `variant_id`, `type` (`SHIFT`, `DEL`, or `INS`), `status` (`expected` or `dont_care`), `direction` (list<f32>: the changed direction in activation space at the case's layer and hook; its sign is not meaningful), `effect` (expected log2 coverage ratio for `SHIFT`, or null), `mechanism` (the planted mechanism's name), and `note`. `dont_care` rows come from the sham control (§10.3).
 
@@ -1236,7 +1264,7 @@ A `bench-results` output (manifest §B.5) containing the package name and versio
 A `generator/` directory holds `generator.json` and `embedding.safetensors`, and fully determines the activations, so any tool can reproduce them:
 - `generator.json`: `n_features`, `d` (activation dimension), `sparsity` (each feature's independent probability of being active per sample), `magnitude` (distribution of active values: `{"kind": "uniform", "low", "high"}` or `{"kind": "exponential", "mean"}`), `noise_std` (Gaussian noise added to each activation), `n_samples`, `samples_per_document` (consecutive samples grouped into a pseudo-document, so document-level rules apply), and `seed`.
 - `embedding.safetensors`: tensor `E` `[n_features, d]` with unit-norm rows: the ground-truth feature directions (also written to `truth/features.parquet`).
-- **Sampling:** the random number generator is ChaCha8 (as in the `rand_chacha` crate) seeded from `seed`. For each sample, in order: for each feature in index order, draw a uniform number to decide whether it's active, then, if active, draw its magnitude; then draw `d` Gaussian noise values. The activation is `x = Σ mᵢ·E[i] + noise`. Token IDs are null and positions are sample indices within the pseudo-document.
+- **Sampling:** the random number generator is ChaCha8 (as in the `rand_chacha` crate) seeded from `seed`. For each sample, in order: for each feature in index order, draw a uniform number to decide whether it's active, then, if active, draw its magnitude; then draw `d` Gaussian noise values. The activation is `x = Σ mᵢ·E[i] + noise`. Token IDs are null and positions are sample indices within the pseudo-document. The activations are stored at layer 0, hook `synthetic` (§B.4.4).
 
 ### B.13 Conformance
 
@@ -1252,7 +1280,12 @@ A `generator/` directory holds `generator.json` and `embedding.safetensors`, and
 
 ### B.14 Changelog
 
-**0.5** — JSON atoms. Integers in JSON are limited to ±(2^53 − 1); hashed JSON is canonical as RFC 8785 defines it; and a value stored as an f32 is written as its exact f64 value (§B.3). The weights hash and the tokenizer hash use that canonical form, so the hash scheme goes to `2`. Vector files may hold integers (§B.13). Every format's version goes up: FVF to 0.8 and the others to 0.5.
+**0.5** — JSON atoms and identifier grammars.
+- Integers in JSON are limited to ±(2^53 − 1); hashed JSON is canonical as RFC 8785 defines it; and a value stored as an f32 is written as its exact f64 value (§B.3). Vector files may hold integers (§B.13).
+- Names, numbers, model references, dictionary IDs, sites and feature IDs have exact grammars (§B.4). A width is written with `k` if and only if it is a multiple of 1,024. `matryoshka` is no longer an `arch`. An `arch`, hook or site this appendix doesn't define is unsupported, not malformed, and sites other than `<layer>.<hook>` are reserved for dictionaries that read one site and write another. A repository revision is a git commit ID.
+- Hooks are defined (§B.4.4), including `synthetic`, at layer 0, for synthetic activations.
+- Truth-set package references have a grammar (§B.4.5).
+- The weights hash and the tokenizer hash use the new canonical JSON, and dictionary IDs change form, so the hash scheme goes to `2`. Every format's version goes up: FVF to 0.8 and the others to 0.5.
 
 **0.4** — Versioning and conformance. Version strings have a syntax. Before 1.0 a reader accepts only the exact `0.x` versions it implements; from 1.0, any MINOR of a MAJOR it implements. Per-format versions are listed (§B.2) for the first time: every format is at 0.4 except FVF, which keeps its own numbering and goes to 0.7: one bump for formats 0.3's change to FVF, which didn't bump it, and for this version's. Every manifest records a hash-scheme version, `hash_scheme`, now `1`. §B.13 defines rule IDs, computed-value test vectors in a strict file format, two independent implementations, and vectors as authoritative when they disagree with the text. FVF: `COV_A` and `COV_B` come from the statistics stores, except in `DIFF` rows, and the `null` examples match §6.5.3.
 

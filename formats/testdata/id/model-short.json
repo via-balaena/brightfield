@@ -1,0 +1,239 @@
+{
+  "op": "id.model-short",
+  "vectors": [
+    {
+      "id": "already-a-name",
+      "rules": [
+        "id.model-short-from-name",
+        "id.name"
+      ],
+      "input": {
+        "name": "gemma-2-2b"
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "gemma-2-2b"
+      }
+    },
+    {
+      "id": "uppercase",
+      "rules": [
+        "id.model-short-from-name",
+        "id.name"
+      ],
+      "input": {
+        "name": "SmolLM2-135M"
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "smollm2-135m"
+      }
+    },
+    {
+      "id": "uppercase-instruct",
+      "rules": [
+        "id.model-short-from-name",
+        "id.name"
+      ],
+      "input": {
+        "name": "SmolLM2-135M-Instruct"
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "smollm2-135m-instruct"
+      }
+    },
+    {
+      "id": "dots-kept",
+      "rules": [
+        "id.model-short-from-name",
+        "id.name"
+      ],
+      "input": {
+        "name": "Qwen2.5-0.5B"
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "qwen2.5-0.5b"
+      }
+    },
+    {
+      "id": "underscore",
+      "rules": [
+        "id.model-short-from-name",
+        "id.name"
+      ],
+      "input": {
+        "name": "foo_bar"
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "foo-bar"
+      }
+    },
+    {
+      "id": "space",
+      "rules": [
+        "id.model-short-from-name",
+        "id.name"
+      ],
+      "input": {
+        "name": "a b"
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "a-b"
+      }
+    },
+    {
+      "id": "accented-letter",
+      "rules": [
+        "id.model-short-from-name",
+        "id.name"
+      ],
+      "input": {
+        "name": "caf\u00e9"
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "caf-"
+      },
+      "note": "One - for each character outside [a-z0-9.-]."
+    },
+    {
+      "id": "non-ascii-first",
+      "rules": [
+        "id.model-short-from-name",
+        "id.name"
+      ],
+      "input": {
+        "name": "\u00dcnicode"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "kelvin-sign",
+      "rules": [
+        "id.model-short-from-name",
+        "id.name"
+      ],
+      "input": {
+        "name": "\u212aelvin"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "U+212A KELVIN SIGN lowercases to an ASCII k under Unicode rules; only ASCII letters are lowercased here."
+    },
+    {
+      "id": "dotted-capital-i",
+      "rules": [
+        "id.model-short-from-name",
+        "id.name"
+      ],
+      "input": {
+        "name": "\u0130stanbul"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "emoji-last",
+      "rules": [
+        "id.model-short-from-name",
+        "id.name"
+      ],
+      "input": {
+        "name": "x\ud83d\ude00"
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "x-"
+      },
+      "note": "U+1F600 is one character, so one -."
+    },
+    {
+      "id": "emoji-first",
+      "rules": [
+        "id.model-short-from-name",
+        "id.name"
+      ],
+      "input": {
+        "name": "\ud83d\ude00x"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "leading-dot",
+      "rules": [
+        "id.model-short-from-name",
+        "id.name"
+      ],
+      "input": {
+        "name": ".hidden"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "leading-hyphen",
+      "rules": [
+        "id.model-short-from-name",
+        "id.name"
+      ],
+      "input": {
+        "name": "-x"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "trailing-dot",
+      "rules": [
+        "id.model-short-from-name",
+        "id.name"
+      ],
+      "input": {
+        "name": "model."
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "model."
+      }
+    },
+    {
+      "id": "empty",
+      "rules": [
+        "id.model-short-from-name",
+        "id.name"
+      ],
+      "input": {
+        "name": ""
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "digits",
+      "rules": [
+        "id.model-short-from-name",
+        "id.name"
+      ],
+      "input": {
+        "name": "2025"
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "2025"
+      }
+    }
+  ]
+}

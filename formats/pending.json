@@ -3,6 +3,30 @@
     {
       "rule": "version.hash-scheme-recorded",
       "reason": "Its vectors validate manifests, which need the manifest schemas (docs/plan-spec-fixes.md, L6)."
+    },
+    {
+      "rule": "hook.resid-pre",
+      "reason": "Its vectors compare a captured tensor with one computed by hand, which needs brightfield-model (docs/plan-spec-fixes.md, L7)."
+    },
+    {
+      "rule": "hook.attn-out",
+      "reason": "Its vectors compare a captured tensor with one computed by hand, which needs brightfield-model (docs/plan-spec-fixes.md, L7)."
+    },
+    {
+      "rule": "hook.mlp-in",
+      "reason": "Its vectors compare a captured tensor with one computed by hand, which needs brightfield-model (docs/plan-spec-fixes.md, L7)."
+    },
+    {
+      "rule": "hook.mlp-out",
+      "reason": "Its vectors compare a captured tensor with one computed by hand, which needs brightfield-model (docs/plan-spec-fixes.md, L7)."
+    },
+    {
+      "rule": "hook.resid-post",
+      "reason": "Its vectors compare a captured tensor with one computed by hand, which needs brightfield-model (docs/plan-spec-fixes.md, L7)."
+    },
+    {
+      "rule": "hook.synthetic",
+      "reason": "Its vectors validate activation-store manifests, which need the store format's schema (docs/plan-spec-fixes.md, L8)."
     }
   ]
 }
