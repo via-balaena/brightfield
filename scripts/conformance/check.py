@@ -19,8 +19,10 @@ VECTOR_KEYS = {"id", "rules", "input", "expected"}
 
 
 class Invalid(Exception):
-    """A vector file §B.13 rejects. `code` names the reason; brightfield-formats' conformance
-    test uses the same codes, and the files in formats/invalid-vectors/ are named after them."""
+    """A vector file §B.13 rejects. `code` names the reason, and the files in
+    formats/invalid-vectors/ are named after the codes. For a file with one defect,
+    brightfield-formats' conformance test gives the same code; a file with several may be
+    rejected for any of them."""
 
     def __init__(self, code, message):
         super().__init__(f"{message} [{code}]")
@@ -101,52 +103,65 @@ def no_duplicate_keys(pairs):
     return dict(pairs)
 
 
-def no_number(text):
-    raise Invalid("number", f"a number ({text})")
+class Number:
+    """A number seen while parsing. It is reported once the whole file has parsed, so that text
+    like `01` or `1.` is a JSON syntax error here, as it is in serde_json."""
+
+    def __init__(self, text):
+        self.text = text
 
 
 def no_constant(name):
     raise Invalid("json", f"{name} is not JSON")
 
 
-def strings(value):
-    """Every string in a parsed value, object keys included."""
-    if isinstance(value, str):
-        yield value
-    elif isinstance(value, list):
-        for item in value:
-            yield from strings(item)
-    elif isinstance(value, dict):
-        for key, item in value.items():
-            yield key
-            yield from strings(item)
+def walk(doc):
+    """(strings, numbers, depth) of a parsed value: every string, object keys included; every
+    Number; and the depth of the most deeply nested value, counting `doc` itself as 1. Not
+    recursive, so a deeply nested file can't exhaust Python's stack here."""
+    strings, numbers, deepest = [], [], 0
+    stack = [(doc, 1)]
+    while stack:
+        value, level = stack.pop()
+        deepest = max(deepest, level)
+        if isinstance(value, str):
+            strings.append(value)
+        elif isinstance(value, Number):
+            numbers.append(value)
+        elif isinstance(value, list):
+            stack.extend((item, level + 1) for item in value)
+        elif isinstance(value, dict):
+            strings.extend(value)
+            stack.extend((item, level + 1) for item in value.values())
+    return strings, numbers, deepest
 
 
-def depth(value):
-    """Depth of the most deeply nested value, counting `value` itself as 1."""
-    if isinstance(value, list):
-        return 1 + max(map(depth, value), default=0)
-    if isinstance(value, dict):
-        return 1 + max(map(depth, value.values()), default=0)
-    return 1
-
-
-def load(text):
-    """Parses a vector file as §B.13 requires, or raises Invalid."""
+def load(data):
+    """Parses a vector file's bytes as §B.13 requires, or raises Invalid."""
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError as e:
+        raise Invalid("json", f"not UTF-8: {e}") from None
     try:
         doc = json.loads(
             text,
             object_pairs_hook=no_duplicate_keys,
-            parse_int=no_number,
-            parse_float=no_number,
+            parse_int=Number,
+            parse_float=Number,
             parse_constant=no_constant,
         )
     except json.JSONDecodeError as e:
         raise Invalid("json", str(e)) from None
+    except RecursionError:
+        # How deep Python's parser goes depends on the Python version; serde_json stops at 128.
+        raise Invalid("depth", f"nested more than {MAX_DEPTH} deep") from None
+    strings, numbers, deepest = walk(doc)
     # Python decodes an unpaired surrogate escape into a lone surrogate; serde_json refuses it.
-    if any(0xD800 <= ord(c) <= 0xDFFF for s in strings(doc) for c in s):
+    if any(0xD800 <= ord(c) <= 0xDFFF for s in strings for c in s):
         raise Invalid("json", "a string holds an unpaired surrogate")
-    if depth(doc) > MAX_DEPTH:
+    if numbers:
+        raise Invalid("number", f"a number ({numbers[0].text})")
+    if deepest > MAX_DEPTH:
         raise Invalid("depth", f"nested more than {MAX_DEPTH} deep")
     return doc
 
@@ -190,7 +205,7 @@ def validate(doc):
 def check_file(path, name):
     """Returns (number of vectors, list of failure messages)."""
     try:
-        op, vectors = validate(load(path.read_text(encoding="utf-8")))
+        op, vectors = validate(load(path.read_bytes()))
     except Invalid as e:
         return 0, [f"{name}: invalid: {e}"]
     operation = OPERATIONS[op][1]
@@ -206,7 +221,7 @@ def check_invalid(path, name):
     """Returns a failure message, or None when the file is rejected for its named reason."""
     want = path.stem.split("--")[0]
     try:
-        validate(load(path.read_text(encoding="utf-8")))
+        validate(load(path.read_bytes()))
     except Invalid as e:
         return None if e.code == want else f"{name}: rejected as {e.code}, not {want}: {e}"
     return f"{name}: accepted, but it should be rejected as {want}"
@@ -221,7 +236,7 @@ def main(argv):
         print(USAGE, file=sys.stderr)
         return 2
     root = Path(args[0])
-    files = sorted(root.rglob("*.json"))
+    files = sorted(p for p in root.rglob("*.json") if p.is_file())
     if not files:
         print(f"no vector files under {root}", file=sys.stderr)
         return 1

@@ -26,7 +26,7 @@ Where everything else lives:
   - P0-14: the MINOR rule vs "any 0.x change may break"; a table of per-format versions; a hash-scheme version, recorded in every manifest; the ID strings record it from L5. (N3 is decided: IDs may change before 1.0.)
   - P2a-1, P2a-19: two statistics review checkpoints, before Phase 2a and before Phase 2b, and a Phase 2a go/no-go.
   - P3-13: the time box and the bench rule.
-- **Contradictions where one side is out of date:**
+- **Contradictions where one side is out of date.** The rules these fixes change get their IDs and vectors in the layers that own them, which list them:
   - P2b-11: 3 vs 5 replicates, and the cost multiplier.
   - P2b-12: the `null` examples, and the §10.2 wording.
   - P2a-5: coverage statistics come from the statistics stores.
@@ -34,11 +34,11 @@ Where everything else lives:
   - Appendix A facts A-1…A-3, each referenced to its source.
 - **Referents:**
   - `cargo xtask check`, with tests of its own (`cargo test -p xtask`):
-    - `trace`: every rule has a vector or an entry in `formats/pending.json`, and every vector and rule reference names a defined rule;
+    - `trace`: every rule has a vector or an entry in `formats/pending.json`; every vector and rule reference names a defined rule; and every code span in a rule's namespace names a rule or an operation;
     - `lint-claims`: one table of defaults in the spec, checked against the mentions its patterns find; and the v0.15 wording of the sentences L1 retired, if it comes back (a rewording isn't caught);
     - `claude-md`: CLAUDE.md's copy of §12;
     - `versions`: spec, formats, crate and FVF versions;
-    - `layout`: every directory a backticked path names is in the §5 tree (E-5).
+    - `layout`: the first directory of each code span that starts with a path is in the §5 tree (E-5).
   - The conformance harness, which L1 needs for B.2's rules: `version.check` vectors, run by `brightfield-formats`' tests and by `scripts/conformance/check.py`, and invalid vector files that both must reject.
 
 ### L2 — Atoms: encodings, grammars, names
@@ -50,6 +50,7 @@ Where everything else lives:
 
 ### L3 — Schemas of the content that gets hashed
 - **Findings:** P0-1, P1-6a, P0-5, P1-7, P0-4a, N4, N14, P1-2a, P1-3a, P0-6a with N8, and I-6.
+- **A rule L1 changed:** §7.2's `hash12` covers the encoder and normalization settings (P0-20). It gets its ID and vectors here.
 - **Referents:**
   - JSON Schemas, with valid and invalid instances.
   - Equivalence vectors: the same dictionary written differently gives the same hash.
@@ -102,6 +103,7 @@ Where everything else lives:
 
 - **L8 — Containers, FVF syntax, metric definitions** (start of Phase 1).
   - Findings: P1-13b, P1-14, P1-15, P1-18, P2b-1, P2b-2, P1-5, P2a-14, P2a-10a, P2a-11, P2a-12, P2a-16, P2a-6a, E-7, A-13, P1-10b, P2a-13, and whether FVF's `##fvf_version` and its sidecar's `format_version` must agree.
+  - Rules L1 changed, which get their IDs and vectors here: where `COV_A` and `COV_B` come from (P2a-5), and the `null` examples (P2b-12).
   - Referents:
     - fixture stores and maps;
     - FVF round trips with hostile LABEL and INFO text;
@@ -116,10 +118,12 @@ Where everything else lives:
   - Then review checkpoint 1 (before Phase 2a).
 - **L10 — Phase 2a statistics.**
   - Findings: P1-6b, P2a-2, P2a-3, P2a-4, P2a-15, P2a-20, P2a-21, P2a-10b, P2a-7b.
+  - A rule L1 changed, which gets its ID and vectors here: flag `A` uses ≥ (P2a-18).
   - Questions: S1–S3.
   - Then review checkpoint 2 (before Phase 2b).
 - **L11 — Phase 2b statistics.**
   - Findings: P2b-3…P2b-10, P2b-13, P2a-6b, I-1, I-5.
+  - Rules L1 changed, which get their IDs and vectors here: `match` needs at least 5 seed replicates of A (P2b-11), and §10.2's `diff-sae` null (P2b-12).
   - Questions: S5–S8, S21.
 - **L12 — Truth sets (Phase 3).**
   - Findings: P3-1 first (question S9), then P3-2…P3-6, P3-8…P3-10, P3-11b and P3-12b.
@@ -127,11 +131,12 @@ Where everything else lives:
   - Questions: S4, S9–S14.
 - **L13 — Extensions (Phase 4–5).**
   - Findings: A-5…A-12, A-16, A-17b, A-18, P3-7, I-2.
+  - A rule L1 changed, which gets its ID and vectors here: flag `P` uses ≥ (P2a-18).
   - Questions: S15–S20.
 
 ## Found after the review
 
-L1's inventory of values the spec states in more than one place found I-1 to I-6, and L1's fresh review found I-7 and I-8. No review finding names them. Each is fixed by the layer shown, and its value then joins the defaults table (SPEC.md Appendix C).
+L1's inventory of values the spec states in more than one place found I-1 to I-6, and L1's fresh review found I-7 and I-8. No review finding names them. Each is fixed by the layer shown.
 
 | ID | Disagreement | Layer |
 |---|---|---|

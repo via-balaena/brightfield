@@ -21,7 +21,7 @@ pub struct Default {
 pub struct Retired {
     pub finding: &'static str,
     pub pattern: &'static str,
-    /// The v0.15 text the pattern was written from (`git show 29ead74:SPEC.md`). A test checks
+    /// The v0.15 text the pattern was written from (`git show f5a11dd:SPEC.md`). A test checks
     /// that the pattern matches it.
     pub was: &'static str,
 }
@@ -84,6 +84,10 @@ pub const DEFAULTS: &[Default] = &[
         ],
     },
     Default {
+        name: "basic_match_cosine",
+        patterns: &[r#"one-to-one \(Hungarian or greedy\), fixed threshold (\d+(?:\.\d+)?)"#],
+    },
+    Default {
         name: "split_merge_r2",
         patterns: &[r#"R² ≥ (\d+(?:\.\d+)?)"#],
     },
@@ -127,7 +131,7 @@ pub const DEFAULTS: &[Default] = &[
     },
     Default {
         name: "gemma2_2b_training_tokens",
-        patterns: &[r#"at least (\d+–\d+M) tokens"#],
+        patterns: &[r#"Gemma-2-2B[^.]*? at least (\d+–\d+M) tokens"#],
     },
 ];
 

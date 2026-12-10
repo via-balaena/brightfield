@@ -3,8 +3,10 @@
 //! - The status line's spec version is the newest §17 changelog entry.
 //! - The Appendix B formats version is the newest §B.14 entry and the version of the
 //!   `brightfield-formats` crate (`MAJOR.MINOR.0`).
-//! - Every `##fvf_version=` outside the changelogs, anywhere on its line, carries the version
-//!   §B.2's table gives `fvf`. Manifest examples' `format_version` values are not checked.
+//! - Every `##fvf_version=` outside the changelogs, anywhere on its line and with or without
+//!   spaces around `=`, carries the version §B.2's table gives `fvf`. Punctuation that follows
+//!   it (`.`, `,`, `;`, `:`, `)`) isn't part of it. Manifest examples' `format_version` values
+//!   are not checked.
 
 use std::fs;
 use std::path::Path;
@@ -94,13 +96,13 @@ pub fn run(root: &Path, spec: &Spec) -> Vec<String> {
         }
     }
     if let Some((v, vl)) = &fvf {
-        let re = Regex::new(r"##fvf_version=([^\s`]*)").unwrap();
+        let re = Regex::new(r"##fvf_version\s*=\s*([^\s`]*)").unwrap();
         for (line, text) in spec.current() {
             for c in re.captures_iter(text) {
-                if &c[1] != v {
+                let found = c[1].trim_end_matches(['.', ',', ';', ':', ')']);
+                if found != v {
                     errors.push(format!(
-                        "SPEC.md:{line}: ##fvf_version={}, but §B.2's table (line {vl}) gives fvf {v}",
-                        &c[1]
+                        "SPEC.md:{line}: ##fvf_version={found}, but §B.2's table (line {vl}) gives fvf {v}"
                     ));
                 }
             }

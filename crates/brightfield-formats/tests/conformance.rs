@@ -1,7 +1,8 @@
 //! Runs every conformance vector in `formats/testdata/` (SPEC.md §B.13) against this crate,
 //! and checks that every file in `formats/invalid-vectors/` is rejected for the reason its name
-//! gives. `scripts/conformance/check.py` does both with the Python reference, using the same
-//! reason codes.
+//! gives. `scripts/conformance/check.py` does both with the Python reference. For a file with
+//! one defect, both give the same reason code; a file with several may be rejected for any of
+//! them.
 
 use std::collections::BTreeSet;
 use std::fmt;
@@ -110,13 +111,18 @@ fn depth(value: &Value) -> usize {
     }
 }
 
-fn load(text: &str) -> Result<Value, Invalid> {
+fn load(bytes: &[u8]) -> Result<Value, Invalid> {
+    let text = std::str::from_utf8(bytes).map_err(|e| ("json", format!("not UTF-8: {e}")))?;
     let Strict(doc) = serde_json::from_str(text).map_err(|e| {
         let message = e.to_string();
-        let code = if message.starts_with(NUMBER) {
+        // serde_json's own messages: a number too large for an f64 is still a number, and its
+        // recursion limit (128) is far past MAX_DEPTH.
+        let code = if message.starts_with(NUMBER) || message.starts_with("number out of range") {
             "number"
         } else if message.starts_with(DUPLICATE_KEY) {
             "duplicate-key"
+        } else if message.starts_with("recursion limit exceeded") {
+            "depth"
         } else {
             "json"
         };
@@ -246,7 +252,7 @@ fn every_vector_matches() {
     let mut count = 0;
     for path in &files {
         let name = path.strip_prefix(&root).unwrap().display().to_string();
-        let doc = match load(&fs::read_to_string(path).unwrap()) {
+        let doc = match load(&fs::read(path).unwrap()) {
             Ok(doc) => doc,
             Err((code, m)) => {
                 failures.push(format!("{name}: invalid: {m} [{code}]"));
@@ -287,8 +293,8 @@ fn every_invalid_file_is_rejected_for_the_reason_its_name_gives() {
         let name = path.strip_prefix(&root).unwrap().display().to_string();
         let stem = path.file_stem().unwrap().to_str().unwrap();
         let want = stem.split("--").next().unwrap();
-        let text = fs::read_to_string(path).unwrap();
-        match load(&text).and_then(|doc| validate(&doc).map(|_| ())) {
+        let bytes = fs::read(path).unwrap();
+        match load(&bytes).and_then(|doc| validate(&doc).map(|_| ())) {
             Ok(()) => failures.push(format!(
                 "{name}: accepted, but it should be rejected as {want}"
             )),

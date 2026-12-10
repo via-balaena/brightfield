@@ -1,27 +1,36 @@
-//! `cargo xtask claude-md`: the list in CLAUDE.md's "From SPEC.md §12" section is the list in
-//! SPEC.md §12, line for line. A list runs from the section's first `- ` line to the first
-//! blank line or heading, so continuation lines and sub-bullets count; text after it doesn't.
+//! `cargo xtask claude-md`: the list items in CLAUDE.md's "From SPEC.md §12" section are the list
+//! items in SPEC.md §12, line for line. Every `- ` item up to the next heading counts, with its
+//! continuation lines and sub-bullets, wherever blank lines fall between items. A paragraph that
+//! isn't part of an item, such as §12's suggested first prompt, isn't compared.
 
 use std::fs;
 use std::path::Path;
 
 use crate::spec::Spec;
 
-/// The list under the heading that starts with `heading`.
+/// The list items under the heading that starts with `heading`, up to the next heading. A line
+/// belongs to an item if it starts one (`- `), is indented, or follows an item's line with no
+/// blank line between; a blank line followed by an unindented line ends the item.
 fn list<'a>(lines: &'a [String], heading: &str) -> Option<Vec<&'a str>> {
     let start = lines.iter().position(|l| l.starts_with(heading))?;
-    let first = lines[start + 1..]
+    let mut items = Vec::new();
+    let (mut in_item, mut after_blank) = (false, false);
+    for line in lines[start + 1..]
         .iter()
         .take_while(|l| !l.starts_with('#'))
-        .position(|l| l.starts_with("- "))
-        .map(|p| start + 1 + p)?;
-    Some(
-        lines[first..]
-            .iter()
-            .take_while(|l| !l.trim().is_empty() && !l.starts_with('#'))
-            .map(String::as_str)
-            .collect(),
-    )
+    {
+        if line.trim().is_empty() {
+            after_blank = true;
+            continue;
+        }
+        let indented = line.starts_with(' ') || line.starts_with('\t');
+        in_item = line.starts_with("- ") || (in_item && (indented || !after_blank));
+        if in_item {
+            items.push(line.as_str());
+        }
+        after_blank = false;
+    }
+    (!items.is_empty()).then_some(items)
 }
 
 pub fn run(root: &Path, spec: &Spec) -> Vec<String> {

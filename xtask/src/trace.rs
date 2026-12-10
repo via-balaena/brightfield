@@ -1,10 +1,13 @@
 //! `cargo xtask trace`: every rule SPEC.md defines has a conformance vector or an entry in
 //! `formats/pending.json`, and every vector, and every rule reference in SPEC.md, names a rule
-//! that exists (SPEC.md §B.13). A reference is "rule" or "rules" followed by code spans
-//! (`` rules `a`, `b` and `c` ``); a span that isn't a rule ID is not a reference. Mentions of
-//! rule IDs outside SPEC.md, as in code comments, are not checked.
+//! that exists (SPEC.md §B.13). A reference is either of these:
+//! - "rule" or "rules" followed by code spans (`` rules `a`, `b` and `c` ``) that are rule IDs;
+//! - any code span in a rule's namespace (the part of its ID before the first `.`), such as
+//!   `` `version.nope` ``, which must be a rule or an operation a vector file runs.
+//!
+//! Mentions of rule IDs outside SPEC.md, as in code comments, are not checked.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -42,9 +45,11 @@ pub fn run(root: &Path, spec: &Spec) -> Vec<String> {
     let definition = Regex::new(r"`rule:([^`]+)`").unwrap();
     let reference = Regex::new(r"(?i)\brules? (`[^`]+`(?:(?:,? and |,? or |, )`[^`]+`)*)").unwrap();
     let span = Regex::new(r"`([^`]+)`").unwrap();
+    let dotted = Regex::new(r"`([A-Za-z0-9-]+(?:\.[A-Za-z0-9_-]+)+)`").unwrap();
 
     let mut rules: BTreeMap<String, Rule> = BTreeMap::new();
     let mut references = Vec::new();
+    let mut dotted_spans = Vec::new();
     for (line, text) in spec.current() {
         for cap in definition.captures_iter(text) {
             let id = cap[1].to_owned();
@@ -69,9 +74,12 @@ pub fn run(root: &Path, spec: &Spec) -> Vec<String> {
                 }
             }
         }
+        for cap in dotted.captures_iter(text) {
+            dotted_spans.push((line, cap[1].to_owned()));
+        }
     }
-    for (line, id) in references {
-        if !rules.contains_key(&id) {
+    for (line, id) in &references {
+        if !rules.contains_key(id) {
             errors.push(format!(
                 "SPEC.md:{line}: refers to rule {id}, which is not defined"
             ));
@@ -84,6 +92,7 @@ pub fn run(root: &Path, spec: &Spec) -> Vec<String> {
         errors.push(e);
     }
     let mut vectors: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut operations = BTreeSet::new();
     let mut total = 0;
     for path in &files {
         let name = path
@@ -101,6 +110,9 @@ pub fn run(root: &Path, spec: &Spec) -> Vec<String> {
                 continue;
             }
         };
+        if let Some(op) = doc["op"].as_str() {
+            operations.insert(op.to_owned());
+        }
         for vector in doc["vectors"].as_array().into_iter().flatten() {
             total += 1;
             let id = vector["id"].as_str().unwrap_or("(no id)");
@@ -119,6 +131,27 @@ pub fn run(root: &Path, spec: &Spec) -> Vec<String> {
                     None => errors.push(format!("{name}/{id}: rule {rule} is not defined")),
                 }
             }
+        }
+    }
+
+    // A code span in a rule's namespace that names no rule and no operation, wherever it
+    // appears ("rule ID `version.nope`", "a rule (`version.Nope`)"). A span already reported
+    // as a reference above isn't reported twice.
+    let namespaces: BTreeSet<&str> = rules.keys().filter_map(|id| id.split('.').next()).collect();
+    for (line, name) in dotted_spans {
+        let namespace = name
+            .split('.')
+            .next()
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        if namespaces.contains(namespace.as_str())
+            && !rules.contains_key(&name)
+            && !operations.contains(&name)
+            && !references.contains(&(line, name.clone()))
+        {
+            errors.push(format!(
+                "SPEC.md:{line}: `{name}` is in rule namespace {namespace}, but no rule has that ID and no vector file runs it as an operation"
+            ));
         }
     }
 

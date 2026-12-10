@@ -23,10 +23,10 @@ jobs:
   gate:
     name: Quality Gate
     runs-on: ubuntu-24.04
-    # Run 48425835854 (L1's pull request, #3) started with no cache and compiled serde,
-    # serde_json and regex: the job took 27 s, of which the toolchain install took 8 s and the
-    # build 6 s. 5 minutes is about 11 times that. Measure again when a layer adds heavy
-    # dependencies (arrow, parquet).
+    # Runs 48425835854 to 48492145745, the first six on L1's pull request (#3), took 18 to 33 s
+    # each from job start to end (`gh run view <id> --json jobs`); the slowest was 48452088099.
+    # 5 minutes is 9 times that. Measure again when a layer adds heavy dependencies (arrow,
+    # parquet).
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

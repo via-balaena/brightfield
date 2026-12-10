@@ -70,7 +70,7 @@ The plan points here. With the Decided section above, this table holds every "Ow
 The reviewers' simulations used their own stated assumptions. They show that a mechanism exists, not how large it is on real models.
 
 - **S1 (P2a-2).** Is `same-dict`'s `doc_bootstrap_z` calibrated near the minimum count (20 firings, 10 documents)? The review's simulation found a rejection rate of 0.0087 at nominal 0.001 with about 24 firings in 12 documents. And the Phase 2a go/no-go compares two disjoint halves of one store, which have no paired documents: how does the bootstrap run there?
-  - Settled by: a Rust simulation kept as a regression test, plus A versus A on disjoint document halves of a SmolLM2 statistics store, against a pass bound registered before the run.
+  - Settled by: a Rust simulation kept as a regression test, plus A versus A on disjoint document halves of a SmolLM2 statistics store, against a pass bound registered before the run. How the bootstrap resamples two halves that have no paired documents is not designed yet; it is designed when L10 is planned in detail, before the bound is registered.
   - When: Phase 2a (L10).
 - **S2 (P2a-3).** Does subtracting the median log ratio turn unchanged features into calls when many features shift?
   - Settled by: measuring the fraction of shifted features on SmolLM2 vs -Instruct, then comparing with the sham pair's trend.
@@ -78,7 +78,7 @@ The reviewers' simulations used their own stated assumptions. They show that a m
 - **S3 (P2a-4).** Does KL recovery against random feature sets separate real calls from a selection by coverage alone? A reviewer's quadratic surrogate says it may not.
   - Settled by: a baseline matched on activation-change mass, computed on SmolLM2.
   - When: Phase 2a (L10).
-- **S4 (N11).** SmolLM2 has no pair of models with no change between them, so a null for continued training exists only with Phase 3's sham pairs. The Phase 2b go/no-go is recorded as provisional until then.
+- **S4 (N11).** SmolLM2 has no pair of models with no change between them, so a null for continued training exists only with Phase 3's sham pairs. Until then, Phase 2b's milestone report records its go/no-go result as provisional.
   - Settled by: re-running the Phase 2b go/no-go statistics on sham pairs.
   - When: Phase 3 (L12).
 - **S5 (P2b-3, P2b-4).** The `match` score includes the activation correlation r. Does r fall as coverage changes, so that large shifts are never matched? And is r undefined (0/0) for sparse features on the 500-document evaluation store?

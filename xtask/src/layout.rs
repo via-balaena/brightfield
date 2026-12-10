@@ -39,7 +39,7 @@ pub fn run(spec: &Spec) -> Vec<String> {
     let Some((names, line)) = tree(spec) else {
         return vec!["SPEC.md: no code block after the \"## 5. \" heading".to_owned()];
     };
-    let path = Regex::new(r"`([a-z][a-z0-9_.-]*)/[^` ]*`").unwrap();
+    let path = Regex::new(r"`([a-z][a-z0-9_.-]*)/[^`]*`").unwrap();
     let mut errors = Vec::new();
     let mut checked = 0;
     for (n, text) in spec.current() {

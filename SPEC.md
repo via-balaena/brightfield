@@ -136,7 +136,7 @@ brightfield/
 - **Burst: cloud NVIDIA GPUs** for jobs that exceed 12 GB VRAM or take too long locally (8B models, full screens, large replicate sets). Same binary and configs; only paths and the `--device` setting change.
 - **Later, optional:** ROCm (e.g. an AMD Ryzen AI Halo box) or Apple Metal. candle-mi has Metal support but no ROCm path, so ROCm would mean contributing upstream. Not part of Phases 0–3.
 
-**MVP model:** SmolLM2-135M (`HuggingFaceTB/SmolLM2-135M`), a Llama-architecture model small enough for fast CPU tests, supported by candle-mi's generic transformer backend (verify in Phase 0). Its instruction-tuned sibling (`HuggingFaceTB/SmolLM2-135M-Instruct`) is the Phase 2 base-vs-fine-tune pair, so Brightfield never has to fine-tune a real model itself (it trains only tiny truth-set models, §10.3). GPT-2 is avoided because candle-mi only covers GPT-2-style models through a specialized research backbone. If SmolLM2 turns out to be unsupported, use the smallest supported Llama- or Qwen-architecture model with a public base/instruct pair, and record the substitution.
+**MVP model:** SmolLM2-135M (`HuggingFaceTB/SmolLM2-135M`), a Llama-architecture model small enough for fast CPU tests, supported by candle-mi's generic transformer backend (verify in Phase 0). Its instruction-tuned sibling (`HuggingFaceTB/SmolLM2-135M-Instruct`) is the base-vs-fine-tune pair for Phases 2a and 2b, so Brightfield never has to fine-tune a real model itself (it trains only tiny truth-set models, §10.3). GPT-2 is avoided because candle-mi only covers GPT-2-style models through a specialized research backbone. If SmolLM2 turns out to be unsupported, use the smallest supported Llama- or Qwen-architecture model with a public base/instruct pair, and record the substitution.
 
 **Phase 0 benchmark task:** a SmolLM2-135M forward pass with hooks and one SAE training step at 16k width, on both CUDA and CPU, plus a Gemma-2-2B bf16 forward pass on CUDA to confirm it fits in VRAM. Record results in `docs/backend-benchmarks.md`.
 
@@ -239,7 +239,7 @@ Diffing two separately trained dictionaries mixes dictionary noise with real mod
 |---|---|---|---|
 | `same-dict` (default first pass) | Apply map A's dictionary to both models' activations on the same documents; compare per-feature coverage. No matching step. | `SHIFT`, `DEL` (a feature that goes silent). Cannot find new features. | 2 |
 | `diff-sae` | A diff-SAE (§6.2) trained on `h_B − h_A`; each latent is a direction of change. | `DIFF` | 2 |
-| `match` | Separately trained dictionaries, matched one-to-one. | Phase 2: `MATCH` and `SHIFT` among matched pairs only. Phase 4: also `INS`, `DEL`, `SPLIT`, `MERGE`, using pan-dictionaries (§10.4). | 2 / 4 |
+| `match` | Separately trained dictionaries, matched one-to-one. | Phase 2b: `MATCH` and `SHIFT` among matched pairs only. Phase 4: also `INS`, `DEL`, `SPLIT`, `MERGE`, using pan-dictionaries (§10.4). | 2 / 4 |
 | `crosscoder` | BatchTopK crosscoder trained jointly on both models. | `INS` (B-only latents), `DEL` (A-only), `SHIFT` (shared latents whose decoders changed). | 4 |
 
 `match` can't call `INS`/`DEL` from single dictionaries, because dictionaries trained with different seeds share only part of their features (§10.4): an unmatched feature is the normal case even with no model change. Pan-dictionaries fix this by restricting calls to features that recur across seeds.
@@ -273,7 +273,7 @@ General rules:
 | Mode | Test statistic | Null and p-value | Effect floor `δ` (default) |
 |---|---|---|---|
 | `same-dict` | Background-corrected log2 coverage ratio (B vs A), using A's dictionary on both | `doc_bootstrap_z`: **paired document bootstrap** on the statistics store (2,000 replicates; the background correction is recomputed inside every replicate) gives a standard error; `z = effect / SE`; two-sided normal p-value | `|log2 ratio| ≥ 0.5` (≈1.4×). A `DEL` candidate is a feature passing the minimum count in A with **zero** firings in B on the statistics store. |
-| `match` (Phase 2) | Same coverage statistic, between matched features | `empirical_replicate_z`: the same statistic for matched pairs between A and each of **at least 5 seed replicates of A**, background-corrected the same way. Within each baseline-coverage decile, null and observed values are standardized by the null's median and scaled MAD, then the standardized null values are pooled across deciles (~25k values); two-sided empirical p-value | `|log2 ratio| ≥ 0.5` |
+| `match` (Phase 2b) | Same coverage statistic, between matched features | `empirical_replicate_z`: the same statistic for matched pairs between A and each of **at least 5 seed replicates of A**, background-corrected the same way. Within each baseline-coverage decile, null and observed values are standardized by the null's median and scaled MAD, then the standardized null values are pooled across deciles (~25k values); two-sided empirical p-value | `|log2 ratio| ≥ 0.5` |
 | `diff-sae` | **KL contribution** of latent `j`, as a fraction of the baseline gap: `c_j = (G − G'_j) / G`, where `G'_j` patches only that latent's reconstruction `a_j · W_dec[j]` onto `h_A` (§6.5.4) | `empirical_latent_z`: for each tested latent, 50 null patches with the **same positions and magnitudes** `a_j(x) · ‖W_dec[j]‖` but a **realistic difference direction**: the normalized `h_B − h_A` from a random *other* document and position. `c_j` and its null values are standardized by that latent's own null mean and standard deviation (leave-one-out for the null values), and standardized null values are pooled across tested latents (256 × 50 = 12,800); one-sided empirical p-value | The lower 95% **document-bootstrap** bound on `c_j` is ≥ 0.01, **and** the latent has a match with cosine ≥ 0.7 in the second diff-SAE seed |
 | `match` (Phase 4, `INS`/`DEL`) | Best match score of a pan-core feature to the other model's pan-dictionary | `empirical_own_replicate`: best match scores of the same model's pan-core features against a held-out seed of *that same model*; p = `(r + 1)/(N + 1)` with `r` the number of null scores ≤ observed | Best match `< τ` |
 | `match` (Phase 4, `SPLIT`/`MERGE`) | Fit `R²` of the many-to-one decoder fit | `empirical_own_replicate_r2`: the `R²` distribution of the same fit applied between seed replicates of one model | `R² ≥ 0.8` |
@@ -393,7 +393,7 @@ brightfield dict     train --diff --reads runs/b-minus-a.diffreads --layer 6 --a
 brightfield diff     --mode diff-sae --diff-dicts runs/diff-s42.bfdict,runs/diff-s43.bfdict \
                      --eval-a runs/a-eval.reads --eval-b runs/b-eval.reads --out diffs/diffsae.fvf
 
-# match diff (Phase 2: SHIFT candidates among matched pairs), with A's seed replicates as the null
+# match diff (Phase 2b: SHIFT candidates among matched pairs), with A's seed replicates as the null
 brightfield diff     --mode match --map maps/a.bfmap --map-b maps/b.bfmap \
                      --replicates runs/a-s43.bfdict,runs/a-s44.bfdict,runs/a-s45.bfdict,runs/a-s46.bfdict,runs/a-s47.bfdict \
                      --stats-a runs/a-stats.reads --stats-b runs/b-stats.reads \
@@ -458,7 +458,7 @@ Genomics solved several problems interpretability still faces, mostly through st
 
 Every combination of flags maps to exactly one tier. Reports show flags and tier; diffs can be filtered by minimum tier.
 
-**Flags fill in by phase:** `A` from Phase 2 (annotation), and `P`, `K`, `R`, `C` from Phase 4. Before a flag's phase, it is simply absent, and the manifest lists which flags were evaluated (`evidence_evaluated`), so "no `K`" is never confused with "`K` not tested".
+**Flags fill in by phase:** `A` from Phase 2a (annotation), and `P`, `K`, `R`, `C` from Phase 4. Before a flag's phase, it is simply absent, and the manifest lists which flags were evaluated (`evidence_evaluated`), so "no `K`" is never confused with "`K` not tested".
 
 ### 10.2 Quality scores
 *Field definitions for QUAL, QVAL, FILTER, and FQ are normative in §B.10.2; this section explains the methods.*
@@ -718,7 +718,7 @@ Brightfield builds on or interoperates with:
 
 **v0.16**
 - Layer L1 of `docs/plan-spec-fixes.md`: conformance, versioning, traceability, and the plan's own rules. Appendix B goes to formats 0.4 (§B.14).
-- §11: two review checkpoints, before Phase 2a and before Phase 2b. They replace the one before Phase 2b, whose premise that Phases 0–2a don't use the variant statistics was false. Phase 2a gets a go/no-go, which checks calibration only, and the go/no-go labeled Phase 2 is Phase 2b's. The time box covers Phases 4–5 once they're planned, and §12's bench rule covers diffing and scoring from Phase 3, when diffs are first benchmarked.
+- §11: two review checkpoints, before Phase 2a and before Phase 2b. They replace the one before Phase 2b, whose premise that Phases 0–2a don't use the variant statistics was false. Phase 2a gets a go/no-go, which checks calibration only, and the go/no-go labeled Phase 2 is Phase 2b's, as are `match` and `diff-sae`; `same-dict` and flag `A` are Phase 2a's. The time box covers Phases 4–5 once they're planned, and §12's bench rule covers diffing and scoring from Phase 3, when diffs are first benchmarked.
 - Contradictions where one side was out of date: `match` needs at least 5 replicates, so A's dictionary is trained at least 6 times; the `null` examples and §10.2's `diff-sae` null; coverage statistics come from the statistics stores; §7.2's `hash12` covers encoder and normalization settings; flags `A` and `P` use ≥; the crosscoder null is a Phase 4 decision; the fp32 memory risk gives its arithmetic, not a size limit; bf16's precision; the §5 tree lists `bench/`, `panels/`, `invariance/`, `cases/`, `runs/`, `maps/`, and `xtask/`; two references.
 - Appendix C: a table of default values stated in more than one place. `cargo xtask lint-claims` checks the mentions its patterns find.
 - §5.5 points to §B.13 for conformance.
@@ -846,13 +846,13 @@ Brightfield builds on or interoperates with:
 - RDKit scripts in `scripts/` for SMILES variants and chemical fingerprints (§5.4); their outputs feed `brightfield invariance` and the Tanimoto baseline as files.
 
 **Experiments**
-1. **Feasibility check: what did fine-tuning change before the genes?** The model card's two example prompts contain 2,001 and 2,161 gene tokens: two lists of 1,000 genes, plus gene tokens inside the perturbation description. Gene tokens aren't special tokens, so they also match inside ordinary text: the first one falls inside the drug's SMILES string in the card's Panobinostat example, and at the start of the description in its MYC knockdown example. In a causal model every later position is conditioned on them, so the diff is restricted to the positions where both models' tokenizations agree (`--shared-prefix`, §6.5.1): at most the preamble and part of the perturbation description. Run `same-dict` and `diff-sae` there and report KL recovery if the architecture checks allow it. This is deliberately small; it answers whether fine-tuning changed how the model reads perturbation descriptions. If the diff is thin, the write-up says so rather than over-reading it.
+1. **Feasibility check: what did fine-tuning change before the genes?** In the model card's two example prompts, gene tokens fill the gene lists and also occur inside the perturbation description. Gene tokens aren't special tokens, so they also match inside ordinary text: the first one falls inside the drug's SMILES string in the card's Panobinostat example, and at the start of the description in its MYC knockdown example. In a causal model every later position is conditioned on them, so the diff is restricted to the positions where both models' tokenizations agree (`--shared-prefix`, §6.5.1): at most the preamble and part of the perturbation description. Run `same-dict` and `diff-sae` there and report KL recovery if the architecture checks allow it. This is deliberately small; it answers whether fine-tuning changed how the model reads perturbation descriptions. If the diff is thin, the write-up says so rather than over-reading it.
    **Main result: a single-model map of B**, built over all positions, including gene tokens. Experiments 2–4 use this map.
 2. **Do features correspond to biology?** Run enrichment annotation (§6.4) on B's features against GO and Reactome. Cell sentences list genes in expression order, so features that track position in the list will appear to "enrich" for highly expressed housekeeping genes. Exclude features flagged `positional`, and add a baseline that enriches each feature's top genes by expression rank alone. Report how many features show significant enrichment after FDR correction, compared with a random dictionary, a shuffled-gene baseline, and the rank-only baseline.
 3. **Meaning or spelling? (synonymous inputs)** For a panel of drugs, generate several equivalent valid SMILES spellings of each molecule and run `brightfield invariance`. Features that track chemistry should be invariant; features that track the string won't be.
 4. **Mechanism vs chemical similarity:** group drugs by mechanism of action and test whether B's internal representations cluster drugs by mechanism beyond what chemical fingerprint similarity (e.g. Tanimoto) already explains. Tanimoto similarity is the mandatory baseline (§10.3).
 
-**Sources for the facts above** (checked 2026-12-09): the model card and `config.json` of `google/cellgemma-e4b` (revision `6212145e`), `google/gemma-4-E4B` (`11b8250e`), and `google/gemma-4-E4B-it` (`4ecc2ba6`); the CellGemma technical report (§M.1.2 and abstract); transformers' `configuration_gemma4.py` and `modeling_gemma4.py` (main at `4e572ec9`). Gene-token counts and positions were measured with the card's own prompt-building code and its tokenizer (`tokenizers` 0.23.3), on the first cell of each example dataset.
+**Sources for the facts above** (checked 2026-12-09): the model card and `config.json` of `google/cellgemma-e4b` (revision `6212145e`), `google/gemma-4-E4B` (`11b8250e`), and `google/gemma-4-E4B-it` (`4ecc2ba6`); the CellGemma technical report (§M.1.2 and abstract); transformers' `configuration_gemma4.py` and `modeling_gemma4.py` (main at `4e572ec9`). Gene-token positions were measured with the card's own prompt-building code and its tokenizer (`tokenizers` 0.23.3), on the first cell of each example dataset.
 
 **Framing:** an early public critique reports that CellGemma's predictions shift under equivalent SMILES spellings and that its internal representations track mechanism worse than a simple chemical-similarity baseline. Experiments 3 and 4 test those claims independently. Report results neutrally either way; the point is a reproducible method, not a verdict on the model.
 
@@ -1142,7 +1142,7 @@ Columns are separated by **single tab characters**.
 #### B.11.3 Examples
 Space-aligned here for readability; real files use tabs. Rows are excerpts, so the q-values come from the full family named in `##tests=`.
 
-A `same-dict` file (Phase 2):
+A `same-dict` file (Phase 2a):
 ```
 ##fvf_version=0.7
 ##diff_mode=same-dict
@@ -1165,7 +1165,7 @@ SHIFT  :55        :55        .      25    0.09    q>0.05;below_effect_floor  0.0
 SHIFT  :640       :640       .      .     .       low_count              0.0000005  0.000002 currency symbols   .
 ```
 
-A `diff-sae` file (Phase 2):
+A `diff-sae` file (Phase 2b):
 ```
 ##fvf_version=0.7
 ##diff_mode=diff-sae
@@ -1213,7 +1213,7 @@ Case types: `feature-recovery`, `planted-diff`, and `circuit`.
 
 #### B.12.2 Scoring protocol
 - **Feature recovery:** a predicted feature matches a true feature when the cosine similarity of their directions is at least the case's threshold (default 0.9), using one-to-one matching. Report precision, recall, and F1.
-- **Planted diffs:** each call has a direction: the decoder vector of its feature or latent (for `SHIFT`, `DEL`, `INS`, and `DIFF`), or the B-minus-A decoder difference for crosscoder latents. A call matches a truth row when the **absolute** cosine of their directions is ≥ 0.8 (or the case's threshold; signs differ between modes, e.g. a diff latent for a deletion points the opposite way to the deleted feature) and the types are compatible (`DIFF` matches any type; others must agree). Calls that match a `dont_care` row are excluded from scoring. Only `FILTER=PASS` rows count as calls. Precision and recall are reported per mode and per type, and **recall is computed only over the types a mode can call** (`same-dict`: `SHIFT`, `DEL`; `diff-sae`: all; Phase 2 `match`: `SHIFT`; crosscoder and Phase 4 `match`: all).
+- **Planted diffs:** each call has a direction: the decoder vector of its feature or latent (for `SHIFT`, `DEL`, `INS`, and `DIFF`), or the B-minus-A decoder difference for crosscoder latents. A call matches a truth row when the **absolute** cosine of their directions is ≥ 0.8 (or the case's threshold; signs differ between modes, e.g. a diff latent for a deletion points the opposite way to the deleted feature) and the types are compatible (`DIFF` matches any type; others must agree). Calls that match a `dont_care` row are excluded from scoring. Only `FILTER=PASS` rows count as calls. Precision and recall are reported per mode and per type, and **recall is computed only over the types a mode can call** (`same-dict`: `SHIFT`, `DEL`; `diff-sae`: all; Phase 2b `match`: `SHIFT`; crosscoder and Phase 4 `match`: all).
 - **Calibration**, per mode: every **tested** row (not just `PASS` rows) is labeled correct if it matches an `expected` truth row and incorrect otherwise, excluding rows matching `dont_care`. Rows are binned by QUAL; report the error rate per bin, and the **observed false discovery rate among `PASS` rows**, with confidence intervals from a hierarchical bootstrap (resample cases, then rows within cases). Results are conditional on the package and are labeled with its name and version.
 - **Circuit cases:** a feature with flag `K` maps to a circuit node when its activation correlates with that node's high-level variable at ≥ 0.8 (Pearson) on the case's inputs. Precision is the fraction of `K` features that map to some node; recall is the fraction of nodes with at least one mapped feature.
 - **Annotation and knockouts** are scored only on cases that include `labels.parquet` or `effects.parquet`.
@@ -1231,7 +1231,7 @@ A `generator/` directory holds `generator.json` and `embedding.safetensors`, and
 ### B.13 Conformance
 
 - **Rules:** a requirement that has an ID ends with it in a code span, after the prefix `rule:`. IDs are added section by section; `cargo xtask trace` lists the sections that have them. An ID is two or more segments joined by `.`; each segment is lowercase ASCII letters and digits, with single hyphens between words, as in `version.syntax`. IDs are names, not section numbers, so renumbering doesn't change them; a rule whose requirement changes gets a new ID. Statements about how this appendix itself changes carry no ID.
-- **Test vectors:** `formats/testdata/` holds vector files. A vector file is JSON with no duplicate keys, no unpaired surrogates in strings, no numbers (how numbers compare is defined when a vector first needs one), and no value nested more than 32 deep, counting the top-level object as depth 1. It is an object with exactly two keys: `op`, the operation its vectors exercise, and `vectors`, a non-empty array. Each vector is an object with `id`, a string unique in its file; `rules`, a non-empty array of the IDs it tests; `input`, valid input for the operation; `expected`; optionally `note`, a string; and no other keys. Both implementations reject a file that breaks any of this; `formats/invalid-vectors/` holds examples, each named for the reason it is rejected. Each operation is defined next to the rules it tests, as `version.check` is in §B.2. Validating a file is an operation too: each format's validation vectors give an input and the expected outcome.
+- **Test vectors:** `formats/testdata/` holds vector files. A vector file is UTF-8 JSON, without a byte-order mark, with no duplicate keys, no unpaired surrogates in strings, no numbers (how numbers compare is defined when a vector first needs one), and no value nested more than 32 deep, counting the top-level object as depth 1. It is an object with exactly two keys: `op`, the operation its vectors exercise, and `vectors`, a non-empty array. Each vector is an object with `id`, a string unique in its file; `rules`, a non-empty array of the IDs it tests; `input`, valid input for the operation; `expected`; optionally `note`, a string; and no other keys. Both implementations reject a file that breaks any of this; `formats/invalid-vectors/` holds examples, each named for the reason it is rejected. Each operation is defined next to the rules it tests, as `version.check` is in §B.2. Validating a file is an operation too: each format's validation vectors give an input and the expected outcome.
 - **Every rule has a vector**, except the rules listed in `formats/pending.json`, each with the reason it has none yet.
 - **Two implementations:** a vector belongs to the conformance suite only when two independent implementations, written in different languages, compute its `expected` value: `brightfield-formats` and a reference implementation.
 - **Matching:** a result matches `expected` when the two are the same JSON value. Vectors check what an operation returns; the wording of error messages is tested by `brightfield-formats`' own tests.
@@ -1268,6 +1268,7 @@ Default values and fixed parameters that this spec states in more than one place
 | `samedict_bootstrap_replicates` | `2000` | Paired document bootstrap replicates for `same-dict` | §6.5.3 |
 | `samedict_qual_cap` | `50` | QUAL cap for the bootstrap z-test | §6.5.3 |
 | `match_null_replicates` | `5` | Minimum seed replicates of A for the `match` null | §6.5.3 |
+| `basic_match_cosine` | `0.7` | Decoder-cosine threshold of Phase 1's basic matching | §6.2 |
 | `split_merge_r2` | `0.8` | `R²` a many-to-one decoder fit needs for `SPLIT`/`MERGE` | §6.5.2 |
 | `kl_random_sets` | `100` | Random feature sets in the KL-recovery baseline | §6.5.4 |
 | `fq_cap` | `40` | Cap on FQ | §10.2 |

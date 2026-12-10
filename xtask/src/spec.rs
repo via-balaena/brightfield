@@ -14,6 +14,18 @@ pub struct Spec {
     history: Vec<Range<usize>>,
 }
 
+/// A line that can open or close a code fence (CommonMark): up to three spaces, then three or
+/// more backticks or tildes. Returns the character, the run's length, and the rest of the line.
+fn fence(line: &str) -> Option<(char, usize, &str)> {
+    let rest = line.trim_start_matches(' ');
+    if line.len() - rest.len() > 3 {
+        return None;
+    }
+    let c = rest.chars().next().filter(|c| *c == '`' || *c == '~')?;
+    let n = rest.chars().take_while(|x| *x == c).count();
+    (n >= 3).then(|| (c, n, &rest[n..]))
+}
+
 fn heading_level(line: &str) -> Option<usize> {
     let hashes = line.bytes().take_while(|&b| b == b'#').count();
     (hashes > 0 && line[hashes..].starts_with(' ')).then_some(hashes)
@@ -28,15 +40,26 @@ impl Spec {
 
     fn parse(text: &str) -> Result<Self, String> {
         let lines: Vec<String> = text.lines().map(str::to_owned).collect();
-        let mut in_fence = false;
+        // The open fence's character and length. It closes on a run of the same character at
+        // least as long, with nothing after it; a backtick fence's info string has no backtick.
+        let mut open: Option<(char, usize)> = None;
         let headings: Vec<Option<usize>> = lines
             .iter()
             .map(|line| {
-                if line.starts_with("```") {
-                    in_fence = !in_fence;
-                    return None;
+                match (open, fence(line)) {
+                    (None, Some((c, n, info))) if c == '~' || !info.contains('`') => {
+                        open = Some((c, n));
+                        return None;
+                    }
+                    (Some((oc, on)), Some((c, n, rest)))
+                        if c == oc && n >= on && rest.trim().is_empty() =>
+                    {
+                        open = None;
+                        return None;
+                    }
+                    _ => {}
                 }
-                heading_level(line).filter(|_| !in_fence)
+                heading_level(line).filter(|_| open.is_none())
             })
             .collect();
         let mut history = Vec::new();

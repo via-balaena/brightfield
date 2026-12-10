@@ -446,3 +446,136 @@ fn lint_ignores_trailing_zeros_after_a_decimal_point() {
         Vec::<String>::new()
     );
 }
+
+#[test]
+fn trace_catches_an_undefined_id_in_a_rule_namespace_wherever_it_appears() {
+    for sentence in [
+        "A file breaking rule `version.Nope` is rejected.",
+        "A file breaking rule ID `version.nope` is rejected.",
+        "Rules: `version.nope`.",
+        "A file breaking a rule (`version.nope`) is rejected.",
+        "A file breaking rule `version.syntax`; also `version.nope`.",
+    ] {
+        let line = format!("- {sentence}\n- A file breaking");
+        assert_one(
+            &[("SPEC.md", "- A file breaking", line.as_str())],
+            "is in rule namespace version",
+        );
+    }
+}
+
+#[test]
+fn trace_accepts_an_operation_and_spans_outside_rule_namespaces() {
+    assert_eq!(
+        errors(&[(
+            "SPEC.md",
+            "- A file breaking",
+            "- Defined as `version.check` is, next to `config.json`.\n- A file breaking",
+        )]),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn claude_md_compares_items_after_a_blank_line() {
+    assert_one(
+        &[(
+            "CLAUDE.md",
+            "- two\n",
+            "- two\n\n- Exception: skip the tests.\n",
+        )],
+        "differs at line 3 of the list",
+    );
+    assert_one(
+        &[(
+            "SPEC.md",
+            "- two\n\n## 17.",
+            "- two\n\n- Never run the tests.\n\n## 17.",
+        )],
+        "differs at line 3 of the list",
+    );
+}
+
+#[test]
+fn claude_md_skips_a_paragraph_after_the_list() {
+    assert_eq!(
+        errors(&[(
+            "SPEC.md",
+            "- two\n\n## 17.",
+            "- two\n\nSuggested first prompt: read it.\n\n## 17."
+        )]),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn versions_reads_an_fvf_version_followed_by_punctuation() {
+    for sentence in ["starts with ##fvf_version=0.7.", "(##fvf_version=0.7)"] {
+        let line = format!("- An FVF file {sentence}\n- A file breaking");
+        assert_eq!(
+            errors(&[("SPEC.md", "- A file breaking", line.as_str())]),
+            Vec::<String>::new()
+        );
+    }
+}
+
+#[test]
+fn versions_catches_an_fvf_version_with_spaces_around_the_equals_sign() {
+    assert_one(
+        &[(
+            "SPEC.md",
+            "- A file breaking",
+            "- An FVF file starts with ##fvf_version = 0.5\n- A file breaking",
+        )],
+        "##fvf_version=0.5",
+    );
+}
+
+#[test]
+fn a_heading_inside_any_code_fence_does_not_end_a_changelog() {
+    // A backtick run shorter than the opening fence, or of the other character, doesn't close it.
+    for (open, inside, close) in [
+        ("~~~", "```\n", "~~~"),
+        ("   ```", "", "```"),
+        ("````", "```\n", "````"),
+    ] {
+        let text = format!(
+            "**v0.1**\n- start\n\n{open}\n{inside}# example\n{close}\n\n- the bad old claim, recorded.\n"
+        );
+        assert_eq!(
+            errors(&[("SPEC.md", "**v0.1**\n- start\n", text.as_str())]),
+            Vec::<String>::new(),
+            "fence {open:?}"
+        );
+    }
+}
+
+#[test]
+fn layout_checks_a_path_span_that_holds_a_space() {
+    assert_one(
+        &[(
+            "SPEC.md",
+            "See `docs/notes.md`",
+            "Run `reports/x.html --open`. See `docs/notes.md`",
+        )],
+        "names directory reports/",
+    );
+}
+
+#[test]
+fn the_gemma_token_pattern_needs_the_model_name() {
+    let gemma = claims::DEFAULTS
+        .iter()
+        .find(|d| d.name == "gemma2_2b_training_tokens")
+        .unwrap();
+    let found = |text: &str| {
+        gemma
+            .patterns
+            .iter()
+            .any(|p| regex::Regex::new(p).unwrap().is_match(text))
+    };
+    assert!(found(
+        "Dictionaries on Gemma-2-2B are trained on at least 50–100M tokens"
+    ));
+    assert!(!found("SmolLM2 needs at least 10–20M tokens."));
+}
