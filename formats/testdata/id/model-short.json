@@ -2,41 +2,43 @@
   "op": "id.model-short",
   "vectors": [
     {
-      "id": "already-a-name",
+      "id": "spec-example",
       "rules": [
-        "id.model-short-from-name",
+        "id.model-short-from-repo",
         "id.name"
       ],
       "input": {
-        "name": "gemma-2-2b"
+        "repo": "google/gemma-2-2b"
       },
       "expected": {
         "outcome": "accept",
         "model_short": "gemma-2-2b"
-      }
+      },
+      "note": "\u00a7B.4.1's first example."
     },
     {
-      "id": "uppercase",
+      "id": "spec-example-uppercase",
       "rules": [
-        "id.model-short-from-name",
+        "id.model-short-from-repo",
         "id.name"
       ],
       "input": {
-        "name": "SmolLM2-135M"
+        "repo": "HuggingFaceTB/SmolLM2-135M"
       },
       "expected": {
         "outcome": "accept",
         "model_short": "smollm2-135m"
-      }
+      },
+      "note": "\u00a7B.4.1's second example."
     },
     {
       "id": "uppercase-instruct",
       "rules": [
-        "id.model-short-from-name",
+        "id.model-short-from-repo",
         "id.name"
       ],
       "input": {
-        "name": "SmolLM2-135M-Instruct"
+        "repo": "HuggingFaceTB/SmolLM2-135M-Instruct"
       },
       "expected": {
         "outcome": "accept",
@@ -44,13 +46,98 @@
       }
     },
     {
-      "id": "dots-kept",
+      "id": "no-slash",
       "rules": [
-        "id.model-short-from-name",
+        "id.model-short-from-repo",
         "id.name"
       ],
       "input": {
-        "name": "Qwen2.5-0.5B"
+        "repo": "gpt2"
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "gpt2"
+      }
+    },
+    {
+      "id": "no-slash-uppercase",
+      "rules": [
+        "id.model-short-from-repo",
+        "id.name"
+      ],
+      "input": {
+        "repo": "SmolLM2-135M"
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "smollm2-135m"
+      }
+    },
+    {
+      "id": "organization-ignored",
+      "rules": [
+        "id.model-short-from-repo",
+        "id.name"
+      ],
+      "input": {
+        "repo": "Some_Org/model"
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "model"
+      }
+    },
+    {
+      "id": "two-slashes",
+      "rules": [
+        "id.model-short-from-repo",
+        "id.name"
+      ],
+      "input": {
+        "repo": "a/b/c"
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "c"
+      },
+      "note": "The part after the last /."
+    },
+    {
+      "id": "trailing-slash",
+      "rules": [
+        "id.model-short-from-repo",
+        "id.name"
+      ],
+      "input": {
+        "repo": "org/"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "two-replaced-in-a-row",
+      "rules": [
+        "id.model-short-from-repo",
+        "id.name"
+      ],
+      "input": {
+        "repo": "a__b"
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "a--b"
+      },
+      "note": "One - for each character, so two in a row stay two."
+    },
+    {
+      "id": "dots-kept",
+      "rules": [
+        "id.model-short-from-repo",
+        "id.name"
+      ],
+      "input": {
+        "repo": "Qwen2.5-0.5B"
       },
       "expected": {
         "outcome": "accept",
@@ -60,11 +147,11 @@
     {
       "id": "underscore",
       "rules": [
-        "id.model-short-from-name",
+        "id.model-short-from-repo",
         "id.name"
       ],
       "input": {
-        "name": "foo_bar"
+        "repo": "foo_bar"
       },
       "expected": {
         "outcome": "accept",
@@ -74,11 +161,11 @@
     {
       "id": "space",
       "rules": [
-        "id.model-short-from-name",
+        "id.model-short-from-repo",
         "id.name"
       ],
       "input": {
-        "name": "a b"
+        "repo": "a b"
       },
       "expected": {
         "outcome": "accept",
@@ -88,11 +175,11 @@
     {
       "id": "accented-letter",
       "rules": [
-        "id.model-short-from-name",
+        "id.model-short-from-repo",
         "id.name"
       ],
       "input": {
-        "name": "caf\u00e9"
+        "repo": "caf\u00e9"
       },
       "expected": {
         "outcome": "accept",
@@ -103,11 +190,11 @@
     {
       "id": "non-ascii-first",
       "rules": [
-        "id.model-short-from-name",
+        "id.model-short-from-repo",
         "id.name"
       ],
       "input": {
-        "name": "\u00dcnicode"
+        "repo": "\u00dcnicode"
       },
       "expected": {
         "outcome": "reject"
@@ -116,11 +203,11 @@
     {
       "id": "kelvin-sign",
       "rules": [
-        "id.model-short-from-name",
+        "id.model-short-from-repo",
         "id.name"
       ],
       "input": {
-        "name": "\u212aelvin"
+        "repo": "\u212aelvin"
       },
       "expected": {
         "outcome": "reject"
@@ -130,11 +217,11 @@
     {
       "id": "dotted-capital-i",
       "rules": [
-        "id.model-short-from-name",
+        "id.model-short-from-repo",
         "id.name"
       ],
       "input": {
-        "name": "\u0130stanbul"
+        "repo": "\u0130stanbul"
       },
       "expected": {
         "outcome": "reject"
@@ -143,11 +230,11 @@
     {
       "id": "emoji-last",
       "rules": [
-        "id.model-short-from-name",
+        "id.model-short-from-repo",
         "id.name"
       ],
       "input": {
-        "name": "x\ud83d\ude00"
+        "repo": "x\ud83d\ude00"
       },
       "expected": {
         "outcome": "accept",
@@ -158,11 +245,11 @@
     {
       "id": "emoji-first",
       "rules": [
-        "id.model-short-from-name",
+        "id.model-short-from-repo",
         "id.name"
       ],
       "input": {
-        "name": "\ud83d\ude00x"
+        "repo": "\ud83d\ude00x"
       },
       "expected": {
         "outcome": "reject"
@@ -171,11 +258,11 @@
     {
       "id": "leading-dot",
       "rules": [
-        "id.model-short-from-name",
+        "id.model-short-from-repo",
         "id.name"
       ],
       "input": {
-        "name": ".hidden"
+        "repo": ".hidden"
       },
       "expected": {
         "outcome": "reject"
@@ -184,11 +271,11 @@
     {
       "id": "leading-hyphen",
       "rules": [
-        "id.model-short-from-name",
+        "id.model-short-from-repo",
         "id.name"
       ],
       "input": {
-        "name": "-x"
+        "repo": "-x"
       },
       "expected": {
         "outcome": "reject"
@@ -197,11 +284,11 @@
     {
       "id": "trailing-dot",
       "rules": [
-        "id.model-short-from-name",
+        "id.model-short-from-repo",
         "id.name"
       ],
       "input": {
-        "name": "model."
+        "repo": "model."
       },
       "expected": {
         "outcome": "accept",
@@ -211,11 +298,11 @@
     {
       "id": "empty",
       "rules": [
-        "id.model-short-from-name",
+        "id.model-short-from-repo",
         "id.name"
       ],
       "input": {
-        "name": ""
+        "repo": ""
       },
       "expected": {
         "outcome": "reject"
@@ -224,11 +311,11 @@
     {
       "id": "digits",
       "rules": [
-        "id.model-short-from-name",
+        "id.model-short-from-repo",
         "id.name"
       ],
       "input": {
-        "name": "2025"
+        "repo": "2025"
       },
       "expected": {
         "outcome": "accept",

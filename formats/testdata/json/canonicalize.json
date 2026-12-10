@@ -160,7 +160,7 @@
         "outcome": "accept",
         "canonical": "9007199254740992"
       },
-      "note": "Each number is read as the nearest f64."
+      "note": "Each number is rounded to the nearest f64, ties to even."
     },
     {
       "id": "underflow",
@@ -351,6 +351,58 @@
       "expected": {
         "outcome": "reject"
       }
+    },
+    {
+      "id": "rounds-down-to-f64-max",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "1.7976931348623158e308"
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "1.7976931348623157e+308"
+      },
+      "note": "Above the largest f64, but nearer to it than to 2^1024, so it rounds to the largest f64."
+    },
+    {
+      "id": "rounds-up-to-infinity",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "1.7976931348623159e308"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "Nearer to 2^1024 than to the largest f64, so it rounds to infinity."
+    },
+    {
+      "id": "rounds-up-to-infinity-negative",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "-1.7976931348623159e308"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "halfway-to-infinity",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "179769313486231580793728971405303415079934132710037826936173778980444968292764750946649017977587207096330286416692887910946555547851940402630657488671505820681908902000708383676273854845817711531764475730270069855571366959622842914819860834936475292719074168444365510704342711559699508093042880177904174497792"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "Exactly halfway between the largest f64 and 2^1024; ties to even round it to infinity."
     },
     {
       "id": "nan",

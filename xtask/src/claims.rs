@@ -137,6 +137,11 @@ pub const DEFAULTS: &[Default] = &[
 
 pub const RETIRED: &[Retired] = &[
     Retired {
+        finding: "P0-16",
+        pattern: r#"\*\*Hashes:\*\* SHA-256"#,
+        was: r#"- **Hashes:** SHA-256, written as lowercase hex. Short forms use a prefix of the full hash"#,
+    },
+    Retired {
         finding: "P0-14",
         pattern: r#"any `?0\.x`? change may be breaking"#,
         was: r#"all formats are `0.x`, and any `0.x` change may be breaking."#,

@@ -48,9 +48,10 @@ pub fn number(s: &str) -> Option<u64> {
     (value <= MAX_INTEGER.unsigned_abs()).then_some(value)
 }
 
-/// Rule `id.model-short-from-name`: the default `model_short` for a Hub repository name, or
+/// Rule `id.model-short-from-repo`: the default `model_short` for a Hub repository ID, or
 /// `None` when the result isn't a name and `--model-name` is required.
-pub fn model_short_from_name(name: &str) -> Option<String> {
+pub fn model_short_from_repo(repo: &str) -> Option<String> {
+    let name = repo.rsplit_once('/').map_or(repo, |(_, name)| name);
     let short: String = name
         .chars()
         .map(|c| match c {

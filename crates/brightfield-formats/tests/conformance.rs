@@ -247,9 +247,9 @@ fn json_read_integer(input: &Value) -> Value {
     }
 }
 
-/// Input for `id.model-short` (§B.4.3): `{"name": <string>}`.
-fn name_input(input: &Value) -> Result<(), Invalid> {
-    one_key(input, "name", Value::is_string)
+/// Input for `id.model-short` (§B.4.1): `{"repo": <string>}`.
+fn repo_input(input: &Value) -> Result<(), Invalid> {
+    one_key(input, "repo", Value::is_string)
 }
 
 /// Operation `id.parse-feature` (§B.4.3).
@@ -278,9 +278,9 @@ fn id_parse_feature(input: &Value) -> Value {
     }
 }
 
-/// Operation `id.model-short` (§B.4.3).
+/// Operation `id.model-short` (§B.4.1).
 fn id_model_short(input: &Value) -> Value {
-    match id::model_short_from_name(input["name"].as_str().unwrap()) {
+    match id::model_short_from_repo(input["repo"].as_str().unwrap()) {
         Some(short) => json!({"outcome": "accept", "model_short": short}),
         None => reject(),
     }
@@ -305,7 +305,7 @@ fn operation(op: &str) -> Option<Operation> {
         "json.format-number" => Some((bits_input, json_format_number)),
         "json.read-integer" => Some((text_input, json_read_integer)),
         "id.parse-feature" => Some((text_input, id_parse_feature)),
-        "id.model-short" => Some((name_input, id_model_short)),
+        "id.model-short" => Some((repo_input, id_model_short)),
         "id.parse-package-ref" => Some((text_input, id_parse_package_ref)),
         _ => None,
     }

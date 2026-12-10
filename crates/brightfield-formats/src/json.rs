@@ -41,8 +41,8 @@ impl fmt::Display for JsonError {
 impl std::error::Error for JsonError {}
 
 /// Parses JSON text (RFC 8259) with the limits of rule `json.canonical`: no duplicate member
-/// names, no unpaired surrogate escapes, no number beyond the f64 range, and no value nested
-/// more than `MAX_DEPTH` deep. Each number becomes the nearest f64.
+/// names, no unpaired surrogate escapes, no number that rounds to an infinite f64, and no value
+/// nested more than `MAX_DEPTH` deep. Each number becomes the nearest f64, ties to even.
 pub fn parse(text: &str) -> Result<Value, JsonError> {
     let mut parser = Parser {
         text,
@@ -289,7 +289,7 @@ impl Parser<'_> {
             .parse()
             .map_err(|_| self.error("a number"))?;
         if !x.is_finite() {
-            return Err(self.error("a number beyond the f64 range"));
+            return Err(self.error("a number that rounds to an infinite f64"));
         }
         Ok(Value::Number(x))
     }
@@ -498,7 +498,7 @@ mod tests {
         );
         assert_eq!(
             parse("1e400").unwrap_err().to_string(),
-            "a number beyond the f64 range at byte 5"
+            "a number that rounds to an infinite f64 at byte 5"
         );
     }
 

@@ -114,7 +114,7 @@ def parse_for_canonical(text):
     def number(token):
         x = float(token)  # correctly rounded
         if math.isinf(x):
-            raise Reject(f"a number beyond the f64 range: {token}")
+            raise Reject(f"a number that rounds to an infinite f64: {token}")
         return x
 
     def constant(name):
@@ -278,8 +278,9 @@ def lower_hex(text, length):
     return len(text) == length and LOWER_HEX.fullmatch(text) is not None
 
 
-def model_short_from_name(name):
-    """Rule id.model-short-from-name: the default model_short, or None."""
+def model_short_from_repo(repo):
+    """Rule id.model-short-from-repo: the default model_short, or None."""
+    name = repo.rpartition("/")[2]
     short = "".join(
         chr(ord(c) + 32) if "A" <= c <= "Z" else c if c in KEEP else "-" for c in name
     )
@@ -368,14 +369,14 @@ def id_parse_feature(inp):
     return result if supported else {"outcome": "reject", "reason": "unsupported"}
 
 
-def name_input(inp):
-    """Input for id.model-short (§B.4.3)."""
-    one_key(inp, "name", lambda v: isinstance(v, str))
+def repo_input(inp):
+    """Input for id.model-short (§B.4.1)."""
+    one_key(inp, "repo", lambda v: isinstance(v, str))
 
 
 def id_model_short(inp):
-    """Operation id.model-short (§B.4.3)."""
-    short = model_short_from_name(inp["name"])
+    """Operation id.model-short (§B.4.1)."""
+    short = model_short_from_repo(inp["repo"])
     return {"outcome": "reject"} if short is None else {"outcome": "accept", "model_short": short}
 
 
@@ -394,7 +395,7 @@ OPERATIONS = {
     "json.format-number": (bits_input, json_format_number),
     "json.read-integer": (text_input, json_read_integer),
     "id.parse-feature": (text_input, id_parse_feature),
-    "id.model-short": (name_input, id_model_short),
+    "id.model-short": (repo_input, id_model_short),
     "id.parse-package-ref": (text_input, id_parse_package_ref),
 }
 
