@@ -12,7 +12,7 @@ When an entry is settled, record the outcome and its referent (vector, test, mea
 - **N1. Who computes the expected values in conformance vectors?**
   Decided 2026-12-09: `brightfield-formats` and an independent Python reference in `scripts/conformance/`. A vector counts only when both agree. Recorded in CLAUDE.md (decision 2) and SPEC.md §5.4; the first vectors arrived in L1 (`formats/testdata/`).
 - **N3. May dictionary and feature IDs change before formats 1.0?**
-  Decided 2026-12-09: yes. IDs record a hash-scheme version, and a pre-1.0 formats bump may change them, with vectors updated in the same PR. Stable from 1.0. Recorded in CLAUDE.md (decision 5). L1 records the scheme version in every manifest (`hash_scheme`, rule `version.hash-scheme-recorded`); the ID strings record it from L5, with the ID grammar. The owner confirmed on 2026-12-09 that decision 5 means the ID strings.
+  Decided 2026-12-09: yes. IDs record a hash-scheme version, and a pre-1.0 formats bump may change them, with vectors updated in the same PR. Stable from 1.0. Recorded in CLAUDE.md (decision 5). L1 records the scheme version in every manifest (`hash_scheme`, rule `version.hash-scheme-recorded`); the ID strings record it from L5. L2's dictionary-ID grammar (§B.4.2) doesn't hold it yet; L5 adds it, under a new rule ID (§B.13). The owner confirmed on 2026-12-09 that decision 5 means the ID strings.
 - **N2. How are rules named, so a script can link every normative rule to its vectors?**
   Decided 2026-12-09: semantic slugs, such as `version.syntax`, written next to the rule. Recorded in SPEC.md §B.13; checked by `cargo xtask trace`.
 - **P0-15. When the spec text and a conformance vector disagree, which wins?**
@@ -21,6 +21,20 @@ When an entry is settled, record the outcome and its referent (vector, test, mea
   Decided 2026-12-09: two checkpoints. One at the end of Phase 1 covers the statistics Phase 2a uses; the one before Phase 2b covers the rest. Recorded in SPEC.md §11.
 - **P2a-19. What does Phase 2a's go/no-go test?**
   Decided 2026-12-09: calibration only. A versus A on disjoint document halves stays within a bound registered before the run (S1), and the KL-recovery sanity test passes. Calls on SmolLM2 vs Instruct are reported, not gated. Recorded in SPEC.md §11.
+- **P0-2. Canonical JSON: cite RFC 8785, or write a custom rule?**
+  Decided 2026-12-10: RFC 8785, the JSON Canonicalization Scheme. Recorded in SPEC.md §B.3 (rule `json.canonical`), with vectors in `formats/testdata/json/`.
+- **N5. How are numbers that RFC 8785 can't hold exactly written in hashed JSON?**
+  Decided 2026-12-10: a value stored as an f32 is written as its exact f64 value, so 0.1 stored as an f32 is written `0.10000000149011612`. Integers are within ±(2^53−1), so a seed is at most 2^53−1. A hashed setting whose value is an array is stored as a tensor, not in JSON. The number rules are recorded in SPEC.md §B.3 (rules `json.integer`, `json.f32-exact`); L3 decides which settings are arrays and which are f32.
+- **P0-10, P0-17. How are numbers spelled in dictionary and feature IDs?**
+  Decided 2026-12-10: a width has the `k` suffix if and only if it is an exact multiple of 1,024, so 16,384 is only `16k`. Seed, layer, width and index are written in ASCII digits with no leading zero, so seed 42 is only `s42`. Recorded in SPEC.md §B.4 (rules `id.number`, `id.width`), with vectors in `formats/testdata/id/`.
+- **P0-9. Is Matryoshka an `arch`, or a training scheme over an inner activation?**
+  Decided 2026-12-10: a training scheme. `arch` names how the encoder computes: `relu`, `topk`, `batchtopk` or `jumprelu`. Matryoshka's prefix sizes are recorded in the dictionary's manifest, outside the hashed `encoder` (L3, P0-1). Recorded in SPEC.md §B.4.2 (rule `id.arch`), §B.6.3 and §6.2.
+- **N6. What does each hook name mean? In particular, is `mlp_in` the pre-norm or the post-norm tensor?**
+  Decided 2026-12-10: post-norm. `mlp_in` is the tensor the MLP's first layer receives, which candle-mi 0.2.3 captures as `MlpPre` (`src/transformer/mod.rs`, after the pre-MLP norm). If the pre-norm residual is ever needed, it gets its own name, `resid_mid`. Appendix B defines every hook name. Recorded in SPEC.md §B.4.4 and §5.1. The five model hook rules wait in `formats/pending.json` for I-9 in `docs/plan-spec-fixes.md` (L7), and `hook.synthetic` for the store format's schema (L8).
+- **P1-4. What layer and hook do synthetic stores have?**
+  Decided 2026-12-10: layer `0` and hook `synthetic`, which only synthetic stores and their dictionaries use. Recorded in SPEC.md §B.4.3 (rule `id.site`), §B.4.4, §B.6.2 and §B.12.4.
+- **A-17a. Reserve an ID form for dictionaries that read one hook and write another, before core 1.0?**
+  Decided 2026-12-10: yes, broadly. A non-empty site segment that isn't `<layer>.<hook>` but uses only `[a-z0-9._-]` is reserved: readers reject it as unsupported, not malformed. Phase 5 chooses the form for transcoders and cross-layer transcoders. Recorded in SPEC.md §B.4.3 (rule `id.site-reserved`).
 - **Cy1–Cy4**, four of the dependency analysis's cycles, are resolved by the order of `docs/plan-spec-fixes.md`, not yet by referents:
   - Cy1 by stating the short-form rule abstractly in L5 and binding it to FVF fields in L10 (P2a-7b);
   - Cy2 by N3 above together with N4 (L3);
@@ -33,14 +47,6 @@ The plan points here. With the Decided section above, this table holds every "Ow
 
 | ID | Question | Layer |
 |---|---|---|
-| P0-2 | Canonical JSON: cite RFC 8785, or write a custom rule? | L2 |
-| N5 | How numbers that RFC 8785 can't hold exactly are written in hashed JSON: u64 values above 2^53, constants that start as f32. Or are they stored as tensors instead? | L2 |
-| P0-10 | Is the width written with a `k` suffix if and only if it is an exact multiple of 1,024? | L2 |
-| P0-17 | The canonical decimal forms of seed, layer and index (`s042` or `s42`) | L2 |
-| P0-9 | Is Matryoshka an `arch`, or a training scheme over an inner activation? | L2 |
-| N6 | What each hook name means, stated normatively in Appendix B. In particular, is `mlp_in` the pre-norm or the post-norm tensor? (review C-4) | L2 |
-| P1-4 | The layer and hook names of synthetic stores | L2 |
-| A-17a | Reserve an ID form for two-hook transcoders before core 1.0? | L2 |
 | P0-1 | The `encoder` key names and enum values | L3 |
 | P1-7 | BatchTopK's θ: its shape, and where it is stored | L3 |
 | P0-4a | Extra tensors in a dictionary file: rejected, or hashed? | L3 |

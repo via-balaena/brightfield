@@ -1,0 +1,1071 @@
+{
+  "op": "id.parse-feature",
+  "vectors": [
+    {
+      "id": "spec-example",
+      "rules": [
+        "id.feature",
+        "id.model-ref",
+        "id.name",
+        "id.site",
+        "id.dict-id",
+        "id.arch",
+        "id.width",
+        "id.number",
+        "id.index"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-3f9a1c08b2d4:4821"
+      },
+      "expected": {
+        "outcome": "accept",
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 12,
+        "hook": "resid_post",
+        "arch": "topk",
+        "width": 16384,
+        "seed": 42,
+        "hash12": "3f9a1c08b2d4",
+        "index": 4821
+      },
+      "note": "The single-model example in \u00a7B.4.3."
+    },
+    {
+      "id": "spec-example-two-models",
+      "rules": [
+        "id.feature",
+        "id.model-ref"
+      ],
+      "input": {
+        "text": "smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s42-9c0d1e5a7f31:17"
+      },
+      "expected": {
+        "outcome": "accept",
+        "models": [
+          {
+            "model_short": "smollm2-135m",
+            "rev7": "12ab34c"
+          },
+          {
+            "model_short": "smollm2-135m-instruct",
+            "rev7": "56de78f"
+          }
+        ],
+        "layer": 6,
+        "hook": "resid_post",
+        "arch": "topk",
+        "width": 4096,
+        "seed": 42,
+        "hash12": "9c0d1e5a7f31",
+        "index": 17
+      },
+      "note": "The two-model example in \u00a7B.4.3."
+    },
+    {
+      "id": "dictionary-reference",
+      "rules": [
+        "id.feature"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "accept",
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 12,
+        "hook": "resid_post",
+        "arch": "topk",
+        "width": 16384,
+        "seed": 42,
+        "hash12": "3f9a1c08b2d4",
+        "index": null
+      }
+    },
+    {
+      "id": "hook-resid-pre",
+      "rules": [
+        "id.site"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/0.resid_pre/relu-512-s1-3f9a1c08b2d4:0"
+      },
+      "expected": {
+        "outcome": "accept",
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 0,
+        "hook": "resid_pre",
+        "arch": "relu",
+        "width": 512,
+        "seed": 1,
+        "hash12": "3f9a1c08b2d4",
+        "index": 0
+      }
+    },
+    {
+      "id": "hook-attn-out",
+      "rules": [
+        "id.site",
+        "id.arch"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/3.attn_out/batchtopk-2k-s7-3f9a1c08b2d4:5"
+      },
+      "expected": {
+        "outcome": "accept",
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 3,
+        "hook": "attn_out",
+        "arch": "batchtopk",
+        "width": 2048,
+        "seed": 7,
+        "hash12": "3f9a1c08b2d4",
+        "index": 5
+      }
+    },
+    {
+      "id": "hook-mlp-in",
+      "rules": [
+        "id.site",
+        "id.arch"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/3.mlp_in/jumprelu-2k-s7-3f9a1c08b2d4:5"
+      },
+      "expected": {
+        "outcome": "accept",
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 3,
+        "hook": "mlp_in",
+        "arch": "jumprelu",
+        "width": 2048,
+        "seed": 7,
+        "hash12": "3f9a1c08b2d4",
+        "index": 5
+      }
+    },
+    {
+      "id": "hook-mlp-out",
+      "rules": [
+        "id.site"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/3.mlp_out/topk-2k-s7-3f9a1c08b2d4:5"
+      },
+      "expected": {
+        "outcome": "accept",
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 3,
+        "hook": "mlp_out",
+        "arch": "topk",
+        "width": 2048,
+        "seed": 7,
+        "hash12": "3f9a1c08b2d4",
+        "index": 5
+      }
+    },
+    {
+      "id": "hook-synthetic-at-layer-0",
+      "rules": [
+        "id.site"
+      ],
+      "input": {
+        "text": "sparse-1@0a1b2c3/0.synthetic/relu-512-s1-3f9a1c08b2d4:7"
+      },
+      "expected": {
+        "outcome": "accept",
+        "models": [
+          {
+            "model_short": "sparse-1",
+            "rev7": "0a1b2c3"
+          }
+        ],
+        "layer": 0,
+        "hook": "synthetic",
+        "arch": "relu",
+        "width": 512,
+        "seed": 1,
+        "hash12": "3f9a1c08b2d4",
+        "index": 7
+      },
+      "note": "A synthetic store's site; the model reference holds the case ID."
+    },
+    {
+      "id": "hook-synthetic-at-layer-1",
+      "rules": [
+        "id.site"
+      ],
+      "input": {
+        "text": "sparse-1@0a1b2c3/1.synthetic/relu-512-s1-3f9a1c08b2d4:7"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "width-1k",
+      "rules": [
+        "id.width",
+        "id.index"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4:1023"
+      },
+      "expected": {
+        "outcome": "accept",
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 1,
+        "hook": "resid_post",
+        "arch": "topk",
+        "width": 1024,
+        "seed": 1,
+        "hash12": "3f9a1c08b2d4",
+        "index": 1023
+      }
+    },
+    {
+      "id": "width-not-a-multiple",
+      "rules": [
+        "id.width",
+        "id.index"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-16000-s1-3f9a1c08b2d4:15999"
+      },
+      "expected": {
+        "outcome": "accept",
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 1,
+        "hook": "resid_post",
+        "arch": "topk",
+        "width": 16000,
+        "seed": 1,
+        "hash12": "3f9a1c08b2d4",
+        "index": 15999
+      }
+    },
+    {
+      "id": "width-multiple-without-k",
+      "rules": [
+        "id.width"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-16384-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "P0-10: 16,384 is written only as 16k."
+    },
+    {
+      "id": "width-fraction-with-k",
+      "rules": [
+        "id.width",
+        "id.number"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-15.625k-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "width-zero",
+      "rules": [
+        "id.width"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-0-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "width-zero-k",
+      "rules": [
+        "id.width"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-0k-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "width-uppercase-k",
+      "rules": [
+        "id.width"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-16K-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "width-leading-zero",
+      "rules": [
+        "id.width",
+        "id.number"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-016k-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "width-largest-k",
+      "rules": [
+        "id.width",
+        "id.number"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-8796093022207k-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "accept",
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 1,
+        "hook": "resid_post",
+        "arch": "topk",
+        "width": 9007199254739968,
+        "seed": 1,
+        "hash12": "3f9a1c08b2d4",
+        "index": null
+      },
+      "note": "8796093022207 \u00d7 1,024 is the largest multiple of 1,024 below 2^53."
+    },
+    {
+      "id": "width-two-to-the-53-k",
+      "rules": [
+        "id.width"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-8796093022208k-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "width-largest",
+      "rules": [
+        "id.width",
+        "id.number"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-9007199254740991-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "accept",
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 1,
+        "hook": "resid_post",
+        "arch": "topk",
+        "width": 9007199254740991,
+        "seed": 1,
+        "hash12": "3f9a1c08b2d4",
+        "index": null
+      }
+    },
+    {
+      "id": "seed-zero",
+      "rules": [
+        "id.number"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s0-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "accept",
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 1,
+        "hook": "resid_post",
+        "arch": "topk",
+        "width": 1024,
+        "seed": 0,
+        "hash12": "3f9a1c08b2d4",
+        "index": null
+      }
+    },
+    {
+      "id": "seed-leading-zero",
+      "rules": [
+        "id.number"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s042-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "P0-17: seed 42 is written only as s42."
+    },
+    {
+      "id": "seed-largest",
+      "rules": [
+        "id.number"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s9007199254740991-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "accept",
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 1,
+        "hook": "resid_post",
+        "arch": "topk",
+        "width": 1024,
+        "seed": 9007199254740991,
+        "hash12": "3f9a1c08b2d4",
+        "index": null
+      }
+    },
+    {
+      "id": "seed-two-to-the-53",
+      "rules": [
+        "id.number"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s9007199254740992-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "seed-uppercase-s",
+      "rules": [
+        "id.dict-id"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-S42-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "seed-missing",
+      "rules": [
+        "id.number"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "layer-leading-zero",
+      "rules": [
+        "id.site",
+        "id.number"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/012.resid_post/topk-1k-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "seed-arabic-indic-digits",
+      "rules": [
+        "id.number"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s\u0664\u0662-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "width-fullwidth-digits",
+      "rules": [
+        "id.width",
+        "id.number"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-\uff11\uff16k-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "index-arabic-indic-digit",
+      "rules": [
+        "id.index",
+        "id.number"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4:\u0661"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "layer-arabic-indic-digits",
+      "rules": [
+        "id.site",
+        "id.number"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/\u0661\u0662.resid_post/topk-1k-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "index-leading-zero",
+      "rules": [
+        "id.index",
+        "id.number"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4:0482"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "index-five-thousand-digits",
+      "rules": [
+        "id.index",
+        "id.number"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4:99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "index-equal-to-width",
+      "rules": [
+        "id.index"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4:1024"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "index-empty",
+      "rules": [
+        "id.index"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4:"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "index-with-sign",
+      "rules": [
+        "id.index",
+        "id.number"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4:+1"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "hash12-uppercase",
+      "rules": [
+        "id.dict-id"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3F9A1C08B2D4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "hash12-eleven",
+      "rules": [
+        "id.dict-id"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "hash12-thirteen",
+      "rules": [
+        "id.dict-id"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d40"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "dictionary-id-five-parts",
+      "rules": [
+        "id.dict-id"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4-x"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "rev7-uppercase",
+      "rules": [
+        "id.model-ref"
+      ],
+      "input": {
+        "text": "gemma-2-2b@A1B2C3D/1.resid_post/topk-1k-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "rev7-eight",
+      "rules": [
+        "id.model-ref"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d4/1.resid_post/topk-1k-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "model-short-uppercase",
+      "rules": [
+        "id.name"
+      ],
+      "input": {
+        "text": "Gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "model-short-leading-dot",
+      "rules": [
+        "id.name"
+      ],
+      "input": {
+        "text": "..@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A name starts with a letter or a digit, so a case ID is never . or .."
+    },
+    {
+      "id": "model-short-underscore",
+      "rules": [
+        "id.name"
+      ],
+      "input": {
+        "text": "gemma_2@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "model-short-with-dots",
+      "rules": [
+        "id.name"
+      ],
+      "input": {
+        "text": "qwen2.5-0.5b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "accept",
+        "models": [
+          {
+            "model_short": "qwen2.5-0.5b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 1,
+        "hook": "resid_post",
+        "arch": "topk",
+        "width": 1024,
+        "seed": 1,
+        "hash12": "3f9a1c08b2d4",
+        "index": null
+      }
+    },
+    {
+      "id": "three-models",
+      "rules": [
+        "id.feature"
+      ],
+      "input": {
+        "text": "a@a1b2c3d~b@a1b2c3d~c@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "empty-model",
+      "rules": [
+        "id.feature",
+        "id.name"
+      ],
+      "input": {
+        "text": "~b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "no-site",
+      "rules": [
+        "id.feature"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/topk-1k-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "site-uppercase",
+      "rules": [
+        "id.site"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.Resid_post/topk-1k-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "site-empty",
+      "rules": [
+        "id.site",
+        "id.site-reserved"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d//topk-1k-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "arch-uppercase",
+      "rules": [
+        "id.arch"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/TopK-1k-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "arch-underscore",
+      "rules": [
+        "id.arch"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/matryoshka_batchtopk-1k-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "arch-starts-with-digit",
+      "rules": [
+        "id.arch"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/1topk-1k-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "surrounding-space",
+      "rules": [
+        "id.name"
+      ],
+      "input": {
+        "text": " gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "arch-matryoshka",
+      "rules": [
+        "id.arch"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/matryoshka-16k-s42-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      },
+      "note": "P0-9: Matryoshka is a way of training, not an arch."
+    },
+    {
+      "id": "arch-undefined",
+      "rules": [
+        "id.arch"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/gated-16k-s42-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "hook-undefined",
+      "rules": [
+        "id.site"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/12.resid_mid/topk-16k-s42-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "site-transcoder-form",
+      "rules": [
+        "id.site-reserved"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/12.mlp_in-12.mlp_out/topk-16k-s42-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      },
+      "note": "A-17a: one possible form for a dictionary that reads one site and writes another."
+    },
+    {
+      "id": "site-layer-only",
+      "rules": [
+        "id.site-reserved"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/12/topk-16k-s42-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "site-hook-only",
+      "rules": [
+        "id.site-reserved"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/mlp_in/topk-16k-s42-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "site-two-dots",
+      "rules": [
+        "id.site-reserved"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/12.mlp_in.x/topk-16k-s42-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "malformed-wins-over-unsupported-arch",
+      "rules": [
+        "id.arch",
+        "id.width"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/matryoshka-16384-s42-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "malformed-wins-over-reserved-site",
+      "rules": [
+        "id.site-reserved",
+        "id.index"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/12.mlp_in-12.mlp_out/topk-1k-s1-3f9a1c08b2d4:1024"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "malformed-wins-over-undefined-hook",
+      "rules": [
+        "id.site"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/012.resid_mid/topk-1k-s1-3f9a1c08b2d4"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    }
+  ]
+}

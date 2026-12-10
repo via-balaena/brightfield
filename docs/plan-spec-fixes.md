@@ -42,7 +42,7 @@ Where everything else lives:
   - The conformance harness, which L1 needs for B.2's rules: `version.check` vectors, run by `brightfield-formats`' tests and by `scripts/conformance/check.py`, and invalid vector files that both must reject.
 
 ### L2 — Atoms: encodings, grammars, names
-- **Findings:** P0-2 with N5 (canonical JSON, and numbers it can't represent exactly; also what §B.5's `integer` admits, and how vector files carry numbers, which §B.13 doesn't allow yet), P0-10, P0-17, P0-16, P0-9, N6 with C-4's hook semantics (what each hook name means), P1-4, P0-13a, P3-11a, A-17a.
+- **Findings:** P0-2 with N5 (canonical JSON, and numbers it can't represent exactly; also what §B.5's `integer` admits, and how vector files carry numbers), P0-10, P0-17, P0-16, P0-9, N6 with C-4's hook semantics (what each hook name means), P1-4, P0-13a, P3-11a, A-17a.
 - **Referents:**
   - Canonical-bytes vectors: RFC 8785's published cases, plus `1e-7`, `é`, `-0` and 2^53+1.
   - Grammar vectors: string → valid or invalid, with the parsed fields.
@@ -51,6 +51,7 @@ Where everything else lives:
 ### L3 — Schemas of the content that gets hashed
 - **Findings:** P0-1, P1-6a, P0-5, P1-7, P0-4a, N4, N14, P1-2a, P1-3a, P0-6a with N8, and I-6.
 - **A rule L1 changed:** §7.2's `hash12` covers the encoder and normalization settings (P0-20). It gets its ID and vectors here.
+- **From L2:** Matryoshka's prefix sizes are recorded in the manifest, outside the hashed `encoder` (P0-9). A hashed setting whose value is an array is stored as a tensor, not in JSON, and the schemas say which settings are f32 (N5). Whether JSON Schema's `integer` accepts `1.0`, which rule `json.integer` rejects, hasn't been checked.
 - **Referents:**
   - JSON Schemas, with valid and invalid instances.
   - Equivalence vectors: the same dictionary written differently gives the same hash.
@@ -88,8 +89,9 @@ Where everything else lives:
 
 ### L7 — Phase 0 remainder: core, model wrapper, candle-mi facts
 - **Spec first:**
-  - Rewrite the Phase 0 checklist with C-1…C-9, I-3 and I-4. For C-4 and C-7, L7 closes the candle-mi facts, and L2 and L6 close their spec rules.
+  - Rewrite the Phase 0 checklist with C-1…C-9, I-3 and I-4, including C-4's Brightfield-owned TransformerLens name map. For C-4 and C-7, L7 closes the candle-mi facts. L2 wrote C-4's hook rules, which get their referents here (I-9); L6 closes C-7's spec rules.
   - Give P1-11's "within tolerance" a number, from measured CPU vs CUDA logits.
+  - Settle I-9, and give §B.4.4's five model hook rules the referents it chooses.
 - **Then code:**
   - `brightfield-core`: config, errors, provenance capture with secret redaction.
   - `brightfield-model`: wraps candle-mi, with `default-features = false`.
@@ -104,6 +106,7 @@ Where everything else lives:
 - **L8 — Containers, FVF syntax, metric definitions** (start of Phase 1).
   - Findings: P1-13b, P1-14, P1-15, P1-18, P2b-1, P2b-2, P1-5, P2a-14, P2a-10a, P2a-11, P2a-12, P2a-16, P2a-6a, E-7, A-13, P1-10b, P2a-13, and whether FVF's `##fvf_version` and its sidecar's `format_version` must agree.
   - Rules L1 changed, which get their IDs and vectors here: where `COV_A` and `COV_B` come from (P2a-5), and the `null` examples (P2b-12).
+  - From L2: `hook.synthetic`'s vectors, with the store format's schema; I-10, I-11 and I-13.
   - Referents:
     - fixture stores and maps;
     - FVF round trips with hostile LABEL and INFO text;
@@ -127,7 +130,7 @@ Where everything else lives:
   - Questions: S5–S8, S21.
 - **L12 — Truth sets (Phase 3).**
   - Findings: P3-1 first (question S9), then P3-2…P3-6, P3-8…P3-10, P3-11b and P3-12b.
-  - Open items: N12, N13, I-8.
+  - Open items: N12, N13, I-8, I-12.
   - Questions: S4, S9–S14.
 - **L13 — Extensions (Phase 4–5).**
   - Findings: A-5…A-12, A-16, A-17b, A-18, P3-7, I-2.
@@ -136,7 +139,7 @@ Where everything else lives:
 
 ## Found after the review
 
-L1's inventory of values the spec states in more than one place found I-1 to I-6, and L1's fresh review found I-7 and I-8. No review finding names them. Each is fixed by the layer shown.
+L1's inventory of values the spec states in more than one place found I-1 to I-6, L1's fresh review found I-7 and I-8, and L2's fresh review found I-9 to I-13. No review finding names them. Each is fixed by the layer shown.
 
 | ID | Disagreement | Layer |
 |---|---|---|
@@ -148,6 +151,11 @@ L1's inventory of values the spec states in more than one place found I-1 to I-6
 | I-6 | §B.6.3 says the weights hash is computed over exactly the listed tensors; §B.4.2 also hashes the encoder and normalization settings | L3 |
 | I-7 | §8's knockout example reads `prompts/panel.jsonl`; the §5 tree keeps prompt panels in `panels/` | L9 |
 | I-8 | §8's bench example writes to `bench/results`, inside the directory of truth-set packages; §11 checks results into `docs/bench/` | L12 |
+| I-9 | §B.13 counts a vector only when `brightfield-formats` and the Python reference both compute it, and gives `brightfield-formats` no dependency on models or GPUs. How §B.4.4's five model hook rules get referents is open | L7 |
+| I-10 | §B.6.1's `features.parquet` stores `index` as u32; §B.4 allows a width up to 2^53 − 1 | L8 |
+| I-11 | §6.5.4 patches residual-stream hooks or the tensors components add to the residual stream; `mlp_in`, the MLP's input after its norm (§B.4.4), is neither | L8 |
+| I-12 | §5, §8 and §11 name the toy package's directory `bench/toy-v0`; §B.12.1 names a package's directory `planted-v1.bench/` | L12 |
+| I-13 | §B.6.2 names store tensors `L<layer>.<hook>` without saying the layer is written as a §B.4 number | L8 |
 
 ## Verification (each layer)
 

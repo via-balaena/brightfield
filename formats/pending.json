@@ -3,6 +3,30 @@
     {
       "rule": "version.hash-scheme-recorded",
       "reason": "Its vectors validate manifests, which need the manifest schemas (docs/plan-spec-fixes.md, L6)."
+    },
+    {
+      "rule": "hook.resid-pre",
+      "reason": "No referent yet: §B.13 counts only vectors that brightfield-formats and the Python reference both compute, and gives brightfield-formats no dependency on models or GPUs. How these rules get referents is I-9 in docs/plan-spec-fixes.md, settled in L7."
+    },
+    {
+      "rule": "hook.attn-out",
+      "reason": "No referent yet: §B.13 counts only vectors that brightfield-formats and the Python reference both compute, and gives brightfield-formats no dependency on models or GPUs. How these rules get referents is I-9 in docs/plan-spec-fixes.md, settled in L7."
+    },
+    {
+      "rule": "hook.mlp-in",
+      "reason": "No referent yet: §B.13 counts only vectors that brightfield-formats and the Python reference both compute, and gives brightfield-formats no dependency on models or GPUs. How these rules get referents is I-9 in docs/plan-spec-fixes.md, settled in L7."
+    },
+    {
+      "rule": "hook.mlp-out",
+      "reason": "No referent yet: §B.13 counts only vectors that brightfield-formats and the Python reference both compute, and gives brightfield-formats no dependency on models or GPUs. How these rules get referents is I-9 in docs/plan-spec-fixes.md, settled in L7."
+    },
+    {
+      "rule": "hook.resid-post",
+      "reason": "No referent yet: §B.13 counts only vectors that brightfield-formats and the Python reference both compute, and gives brightfield-formats no dependency on models or GPUs. How these rules get referents is I-9 in docs/plan-spec-fixes.md, settled in L7."
+    },
+    {
+      "rule": "hook.synthetic",
+      "reason": "Its vectors validate activation-store manifests, which need the store format's schema (docs/plan-spec-fixes.md, L8)."
     }
   ]
 }
