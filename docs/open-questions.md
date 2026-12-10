@@ -1,0 +1,132 @@
+# Open questions
+
+Each entry gives:
+- the question;
+- where it came from: review finding IDs from `docs/reviews/spec-v0.14/REVIEW.md`, or the N and Cy items defined in `docs/reviews/spec-v0.14/dependency-analysis.md`;
+- what settles it, and when.
+
+When an entry is settled, record the outcome and its referent (vector, test, measurement) under it, and keep the entry.
+
+## Decided
+
+- **N1. Who computes the expected values in conformance vectors?**
+  Decided 2026-12-09: `brightfield-formats` and an independent Python reference in `scripts/conformance/`. A vector counts only when both agree. Recorded in CLAUDE.md (decision 2) and SPEC.md §5.4; the first vectors that test it arrive in L2.
+- **N3. May dictionary and feature IDs change before formats 1.0?**
+  Decided 2026-12-09: yes. IDs record a hash-scheme version, and a pre-1.0 formats bump may change them, with vectors updated in the same PR. Stable from 1.0. Recorded in CLAUDE.md (decision 5); the scheme-version field is L1 work (P0-14).
+
+- **Cy1–Cy4**, four of the dependency analysis's cycles, are resolved by the order of `docs/plan-spec-fixes.md`, not yet by referents:
+  - Cy1 by stating the short-form rule abstractly in L5 and binding it to FVF fields in L10 (P2a-7b);
+  - Cy2 by N3 above together with N4 (L3);
+  - Cy3 by N3 above;
+  - Cy4 by deciding N8 in L3.
+
+## Owner decisions, asked at the start of the layer that makes them
+
+The plan points here. With the Decided section above, this table holds every "Owner decides" item of the dependency analysis's L0–L5 and F (this plan's L1–L7). N4 is one of its L0 items; this plan decides it in L3 (see Expected revisits). Later layers add their rows when they are planned in detail.
+
+| ID | Question | Layer |
+|---|---|---|
+| N2 | How rules are named so a script can link every normative rule to its vectors | L1 |
+| P0-15 | When the spec text and a computed vector disagree, which one wins? | L1 |
+| P2a-1 | Where the statistics review checkpoint goes, given that Phase 2a's diff work depends on it | L1 |
+| P2a-19 | The go/no-go criterion for Phase 2a | L1 |
+| P0-2 | Canonical JSON: cite RFC 8785, or write a custom rule? | L2 |
+| N5 | How numbers that RFC 8785 can't hold exactly are written in hashed JSON: u64 values above 2^53, constants that start as f32. Or are they stored as tensors instead? | L2 |
+| P0-10 | Is the width written with a `k` suffix if and only if it is an exact multiple of 1,024? | L2 |
+| P0-17 | The canonical decimal forms of seed, layer and index (`s042` or `s42`) | L2 |
+| P0-9 | Is Matryoshka an `arch`, or a training scheme over an inner activation? | L2 |
+| N6 | What each hook name means, stated normatively in Appendix B. In particular, is `mlp_in` the pre-norm or the post-norm tensor? (review C-4) | L2 |
+| P1-4 | The layer and hook names of synthetic stores | L2 |
+| A-17a | Reserve an ID form for two-hook transcoders before core 1.0? | L2 |
+| P0-1 | The `encoder` key names and enum values | L3 |
+| P1-7 | BatchTopK's θ: its shape, and where it is stored | L3 |
+| P0-4a | Extra tensors in a dictionary file: rejected, or hashed? | L3 |
+| P1-3a | Does `generator.json` give each feature its own sparsity? | L3 |
+| P0-6a | Which sections of `tokenizer.json` the tokenizer hash covers, including `post_processor` | L3 |
+| N4 | In hashed JSON, are keys at their default value omitted or written out? If written out, every additive field changes every hash. | L3 |
+| N8 | Where `token_pos` starts, and whether BOS and other special tokens count in the tokenizer hash and in the per-document token-ID gate (review P0-6, A-4, P1-19) | L3, applied in L6 |
+| N14 | Should the weights hash include dtype? With it, re-saving a dictionary from F32 to BF16 changes its ID. | L3 |
+| P0-7 | Which files define a local model's identity | L4 |
+| P0-8 | Does the synthetic `rev7` hash raw bytes with an allowlist, or canonical content? | L4 |
+| N9 | Is a planted tiny model identified by its shipped weights or by its recipe, and what is its `model_repo`? | L4 |
+| N10 | How directory inputs (stores, corpora) are hashed, given that manifests contain `created` | L4 |
+| P0-11 | The manifest `kind` values, and the name of the hub-alias field | L6 |
+| P1-9 | The maximum sequence length, and how longer texts are chunked | L6 |
+| N7 | When long texts are split into chunks, is a chunk a "document" for bootstraps and for joining paired stores? | L6 |
+| P2a-9 | On a corpus mismatch between compared runs, reject or warn? | L6 |
+| P1-19 | Is BOS prepended by default? | L6 |
+| P1-10a | How a corpus is identified | L6 |
+| C-7 | Allow or block the Hugging Face token stored on disk by `hf auth login`, which candle-mi's downloader reads | L6 |
+| C-6 | Keep InterpBench with a custom backend, or drop it | L7 |
+| C-9 | Is the arm64 Mac a supported development target? | L7 |
+| N12 | The evidence-flag criteria (P, K, R, C) arrive in Phase 4. `.bfmap` could reach 1.0 at the end of Phase 3. Fix the criteria first, or keep those fields provisional? | L12 |
+| N13 | Is a call one feature per FVF row, or a set of features? Depends on S9. | L12 |
+
+## Statistics and truth-set design: settled by experiment (decision 4)
+
+The reviewers' simulations used their own stated assumptions. They show that a mechanism exists, not how large it is on real models.
+
+- **S1 (P2a-2).** Is `same-dict`'s `doc_bootstrap_z` calibrated near the minimum count (20 firings, 10 documents)? The review's simulation found a rejection rate of 0.0087 at nominal 0.001 with about 24 firings in 12 documents.
+  - Settled by: a Rust simulation kept as a regression test, plus A versus A on disjoint document halves of a SmolLM2 statistics store, against a pass bound registered before the run.
+  - When: Phase 2a (L10).
+- **S2 (P2a-3).** Does subtracting the median log ratio turn unchanged features into calls when many features shift?
+  - Settled by: measuring the fraction of shifted features on SmolLM2 vs -Instruct, then comparing with the sham pair's trend.
+  - When: Phase 2a (L10), re-checked in Phase 3.
+- **S3 (P2a-4).** Does KL recovery against random feature sets separate real calls from a selection by coverage alone? A reviewer's quadratic surrogate says it may not.
+  - Settled by: a baseline matched on activation-change mass, computed on SmolLM2.
+  - When: Phase 2a (L10).
+- **S4 (N11).** SmolLM2 has no pair of models with no change between them, so a null for continued training exists only with Phase 3's sham pairs. The Phase 2 gate is recorded as provisional until then.
+  - Settled by: re-running the Phase 2 gate statistics on sham pairs.
+  - When: Phase 3 (L12).
+- **S5 (P2b-3, P2b-4).** The `match` score includes the activation correlation r. Does r fall as coverage changes, so that large shifts are never matched? And is r undefined (0/0) for sparse features on the 500-document evaluation store?
+  - Settled by: firing counts from Phase 1 maps, and a simulation comparing alternatives such as decoder cosine alone or correlation over positions where both features are active.
+  - When: L11.
+- **S6 (P2b-5).** Does the BIC rule detect whether best-match scores are bimodal? In the review, two components beat one on three unimodal samples.
+  - Settled by: replicate match-score distributions from Phase 1, with candidate tests (dip test, bootstrap likelihood ratio) checked by simulation.
+  - When: L11.
+- **S7 (P2b-6).** Does the `match` null share the observed comparison's noise? A and B both use seed 42, and every null comparison shares A-s42.
+  - Settled by: holding out one replicate of A as "B" in Phase 2b.
+  - When: L11.
+- **S8 (P2b-7, P2b-8).** For the `diff-sae` null: is pooling standardized nulls valid when null shapes differ between latents? And do raw h_B − h_A directions mostly carry the mean shift, or include the latent's own direction?
+  - Settled by: null shapes measured in Phase 2b, plus simulation.
+  - When: L11.
+- **S9 (P3-1, N13).** Can a single-feature call reach |cos| ≥ 0.8 with a truth direction that is a mean difference? If a mechanism is spread evenly over m orthogonal features, the best single-feature cosine is 1/√m.
+  - Settled by: a pilot planted pair, measuring how many features carry each planted mechanism.
+  - When: Phase 3 (L12), before the rest of the truth-set design.
+- **S10 (P3-2, P3-3, P3-5).** Did each plant take effect? How is the SHIFT `effect` computed? A `same-dict` DEL needs zero firings, so a weakened mechanism is never a DEL. Planted-diff matching is neither one-to-one nor sign-aware.
+  - Settled by: a per-plant behavioural check in the pilot.
+  - When: L12.
+- **S11 (P3-4).** Don't-care regions: how many principal components, centred or not, and which wins when a call matches both an expected row and a don't-care row?
+  - Settled by: the pilot's sham.
+  - When: L12.
+- **S12 (P3-6).** Can the observed false discovery rate on truth sets check Benjamini–Hochberg, when real collateral changes count as incorrect?
+  - Settled by: a calibration on null pairs only (A vs A, A vs a replicate, the sham).
+  - When: L12.
+- **S13 (P3-9).** How long does the bench take on CPU?
+  - Settled by: the Phase 0 throughput of a tiny transformer, and the Phase 2b null sizes.
+  - When: L12.
+- **S14 (P3-10, P3-11).** Which bootstrap gives the calibration confidence intervals, and does the gate use point estimates or interval bounds?
+  - Settled by: a coverage simulation.
+  - When: L12.
+- **S15 (A-5, A-6).** Which metric does attribution-patching triage use? (A reviewer found KL's gradient is zero at the unmodified model.) And what is the saturation fix for feature nodes?
+  - Settled by: not designed yet; designed when L13 is planned in detail.
+  - When: Phase 4 (L13).
+- **S16 (A-9, A-10).** Does ICC need to keep sets where the feature is never active? Is `surface_form` reachable under mean pooling?
+  - Settled by: not designed yet; designed when L13 is planned in detail.
+  - When: Phase 4 (L13).
+- **S17 (A-7).** A single child currently satisfies the SPLIT/MERGE criterion. What is the minimum number of children, and the R² definition?
+  - Settled by: not designed yet; designed when L13 is planned in detail.
+  - When: Phase 4 (L13).
+
+## Expected revisits
+
+Places where a later layer can reopen an earlier one. When one happens, the change goes through the earlier layer's vectors and version bump, inside the later PR.
+
+- **N4 and P0-14.** If N4 (L3) writes keys at their default value out, a field added in a MINOR version changes the hash of every dictionary hashed after it, even one that leaves the field at its default. That reopens P0-14's MINOR rule (L1). The dependency analysis puts N4 before P0-14.
+- **Cy5.** If a statistics fix needs whole documents resampled, the chunking rule (L6) changes.
+- **Cy6.** The normalization chosen for h_B (L10) changes what loss recovered on B means (L8).
+- **Cy7.** If S9 leads to truths that are subspaces, calls may need several features, which reopens the FVF row model.
+- **Cy8.** Phase 3 can change statistics defaults and FVF test and null names, so that vocabulary has to stay extensible within a MAJOR version.
+- **Cy9.** Changing the `match` score (S5) reopens the evidence for Phase 1's default architecture and for FQ v0.
+- **Cy10.** The measured cost of a `B_rest` run (review C-2) may force a redesign of the null, which changes the FVF `null` key and S13.
+- **Cy11.** Whether the Phase 2 gate is valid can only be checked at L12 (S4).

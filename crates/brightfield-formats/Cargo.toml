@@ -1,0 +1,12 @@
+[package]
+name = "brightfield-formats"
+# Tracks the formats version of SPEC.md Appendix B (§5.5), which is Draft 0.3. Nothing of it
+# is implemented yet. Unpublished until the formats reach 1.0.
+version = "0.3.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+# SPEC.md §5.5: no candle, candle-mi, CUDA or other Brightfield crate here. The Quality Gate's
+# dependency-tree step checks for the crate names its comment lists.
+[dependencies]
