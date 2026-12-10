@@ -287,6 +287,11 @@ def model_short_from_repo(repo):
     return short if is_name(short) else None
 
 
+def rev7_from_revision(revision):
+    """Rule id.rev7-from-revision: the rev7 of a full git commit ID, or None."""
+    return revision[:7] if lower_hex(revision, 40) or lower_hex(revision, 64) else None
+
+
 def width_from_text(text):
     """Rule id.width: k if and only if a multiple of 1,024."""
     if text.endswith("k"):
@@ -380,6 +385,17 @@ def id_model_short(inp):
     return {"outcome": "reject"} if short is None else {"outcome": "accept", "model_short": short}
 
 
+def revision_input(inp):
+    """Input for id.rev7 (§B.4.1)."""
+    one_key(inp, "revision", lambda v: isinstance(v, str))
+
+
+def id_rev7(inp):
+    """Operation id.rev7 (§B.4.1)."""
+    rev7 = rev7_from_revision(inp["revision"])
+    return {"outcome": "reject"} if rev7 is None else {"outcome": "accept", "rev7": rev7}
+
+
 def id_parse_package_ref(inp):
     """Operation id.parse-package-ref (§B.4.5)."""
     package, at, version = inp["text"].partition("@")
@@ -396,6 +412,7 @@ OPERATIONS = {
     "json.read-integer": (text_input, json_read_integer),
     "id.parse-feature": (text_input, id_parse_feature),
     "id.model-short": (repo_input, id_model_short),
+    "id.rev7": (revision_input, id_rev7),
     "id.parse-package-ref": (text_input, id_parse_package_ref),
 }
 

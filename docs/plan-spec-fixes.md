@@ -89,7 +89,7 @@ Where everything else lives:
 
 ### L7 — Phase 0 remainder: core, model wrapper, candle-mi facts
 - **Spec first:**
-  - Rewrite the Phase 0 checklist with C-1…C-9, I-3 and I-4. For C-4 and C-7, L7 closes the candle-mi facts, and L2 and L6 close their spec rules.
+  - Rewrite the Phase 0 checklist with C-1…C-9, I-3 and I-4, including C-4's Brightfield-owned TransformerLens name map. For C-4 and C-7, L7 closes the candle-mi facts. L2 wrote C-4's hook rules, which get their referents here (I-9); L6 closes C-7's spec rules.
   - Give P1-11's "within tolerance" a number, from measured CPU vs CUDA logits.
   - Settle I-9, and give §B.4.4's five model hook rules the referents it chooses.
 - **Then code:**
@@ -151,9 +151,9 @@ L1's inventory of values the spec states in more than one place found I-1 to I-6
 | I-6 | §B.6.3 says the weights hash is computed over exactly the listed tensors; §B.4.2 also hashes the encoder and normalization settings | L3 |
 | I-7 | §8's knockout example reads `prompts/panel.jsonl`; the §5 tree keeps prompt panels in `panels/` | L9 |
 | I-8 | §8's bench example writes to `bench/results`, inside the directory of truth-set packages; §11 checks results into `docs/bench/` | L12 |
-| I-9 | §B.13 counts a vector only when `brightfield-formats` and the Python reference both compute it, and `brightfield-formats` can't load a model (§5.5), so §B.4.4's five model hook rules can't get conformance vectors as written | L7 |
+| I-9 | §B.13 counts a vector only when `brightfield-formats` and the Python reference both compute it, and gives `brightfield-formats` no dependency on models or GPUs. How §B.4.4's five model hook rules get referents is open | L7 |
 | I-10 | §B.6.1's `features.parquet` stores `index` as u32; §B.4 allows a width up to 2^53 − 1 | L8 |
-| I-11 | §6.5.4 patches residual-stream hooks or component outputs; `mlp_in`, the MLP's input after its norm (§B.4.4), is neither | L8 |
+| I-11 | §6.5.4 patches residual-stream hooks or the tensors components add to the residual stream; `mlp_in`, the MLP's input after its norm (§B.4.4), is neither | L8 |
 | I-12 | §5, §8 and §11 name the toy package's directory `bench/toy-v0`; §B.12.1 names a package's directory `planted-v1.bench/` | L12 |
 | I-13 | §B.6.2 names store tensors `L<layer>.<hook>` without saying the layer is written as a §B.4 number | L8 |
 

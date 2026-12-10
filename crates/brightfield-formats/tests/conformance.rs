@@ -286,6 +286,19 @@ fn id_model_short(input: &Value) -> Value {
     }
 }
 
+/// Input for `id.rev7` (§B.4.1): `{"revision": <string>}`.
+fn revision_input(input: &Value) -> Result<(), Invalid> {
+    one_key(input, "revision", Value::is_string)
+}
+
+/// Operation `id.rev7` (§B.4.1).
+fn id_rev7(input: &Value) -> Value {
+    match id::rev7_from_revision(input["revision"].as_str().unwrap()) {
+        Some(rev7) => json!({"outcome": "accept", "rev7": rev7}),
+        None => reject(),
+    }
+}
+
 /// Operation `id.parse-package-ref` (§B.4.5).
 fn id_parse_package_ref(input: &Value) -> Value {
     match id::parse_package_ref(input["text"].as_str().unwrap()) {
@@ -306,6 +319,7 @@ fn operation(op: &str) -> Option<Operation> {
         "json.read-integer" => Some((text_input, json_read_integer)),
         "id.parse-feature" => Some((text_input, id_parse_feature)),
         "id.model-short" => Some((repo_input, id_model_short)),
+        "id.rev7" => Some((revision_input, id_rev7)),
         "id.parse-package-ref" => Some((text_input, id_parse_package_ref)),
         _ => None,
     }

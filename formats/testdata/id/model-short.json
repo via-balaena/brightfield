@@ -128,7 +128,7 @@
         "outcome": "accept",
         "model_short": "a--b"
       },
-      "note": "One - for each character, so two in a row stay two."
+      "note": "One - for each code point, so two in a row stay two."
     },
     {
       "id": "dots-kept",
@@ -185,7 +185,37 @@
         "outcome": "accept",
         "model_short": "caf-"
       },
-      "note": "One - for each character outside [a-z0-9.-]."
+      "note": "U+00E9 is one code point, so one -."
+    },
+    {
+      "id": "combining-accent",
+      "rules": [
+        "id.model-short-from-repo",
+        "id.name"
+      ],
+      "input": {
+        "repo": "org/cafe\u0301"
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "cafe-"
+      },
+      "note": "e then U+0301 COMBINING ACUTE ACCENT: two code points, and no normalization, so cafe-, where accented-letter gives caf-."
+    },
+    {
+      "id": "combining-accent-inside",
+      "rules": [
+        "id.model-short-from-repo",
+        "id.name"
+      ],
+      "input": {
+        "repo": "a\u0301b"
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "a-b"
+      },
+      "note": "U+0301 is a code point of its own, so one -."
     },
     {
       "id": "non-ascii-first",
@@ -240,7 +270,7 @@
         "outcome": "accept",
         "model_short": "x-"
       },
-      "note": "U+1F600 is one character, so one -."
+      "note": "U+1F600 is one code point, so one -."
     },
     {
       "id": "emoji-first",
@@ -254,6 +284,21 @@
       "expected": {
         "outcome": "reject"
       }
+    },
+    {
+      "id": "regional-indicator-pair",
+      "rules": [
+        "id.model-short-from-repo",
+        "id.name"
+      ],
+      "input": {
+        "repo": "x\ud83c\uddfa\ud83c\uddf8"
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "x--"
+      },
+      "note": "U+1F1FA U+1F1F8, two regional indicators: two code points, so two -."
     },
     {
       "id": "leading-dot",

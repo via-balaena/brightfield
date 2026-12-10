@@ -30,11 +30,11 @@ When an entry is settled, record the outcome and its referent (vector, test, mea
 - **P0-9. Is Matryoshka an `arch`, or a training scheme over an inner activation?**
   Decided 2026-12-10: a training scheme. `arch` names how the encoder computes: `relu`, `topk`, `batchtopk` or `jumprelu`. Matryoshka's prefix sizes are recorded in the dictionary's manifest, outside the hashed `encoder` (L3, P0-1). Recorded in SPEC.md §B.4.2 (rule `id.arch`), §B.6.3 and §6.2.
 - **N6. What does each hook name mean? In particular, is `mlp_in` the pre-norm or the post-norm tensor?**
-  Decided 2026-12-10: post-norm. `mlp_in` is the tensor the MLP's first layer receives, which candle-mi 0.2.3 captures as `MlpPre` (`src/transformer/mod.rs`, after the pre-MLP norm). If the pre-norm residual is ever needed, it gets its own name, `resid_mid`. Appendix B defines every hook name. Recorded in SPEC.md §B.4.4 and §5.1. The hook rules wait in `formats/pending.json`; how they get referents is I-9 in `docs/plan-spec-fixes.md` (L7).
+  Decided 2026-12-10: post-norm. `mlp_in` is the tensor the MLP's first layer receives, which candle-mi 0.2.3 captures as `MlpPre` (`src/transformer/mod.rs`, after the pre-MLP norm). If the pre-norm residual is ever needed, it gets its own name, `resid_mid`. Appendix B defines every hook name. Recorded in SPEC.md §B.4.4 and §5.1. The five model hook rules wait in `formats/pending.json` for I-9 in `docs/plan-spec-fixes.md` (L7), and `hook.synthetic` for the store format's schema (L8).
 - **P1-4. What layer and hook do synthetic stores have?**
   Decided 2026-12-10: layer `0` and hook `synthetic`, which only synthetic stores and their dictionaries use. Recorded in SPEC.md §B.4.3 (rule `id.site`), §B.4.4, §B.6.2 and §B.12.4.
 - **A-17a. Reserve an ID form for dictionaries that read one hook and write another, before core 1.0?**
-  Decided 2026-12-10: yes, broadly. A site segment that isn't `<layer>.<hook>` but uses only `[a-z0-9._-]` is reserved: readers reject it as unsupported, not malformed. Phase 5 chooses the form for transcoders and cross-layer transcoders. Recorded in SPEC.md §B.4.3 (rule `id.site-reserved`).
+  Decided 2026-12-10: yes, broadly. A non-empty site segment that isn't `<layer>.<hook>` but uses only `[a-z0-9._-]` is reserved: readers reject it as unsupported, not malformed. Phase 5 chooses the form for transcoders and cross-layer transcoders. Recorded in SPEC.md §B.4.3 (rule `id.site-reserved`).
 - **Cy1–Cy4**, four of the dependency analysis's cycles, are resolved by the order of `docs/plan-spec-fixes.md`, not yet by referents:
   - Cy1 by stating the short-form rule abstractly in L5 and binding it to FVF fields in L10 (P2a-7b);
   - Cy2 by N3 above together with N4 (L3);

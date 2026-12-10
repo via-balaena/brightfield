@@ -86,6 +86,19 @@
       "note": "RFC 8785 Appendix E's object and the canonical form the RFC gives for it."
     },
     {
+      "id": "rfc8785-lone-surrogate",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "\"\\udead\""
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "RFC 8785 section 3.2.2.2's note: a lone surrogate such as U+DEAD MUST cause an error."
+    },
+    {
       "id": "whitespace",
       "rules": [
         "json.canonical"

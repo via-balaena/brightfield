@@ -395,8 +395,7 @@
     {
       "id": "width-two-to-the-53-k",
       "rules": [
-        "id.width",
-        "id.number"
+        "id.width"
       ],
       "input": {
         "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-8796093022208k-s1-3f9a1c08b2d4"
@@ -871,7 +870,8 @@
     {
       "id": "site-empty",
       "rules": [
-        "id.site"
+        "id.site",
+        "id.site-reserved"
       ],
       "input": {
         "text": "gemma-2-2b@a1b2c3d//topk-1k-s1-3f9a1c08b2d4"

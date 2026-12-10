@@ -67,6 +67,12 @@ fn is_lower_hex(s: &str, len: usize) -> bool {
     s.len() == len && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
+/// Rule `id.rev7-from-revision`: the `rev7` of a Hub repository revision, or `None` when the
+/// revision isn't a full git commit ID (40 or 64 lowercase hex characters).
+pub fn rev7_from_revision(revision: &str) -> Option<&str> {
+    (is_lower_hex(revision, 40) || is_lower_hex(revision, 64)).then(|| &revision[..7])
+}
+
 /// `<model_short>@<rev7>` (rule `id.model-ref`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ModelRef {

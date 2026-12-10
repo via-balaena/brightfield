@@ -286,7 +286,7 @@ General rules:
 
 #### 6.5.4 Evaluation — KL recovery
 Does the diff explain real behavior? Let `h_A`, `h_B` be the two models' activations at the diffed layer on the same evaluation documents, and `B_rest(h)` run B's remaining layers from activation `h`.
-- **Residual-stream hooks only** (`resid_pre`, `resid_post`): for standard architectures, patching the residual stream at every position fully determines everything downstream, so the comparison is clean. Architectures where later layers reuse state computed earlier (e.g. shared key/value caches across layers, or per-layer embeddings) must be checked before this is assumed (Appendix A). For component hooks (`mlp_out`, `attn_out`), the patch is instead applied inside B's own forward pass (replace that component's output at that layer, keep everything else from B), and reports label it `component-patch KL recovery` so the two are never compared directly.
+- **Residual-stream hooks only** (`resid_pre`, `resid_post`): for standard architectures, patching the residual stream at every position fully determines everything downstream, so the comparison is clean. Architectures where later layers reuse state computed earlier (e.g. shared key/value caches across layers, or per-layer embeddings) must be checked before this is assumed (Appendix A). For component hooks (`mlp_out`, `attn_out`), the patch is instead applied inside B's own forward pass (replace the tensor that component adds to the residual stream at that layer, keep everything else from B), and reports label it `component-patch KL recovery` so the two are never compared directly.
 - **Baseline gap:** `G = KL(B(x) ‖ B_rest(h_A))`, computed per position over full evaluation documents and averaged; the distribution is reported, not just the mean.
 - **Patched gap:** `G' = KL(B(x) ‖ B_rest(h_A + Δ))`, where `Δ` is the explanation of the change for a set of variants. Decoder biases are excluded from variant contributions. A diff-SAE's decoder bias `b_dec` holds the average shift between the models, so it's reported separately as a **mean-shift term** (recovery from patching `b_dec` alone), next to the mean-difference baseline (§10.3). With `a^A`, `a^B` the feature activations computed on `h_A` and `h_B`:
 
@@ -721,6 +721,8 @@ Brightfield builds on or interoperates with:
 - Layer L2 of `docs/plan-spec-fixes.md`: encodings, grammars, and names. Appendix B goes to formats 0.5 (§B.14).
 - §5.1: the hook mapping, read from candle-mi 0.2.3's source. `mlp_in` is the input the MLP receives, after its norm.
 - §6.2: Matryoshka is a way of training, not an `arch`.
+- §6.5.4: a component patch replaces the tensor the component adds to the residual stream (§B.4.4).
+- §10.3: a truth-set package has a name and a version (§B.4.5).
 
 **v0.16**
 - Layer L1 of `docs/plan-spec-fixes.md`: conformance, versioning, traceability, and the plan's own rules. Appendix B goes to formats 0.4 (§B.14).
@@ -906,7 +908,7 @@ The key words MUST, MUST NOT, SHOULD, and MAY are used as in RFC 2119.
 | `pan-graph` | §B.6.6 | 0.5 | provisional until Phase 4 |
 | `invariance-report` | §B.6.7 | 0.5 | provisional until Phase 4 |
 
-- **Hash scheme:** the hashes and identifiers this appendix defines (§B.4, §B.9), and the canonical JSON they hash (§B.3), form one hash scheme, with an integer version, currently `2`. The version changes whenever one of those rules changes what it computes. Every manifest records, as `hash_scheme` (§B.5), the version its hashes and IDs were computed with. Before 1.0, a formats bump may change the scheme, and with it the IDs of existing dictionaries and features. From 1.0, a scheme change is a MAJOR change of every format. `rule:version.hash-scheme-recorded`
+- **Hash scheme:** the hashes and identifiers this appendix defines (§B.4, §B.9), and §B.3's rules for the JSON they hash (`json.integer`, `json.canonical`, `json.f32-exact`), form one hash scheme, with an integer version, currently `2`. The version changes whenever one of those rules changes what it computes. Every manifest records, as `hash_scheme` (§B.5), the version its hashes and IDs were computed with. Before 1.0, a formats bump may change the scheme, and with it the IDs of existing dictionaries and features. From 1.0, a scheme change is a MAJOR change of every format. `rule:version.hash-scheme-recorded`
 
 ### B.3 Common conventions
 
@@ -932,10 +934,11 @@ The key words MUST, MUST NOT, SHOULD, and MAY are used as in RFC 2119.
 
 #### B.4.1 Model reference
 `<model_short>@<rev7>`, where `rev7` is 7 lowercase hex characters. `rule:id.model-ref`
-- **Hub models:** `model_short` defaults to the repository name, which is the part of the repository ID after its last `/`, or the whole ID if it has none, with ASCII letters lowercased and every other character outside `[a-z0-9.-]` replaced by `-`, one for each character (e.g. `google/gemma-2-2b` → `gemma-2-2b`, `HuggingFaceTB/SmolLM2-135M` → `smollm2-135m`). If the result isn't a name, `--model-name` is required. `rule:id.model-short-from-repo` A user-supplied alias (`--model-name`) MAY replace it and is recorded in the manifest; an alias is a name. `rev7` is the first 7 characters of the repository revision, which is the git commit ID in lowercase hex, not one of this appendix's SHA-256 hashes. The full repository ID and revision MUST be recorded in the comparability key (§B.9).
+- **Hub models:** `model_short` defaults to the repository name, which is the part of the repository ID after its last `/`, or the whole ID if it has none, with ASCII letters lowercased and every other character outside `[a-z0-9.-]` replaced by `-`, one for each Unicode code point, with no normalization first (e.g. `google/gemma-2-2b` → `gemma-2-2b`, `HuggingFaceTB/SmolLM2-135M` → `smollm2-135m`). If the result isn't a name, `--model-name` is required. `rule:id.model-short-from-repo` A user-supplied alias (`--model-name`) MAY replace it and is recorded in the manifest; an alias is a name. `rev7` is the first 7 characters of the repository revision, which is the full git commit ID: 40 lowercase hex characters, or 64 in a repository that uses SHA-256 object IDs. It is not one of this appendix's SHA-256 hashes. `rule:id.rev7-from-revision` The full repository ID and revision MUST be recorded in the comparability key (§B.9).
 - **Local models:** `--model-name` is required and becomes `model_short`. `rev7` is the first 7 hex characters of the **local weights hash**: SHA-256 over the model's weight files (`*.safetensors`, `*.bin`, `*.pth`, `*.pt`, `*.gguf`, and their index files) in the model directory, using paths relative to that directory with `/` as the separator, sorted by their UTF-8 bytes. Each file contributes its path length (u64 little-endian), its path, its byte length (u64 little-endian), and its bytes. The comparability key records `model_repo: "local:<model-name>"` and the full hash as `model_revision`.
 - **Synthetic models** (truth-set generators): `model_short` is the case ID, and `rev7` comes from the local weights hash rule applied to the case's `generator/` directory (all files in it).
 - **Operation `id.model-short`** (§B.13): the input is an object with exactly one key, `repo`, a string holding a repository ID. The result is `{"outcome": "accept", "model_short": …}` with the default `model_short`, or `{"outcome": "reject"}` when that isn't a name.
+- **Operation `id.rev7`** (§B.13): the input is an object with exactly one key, `revision`, a string. The result is `{"outcome": "accept", "rev7": …}` when the string is a full git commit ID as rule `id.rev7-from-revision` describes, or `{"outcome": "reject"}`.
 
 #### B.4.2 Dictionary ID
 `<arch>-<width>-s<seed>-<hash12>`: four parts joined by `-`, where `hash12` is 12 lowercase hex characters. `rule:id.dict-id`
@@ -952,12 +955,12 @@ The key words MUST, MUST NOT, SHOULD, and MAY are used as in RFC 2119.
 - **Site** `<layer>.<hook>`: ASCII digits, then `.`, then a lowercase ASCII letter followed by lowercase letters, digits and `_`. The digits are the zero-based layer index, a number; the rest is the hook, one of the names §B.4.4 defines, and `synthetic` only with layer `0`. A hook of this form that §B.4.4 doesn't define is unsupported, not malformed. `rule:id.site`
 - **Reserved sites:** a non-empty site of any other form, made only of `[a-z0-9._-]`, is reserved for dictionaries that read one site and write another, such as transcoders (Phase 5). It is unsupported, not malformed. `rule:id.site-reserved`
 - `index`: the zero-based feature index, a number less than the dictionary's width. `rule:id.index`
-- **Dictionary reference:** a feature ID without `:<index>` identifies a whole dictionary; FVF headers use it (`map_a`, `diff_dicts`, `replicates`).
+- **Dictionary reference:** a feature ID without `:<index>` identifies a whole dictionary; FVF headers use it (§B.11.1).
 - **Short form** `:<index>` MAY be used inside a file whose header or manifest names the dictionary it refers to. When a header lists several dictionaries (e.g. two diff-SAE seeds), the short form refers to the **first** one listed.
 - **Operation `id.parse-feature`** (§B.13): the input is an object with exactly one key, `text`, a string. The result is `{"outcome": "reject", "reason": "malformed"}` when the text isn't a feature ID or a dictionary reference as §B.4 defines them; otherwise `{"outcome": "reject", "reason": "unsupported"}` when its `arch`, hook or site is one this appendix doesn't define; otherwise `{"outcome": "accept"}` with the parts: `models`, an array holding `{"model_short": …, "rev7": …}` for each model reference; `layer`, `hook`, `arch`, `width`, `seed` and `hash12`; and `index`, which is null for a dictionary reference. Numbers are integers, and `width` is the number of features.
 
 #### B.4.4 Hooks
-A hook names a tensor of `d_model` values per token position, at one layer `n` of a transformer whose layers each apply attention and then an MLP, each adding its output to the residual stream. A model whose layers are built otherwise isn't supported until its hooks are defined here.
+A hook names a tensor of `d_model` values per token position, at one layer `n` of a transformer whose layers each apply attention and then an MLP, each adding a tensor to the residual stream. A model whose layers are built otherwise isn't supported until its hooks are defined here.
 
 | Hook | Tensor at layer `n` |
 |---|---|
@@ -1280,11 +1283,11 @@ A `generator/` directory holds `generator.json` and `embedding.safetensors`, and
 ### B.14 Changelog
 
 **0.5** — JSON atoms and identifier grammars, with operations that test them (§B.13).
-- §B.3: integers in JSON are limited to ±(2^53 − 1); hashed JSON is canonical as RFC 8785 defines it; a value stored as an f32 is written as its exact f64 value. Vector files may hold integers (§B.13).
-- §B.4: grammars for names, numbers, model references, dictionary IDs, sites, feature IDs and package references, and when a reader rejects an identifier as malformed or as unsupported. Some identifiers 0.4 allowed are malformed now, `matryoshka` is no longer an `arch`, and a default `model_short` can differ from 0.4's. A repository revision is a git commit ID.
+- §B.3: integers in JSON are limited to ±(2^53 − 1); hashed JSON is canonical as RFC 8785 defines it, and nested at most 32 deep; a value stored as an f32 is written as its exact f64 value. Vector files may hold integers (§B.13).
+- §B.4: grammars for names, numbers, model references, dictionary IDs, sites, feature IDs and package references, and when a reader rejects an identifier as malformed or as unsupported. Some identifiers 0.4 allowed are malformed now, `matryoshka` is no longer an `arch`, and a default `model_short` can differ from 0.4's. A repository revision is a full git commit ID, of 40 or 64 lowercase hex characters.
 - §B.4.4: hooks are defined, including `synthetic` at layer 0.
 - §B.6.3: Matryoshka prefix sizes leave the hashed `encoder`.
-- The hash scheme goes to `2` (§B.2). Every format's version goes up: FVF to 0.8 and the others to 0.5.
+- The hash scheme goes to `2` (§B.2), and covers §B.3's rules for hashed JSON. Every format's version goes up: FVF to 0.8 and the others to 0.5.
 
 **0.4** — Versioning and conformance. Version strings have a syntax. Before 1.0 a reader accepts only the exact `0.x` versions it implements; from 1.0, any MINOR of a MAJOR it implements. Per-format versions are listed (§B.2) for the first time: every format is at 0.4 except FVF, which keeps its own numbering and goes to 0.7: one bump for formats 0.3's change to FVF, which didn't bump it, and for this version's. Every manifest records a hash-scheme version, `hash_scheme`, now `1`. §B.13 defines rule IDs, computed-value test vectors in a strict file format, two independent implementations, and vectors as authoritative when they disagree with the text. FVF: `COV_A` and `COV_B` come from the statistics stores, except in `DIFF` rows, and the `null` examples match §6.5.3.
 

@@ -6,23 +6,23 @@
     },
     {
       "rule": "hook.resid-pre",
-      "reason": "No referent yet: §B.13 counts only vectors that brightfield-formats and the Python reference both compute, and brightfield-formats can't load a model (§5.5). How these rules get referents is I-9 in docs/plan-spec-fixes.md, settled in L7."
+      "reason": "No referent yet: §B.13 counts only vectors that brightfield-formats and the Python reference both compute, and gives brightfield-formats no dependency on models or GPUs. How these rules get referents is I-9 in docs/plan-spec-fixes.md, settled in L7."
     },
     {
       "rule": "hook.attn-out",
-      "reason": "No referent yet: §B.13 counts only vectors that brightfield-formats and the Python reference both compute, and brightfield-formats can't load a model (§5.5). How these rules get referents is I-9 in docs/plan-spec-fixes.md, settled in L7."
+      "reason": "No referent yet: §B.13 counts only vectors that brightfield-formats and the Python reference both compute, and gives brightfield-formats no dependency on models or GPUs. How these rules get referents is I-9 in docs/plan-spec-fixes.md, settled in L7."
     },
     {
       "rule": "hook.mlp-in",
-      "reason": "No referent yet: §B.13 counts only vectors that brightfield-formats and the Python reference both compute, and brightfield-formats can't load a model (§5.5). How these rules get referents is I-9 in docs/plan-spec-fixes.md, settled in L7."
+      "reason": "No referent yet: §B.13 counts only vectors that brightfield-formats and the Python reference both compute, and gives brightfield-formats no dependency on models or GPUs. How these rules get referents is I-9 in docs/plan-spec-fixes.md, settled in L7."
     },
     {
       "rule": "hook.mlp-out",
-      "reason": "No referent yet: §B.13 counts only vectors that brightfield-formats and the Python reference both compute, and brightfield-formats can't load a model (§5.5). How these rules get referents is I-9 in docs/plan-spec-fixes.md, settled in L7."
+      "reason": "No referent yet: §B.13 counts only vectors that brightfield-formats and the Python reference both compute, and gives brightfield-formats no dependency on models or GPUs. How these rules get referents is I-9 in docs/plan-spec-fixes.md, settled in L7."
     },
     {
       "rule": "hook.resid-post",
-      "reason": "No referent yet: §B.13 counts only vectors that brightfield-formats and the Python reference both compute, and brightfield-formats can't load a model (§5.5). How these rules get referents is I-9 in docs/plan-spec-fixes.md, settled in L7."
+      "reason": "No referent yet: §B.13 counts only vectors that brightfield-formats and the Python reference both compute, and gives brightfield-formats no dependency on models or GPUs. How these rules get referents is I-9 in docs/plan-spec-fixes.md, settled in L7."
     },
     {
       "rule": "hook.synthetic",

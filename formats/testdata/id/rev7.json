@@ -1,0 +1,167 @@
+{
+  "op": "id.rev7",
+  "vectors": [
+    {
+      "id": "sha1-commit-id",
+      "rules": [
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "revision": "39b62a3f020cdd17922f4661c9ea9f77ad6b7bf5"
+      },
+      "expected": {
+        "outcome": "accept",
+        "rev7": "39b62a3"
+      },
+      "note": "A 40-character git commit ID; rev7 is its first 7 characters as they stand (P0-16)."
+    },
+    {
+      "id": "sha256-commit-id",
+      "rules": [
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "revision": "e5304c2f844099d1dc770126b348737cd460c8d5284ffc043c39a63c95ac5b7a"
+      },
+      "expected": {
+        "outcome": "accept",
+        "rev7": "e5304c2"
+      },
+      "note": "A git commit ID in a repository that uses SHA-256 object IDs."
+    },
+    {
+      "id": "branch-name",
+      "rules": [
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "revision": "main"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "short-commit-id",
+      "rules": [
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "revision": "39b62a3"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "Already 7 characters, but not a full commit ID."
+    },
+    {
+      "id": "uppercase",
+      "rules": [
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "revision": "39B62A3F020CDD17922F4661C9EA9F77AD6B7BF5"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "length-39",
+      "rules": [
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "revision": "39b62a3f020cdd17922f4661c9ea9f77ad6b7bf"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "length-41",
+      "rules": [
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "revision": "39b62a3f020cdd17922f4661c9ea9f77ad6b7bf50"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "length-63",
+      "rules": [
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "revision": "e5304c2f844099d1dc770126b348737cd460c8d5284ffc043c39a63c95ac5b7"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "length-65",
+      "rules": [
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "revision": "e5304c2f844099d1dc770126b348737cd460c8d5284ffc043c39a63c95ac5b7a0"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "non-hex-letter",
+      "rules": [
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "revision": "39b62a3f020cdd17922f4661c9ea9f77ad6b7bfg"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "fullwidth-digits",
+      "rules": [
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "revision": "\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11\uff11"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "U+FF11 FULLWIDTH DIGIT ONE is not ASCII."
+    },
+    {
+      "id": "trailing-newline",
+      "rules": [
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "revision": "39b62a3f020cdd17922f4661c9ea9f77ad6b7bf5\n"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "empty",
+      "rules": [
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "revision": ""
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    }
+  ]
+}
