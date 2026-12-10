@@ -32,8 +32,8 @@ jobs:
           persist-credentials: false
       - name: Install the toolchain rust-toolchain.toml pins
         run: rustup toolchain install && rustup show active-toolchain
-      # Saved and restored only under its exact key, with no restore-keys fallback: vbci's
-      # quality-gate.yml names the runs that decided it.
+      # Saved and restored only under its exact key, with no restore-keys fallback. The runs that
+      # decided it: via-balaena/vbci@912851a887, .github/workflows/quality-gate.yml lines 37-41.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
