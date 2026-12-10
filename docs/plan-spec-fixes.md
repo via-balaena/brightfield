@@ -42,7 +42,7 @@ Where everything else lives:
   - The conformance harness, which L1 needs for B.2's rules: `version.check` vectors, run by `brightfield-formats`' tests and by `scripts/conformance/check.py`, and invalid vector files that both must reject.
 
 ### L2 — Atoms: encodings, grammars, names
-- **Findings:** P0-2 with N5 (canonical JSON, and numbers it can't represent exactly; also what §B.5's `integer` admits, and how vector files carry numbers, which §B.13 doesn't allow yet), P0-10, P0-17, P0-16, P0-9, N6 with C-4's hook semantics (what each hook name means), P1-4, P0-13a, P3-11a, A-17a.
+- **Findings:** P0-2 with N5 (canonical JSON, and numbers it can't represent exactly; also what §B.5's `integer` admits, and how vector files carry numbers), P0-10, P0-17, P0-16, P0-9, N6 with C-4's hook semantics (what each hook name means), P1-4, P0-13a, P3-11a, A-17a.
 - **Referents:**
   - Canonical-bytes vectors: RFC 8785's published cases, plus `1e-7`, `é`, `-0` and 2^53+1.
   - Grammar vectors: string → valid or invalid, with the parsed fields.

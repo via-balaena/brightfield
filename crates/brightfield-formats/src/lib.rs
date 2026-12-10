@@ -3,4 +3,5 @@
 //! Each layer of `docs/plan-spec-fixes.md` adds the rules it settles, together with the
 //! conformance vectors in `formats/testdata/` that pin them (§B.13).
 
+pub mod json;
 pub mod version;

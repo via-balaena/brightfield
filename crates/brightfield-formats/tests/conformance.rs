@@ -9,6 +9,7 @@ use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use brightfield_formats::json as bf_json;
 use brightfield_formats::version::{self, FormatVersion, VersionError};
 use serde::de::{self, Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde_json::{Map, Value, json};
@@ -40,8 +41,10 @@ fn json_files(dir: &Path, out: &mut Vec<PathBuf>) {
 /// A vector file that §B.13 rejects: a reason code, and a message.
 type Invalid = (&'static str, String);
 
-/// A JSON value parsed as §B.13 requires: an object with a duplicate key, or any number, is
-/// an error. serde_json itself refuses unpaired surrogate escapes, `NaN` and `Infinity`.
+/// A JSON value parsed as §B.13 requires: an object with a duplicate key, or a number other
+/// than an integer as §B.3 defines one, is an error. serde_json itself refuses unpaired
+/// surrogate escapes, `NaN` and `Infinity`; it reads `-0`, a fraction or an exponent as an f64,
+/// and any other number as a u64 or i64.
 struct Strict(Value);
 
 impl<'de> Deserialize<'de> for Strict {
@@ -59,7 +62,7 @@ impl<'de> Visitor<'de> for StrictVisitor {
     type Value = Value;
 
     fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("JSON with no numbers and no duplicate keys")
+        f.write_str("JSON with no duplicate keys and no numbers but integers")
     }
     fn visit_unit<E>(self) -> Result<Value, E> {
         Ok(Value::Null)
@@ -73,14 +76,22 @@ impl<'de> Visitor<'de> for StrictVisitor {
     fn visit_string<E>(self, s: String) -> Result<Value, E> {
         Ok(Value::String(s))
     }
-    fn visit_i64<E: de::Error>(self, _: i64) -> Result<Value, E> {
-        Err(E::custom(NUMBER))
+    fn visit_i64<E: de::Error>(self, n: i64) -> Result<Value, E> {
+        if n.unsigned_abs() <= bf_json::MAX_INTEGER.unsigned_abs() {
+            Ok(Value::from(n))
+        } else {
+            Err(E::custom(format!("{NUMBER} beyond 2^53 - 1: {n}")))
+        }
     }
-    fn visit_u64<E: de::Error>(self, _: u64) -> Result<Value, E> {
-        Err(E::custom(NUMBER))
+    fn visit_u64<E: de::Error>(self, n: u64) -> Result<Value, E> {
+        if n <= bf_json::MAX_INTEGER.unsigned_abs() {
+            Ok(Value::from(n))
+        } else {
+            Err(E::custom(format!("{NUMBER} beyond 2^53 - 1: {n}")))
+        }
     }
-    fn visit_f64<E: de::Error>(self, _: f64) -> Result<Value, E> {
-        Err(E::custom(NUMBER))
+    fn visit_f64<E: de::Error>(self, x: f64) -> Result<Value, E> {
+        Err(E::custom(format!("{NUMBER} that isn't an integer: {x:?}")))
     }
     fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Value, A::Error> {
         let mut items = Vec::new();
@@ -176,11 +187,73 @@ fn version_check(input: &Value) -> Value {
     }
 }
 
+/// Input with exactly one key, `name`, whose value `valid` accepts.
+fn one_key(input: &Value, name: &str, valid: impl Fn(&Value) -> bool) -> Result<(), Invalid> {
+    match input.as_object() {
+        Some(object) if object.len() == 1 && object.get(name).is_some_and(valid) => Ok(()),
+        _ => Err((
+            "input",
+            format!("input must be an object with exactly one valid key, {name}"),
+        )),
+    }
+}
+
+/// Input for `json.canonicalize` and `json.read-integer` (§B.3): `{"text": <string>}`.
+fn text_input(input: &Value) -> Result<(), Invalid> {
+    one_key(input, "text", Value::is_string)
+}
+
+/// Input for `json.format-number` (§B.3): `{"bits": <8 or 16 lowercase hex digits>}`.
+fn bits_input(input: &Value) -> Result<(), Invalid> {
+    one_key(input, "bits", |v| {
+        v.as_str().is_some_and(|s| {
+            matches!(s.len(), 8 | 16) && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+        })
+    })
+}
+
+fn reject() -> Value {
+    json!({"outcome": "reject"})
+}
+
+/// Operation `json.canonicalize` (§B.3).
+fn json_canonicalize(input: &Value) -> Value {
+    match bf_json::canonicalize(input["text"].as_str().unwrap()) {
+        Ok(canonical) => json!({"outcome": "accept", "canonical": canonical}),
+        Err(_) => reject(),
+    }
+}
+
+/// Operation `json.format-number` (§B.3).
+fn json_format_number(input: &Value) -> Value {
+    let bits = input["bits"].as_str().unwrap();
+    let canonical = if bits.len() == 8 {
+        bf_json::number_f32(f32::from_bits(u32::from_str_radix(bits, 16).unwrap()))
+    } else {
+        bf_json::number(f64::from_bits(u64::from_str_radix(bits, 16).unwrap()))
+    };
+    match canonical {
+        Some(canonical) => json!({"outcome": "accept", "canonical": canonical}),
+        None => reject(),
+    }
+}
+
+/// Operation `json.read-integer` (§B.3).
+fn json_read_integer(input: &Value) -> Value {
+    match bf_json::integer(input["text"].as_str().unwrap()) {
+        Some(value) => json!({"outcome": "accept", "value": value}),
+        None => reject(),
+    }
+}
+
 type Operation = (fn(&Value) -> Result<(), Invalid>, fn(&Value) -> Value);
 
 fn operation(op: &str) -> Option<Operation> {
     match op {
         "version.check" => Some((version_check_input, version_check)),
+        "json.canonicalize" => Some((text_input, json_canonicalize)),
+        "json.format-number" => Some((bits_input, json_format_number)),
+        "json.read-integer" => Some((text_input, json_read_integer)),
         _ => None,
     }
 }

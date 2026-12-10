@@ -2,7 +2,7 @@
 name = "brightfield-formats"
 # MAJOR.MINOR is the formats version of SPEC.md Appendix B (§5.5); `cargo xtask versions`
 # checks that they match. Unpublished until the formats reach 1.0.
-version = "0.4.0"
+version = "0.5.0"
 edition.workspace = true
 license.workspace = true
 publish = false

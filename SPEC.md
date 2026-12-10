@@ -1,6 +1,6 @@
 # Brightfield — Genome-Style Mapping for Neural Networks
 
-**Status:** Draft v0.16 (see §17 changelog)
+**Status:** Draft v0.17 (see §17 changelog)
 **Formats:** normative definitions live in Appendix B, versioned separately (§5.5)
 **Language:** Rust, edition 2024, for everything users run. Python only in `scripts/`, where Rust has no reasonable equivalent (§5.4). Toolchain pinned in `rust-toolchain.toml` (candle-mi currently needs Rust 1.95+)
 **Primary dev workflow:** Claude Code
@@ -716,6 +716,9 @@ Brightfield builds on or interoperates with:
 
 ## 17. Changelog
 
+**v0.17**
+- Layer L2 of `docs/plan-spec-fixes.md`: encodings, grammars, and names. Appendix B goes to formats 0.5 (§B.14).
+
 **v0.16**
 - Layer L1 of `docs/plan-spec-fixes.md`: conformance, versioning, traceability, and the plan's own rules. Appendix B goes to formats 0.4 (§B.14).
 - §11: two review checkpoints, before Phase 2a and before Phase 2b. They replace the one before Phase 2b, whose premise that Phases 0–2a don't use the variant statistics was false. Phase 2a gets a go/no-go, which checks calibration only, and the go/no-go labeled Phase 2 is Phase 2b's, as are `match` and `diff-sae`; `same-dict` and flag `A` are Phase 2a's. The time box covers Phases 4–5 once they're planned, and §12's bench rule covers diffing and scoring from Phase 3, when diffs are first benchmarked.
@@ -863,7 +866,7 @@ Brightfield builds on or interoperates with:
 
 ## Appendix B. Formats specification (normative)
 
-**Formats version:** Draft 0.4, versioned separately from the rest of this spec (§B.2).
+**Formats version:** Draft 0.5, versioned separately from the rest of this spec (§B.2).
 **Scope:** file formats, identifiers, quality fields, and benchmark packages for mapping and diffing neural-network features.
 **Relationship to the tool:** this appendix is normative and independent of any implementation. The Brightfield tool described in the rest of this spec is one implementation; any program that reads and writes these formats and passes the conformance tests (§B.13) is conformant. When the formats reach 1.0, this appendix is published as a standalone document so other tools can adopt it without the rest of the spec.
 
@@ -889,18 +892,18 @@ The key words MUST, MUST NOT, SHOULD, and MAY are used as in RFC 2119.
 
 | `format` (§B.5) | Defined in | Version | Status |
 |---|---|---|---|
-| `activation-store` | §B.6.2 | 0.4 | core |
-| `bfdict` | §B.6.3 | 0.4 | core; crosscoder dictionaries provisional until Phase 4 |
-| `bfmap` | §B.6.1 | 0.4 | core |
-| `knockout-log` | §B.6.4 | 0.4 | core |
-| `fvf` | §B.11 | 0.7 | core; variant types first used in Phase 4 provisional until then |
-| `bench-package` | §B.12 | 0.4 | core |
-| `bench-results` | §B.12.3 | 0.4 | core |
-| `screen` | §B.6.5 | 0.4 | provisional until Phase 4 |
-| `pan-graph` | §B.6.6 | 0.4 | provisional until Phase 4 |
-| `invariance-report` | §B.6.7 | 0.4 | provisional until Phase 4 |
+| `activation-store` | §B.6.2 | 0.5 | core |
+| `bfdict` | §B.6.3 | 0.5 | core; crosscoder dictionaries provisional until Phase 4 |
+| `bfmap` | §B.6.1 | 0.5 | core |
+| `knockout-log` | §B.6.4 | 0.5 | core |
+| `fvf` | §B.11 | 0.8 | core; variant types first used in Phase 4 provisional until then |
+| `bench-package` | §B.12 | 0.5 | core |
+| `bench-results` | §B.12.3 | 0.5 | core |
+| `screen` | §B.6.5 | 0.5 | provisional until Phase 4 |
+| `pan-graph` | §B.6.6 | 0.5 | provisional until Phase 4 |
+| `invariance-report` | §B.6.7 | 0.5 | provisional until Phase 4 |
 
-- **Hash scheme:** the hashes and identifiers this appendix defines (§B.4, §B.9) form one hash scheme, with an integer version, currently `1`. The version changes whenever one of those rules changes what it computes. Every manifest records, as `hash_scheme` (§B.5), the version its hashes and IDs were computed with. Before 1.0, a formats bump may change the scheme, and with it the IDs of existing dictionaries and features. From 1.0, a scheme change is a MAJOR change of every format. `rule:version.hash-scheme-recorded`
+- **Hash scheme:** the hashes and identifiers this appendix defines (§B.4, §B.9) form one hash scheme, with an integer version, currently `2`. The version changes whenever one of those rules changes what it computes. Every manifest records, as `hash_scheme` (§B.5), the version its hashes and IDs were computed with. Before 1.0, a formats bump may change the scheme, and with it the IDs of existing dictionaries and features. From 1.0, a scheme change is a MAJOR change of every format. `rule:version.hash-scheme-recorded`
 
 ### B.3 Common conventions
 
@@ -908,6 +911,13 @@ The key words MUST, MUST NOT, SHOULD, and MAY are used as in RFC 2119.
 - **Hashes:** SHA-256, written as lowercase hex. Short forms use a prefix of the full hash; the length is stated wherever a short form is used.
 - **Timestamps:** RFC 3339 in UTC (e.g. `2026-12-09T19:30:00Z`).
 - **Floating point:** IEEE 754. Tensor dtypes use safetensors names (`F32`, `BF16`, ...).
+- **Integers in JSON:** a number with no fraction, no exponent and no minus sign on zero, from −9007199254740991 to 9007199254740991 (2^53 − 1), so that every implementation reads it exactly. `rule:json.integer`
+- **Canonical JSON:** where this appendix hashes JSON, it hashes the UTF-8 bytes of the value's canonical form, as RFC 8785 (the JSON Canonicalization Scheme) defines it: no whitespace; object members sorted by the UTF-16 code units of their names; strings and numbers written as ECMAScript writes them, so `-0` is written `0`, 10^−7 is written `1e-7`, and `é` is written as itself, not escaped. Hashed JSON has no duplicate member names, no unpaired surrogates, no number beyond the f64 range, and no value nested more than 32 deep, counting the top-level value as depth 1. `rule:json.canonical`
+- **f32 values in JSON:** a value stored as an f32 is written as the exact f64 value of that f32, so 0.1 stored as an f32 is written `0.10000000149011612`. `rule:json.f32-exact`
+- **Operations on JSON** (§B.13). Each result is `{"outcome": "reject"}`, or an object whose `outcome` is `"accept"`:
+  - `json.canonicalize`: the input is an object with exactly one key, `text`, a string holding JSON text (RFC 8259). The text is carried as a string so that the vector file's own parser can't change it first. Each number in it is read as the nearest f64, so `9007199254740993` becomes `9007199254740992`. The text is rejected when it isn't JSON or breaks rule `json.canonical`; otherwise the result's `canonical` is its canonical form, as a string.
+  - `json.format-number`: the input is an object with exactly one key, `bits`: 8 lowercase hex digits, the bits of an f32 with the most significant first, or 16 for an f64. NaN and the infinities are rejected; otherwise the result's `canonical` is the number as canonical JSON writes it.
+  - `json.read-integer`: the input is an object with exactly one key, `text`, a string. It is accepted when the string is exactly an integer as rule `json.integer` defines one, and the result's `value` is that integer.
 - **Missing values:** `null` in JSON and Parquet; `.` in tab-separated files.
 - **Licenses:** SPDX identifiers where one exists; otherwise a short name plus a URL.
 
@@ -926,7 +936,7 @@ The key words MUST, MUST NOT, SHOULD, and MAY are used as in RFC 2119.
 - `seed`: training seed, or `0` for imported dictionaries without one.
 - `hash12`: the first 12 hex characters (48 bits) of the **weights hash**. The full hash is in the dictionary manifest. Collisions are improbable at any realistic number of dictionaries; the validator still checks the full hash and reports a collision as an error rather than changing the ID.
 
-**Weights hash:** SHA-256 over the dictionary's tensors and settings in a canonical form, so re-saving the same dictionary doesn't change it and dictionaries that behave differently get different hashes. Sort tensor names by their UTF-8 bytes. For each tensor, append, in order: the name's byte length (u64 little-endian) and bytes; the dtype name's byte length (u64 little-endian) and bytes; the rank (u64 little-endian); each dimension (u64 little-endian); the data's byte length (u64 little-endian) and its raw little-endian bytes. Then append the byte length (u64 little-endian) and bytes of the canonical JSON (keys sorted, no whitespace, UTF-8) of the manifest's `encoder` and `input_normalization` objects (§B.6.3), since those change what the dictionary computes.
+**Weights hash:** SHA-256 over the dictionary's tensors and settings in a canonical form, so re-saving the same dictionary doesn't change it and dictionaries that behave differently get different hashes. Sort tensor names by their UTF-8 bytes. For each tensor, append, in order: the name's byte length (u64 little-endian) and bytes; the dtype name's byte length (u64 little-endian) and bytes; the rank (u64 little-endian); each dimension (u64 little-endian); the data's byte length (u64 little-endian) and its raw little-endian bytes. Then append the byte length (u64 little-endian) and bytes of the canonical JSON (§B.3) of the manifest's `encoder` and `input_normalization` objects (§B.6.3), since those change what the dictionary computes.
 
 #### B.4.3 Feature ID
 - **Single-model dictionaries:** `<model_ref>/<layer>.<hook>/<dict_id>:<index>`, e.g. `gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-3f9a1c08b2d4:4821`.
@@ -937,7 +947,7 @@ The key words MUST, MUST NOT, SHOULD, and MAY are used as in RFC 2119.
 
 ### B.5 Common manifest
 
-Every directory format (§B.6) and every standalone output has a manifest with at least:
+Every directory format (§B.6) and every standalone output has a manifest with at least the fields below. An `integer` is written as §B.3 defines integers in JSON.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -1066,7 +1076,7 @@ Every manifest's `comparability` object (or `comparability_a` and `comparability
 | `layers`, `hooks` | Where activations were read (lists; single-layer outputs have one entry each) |
 | `capture_dtype` | Precision the model ran in during capture |
 | `quantization` | `none` or the method used |
-| `tokenizer_hash` | SHA-256 of the canonical JSON (keys sorted, no whitespace) of the tokenizer's `model` (vocabulary and merges), `normalizer`, `pre_tokenizer`, and `added_tokens` sections from `tokenizer.json`. Chat templates and other configuration are excluded, since they don't change how text is tokenized. Null for synthetic models. |
+| `tokenizer_hash` | SHA-256 of the canonical JSON (§B.3) of the tokenizer's `model` (vocabulary and merges), `normalizer`, `pre_tokenizer`, and `added_tokens` sections from `tokenizer.json`. Chat templates and other configuration are excluded, since they don't change how text is tokenized. Null for synthetic models. |
 | `corpus` | `{id, hash, sampling}`; null for synthetic models |
 | `synthetic` | Whether activations came from a truth-set generator rather than a language model |
 
@@ -1144,7 +1154,7 @@ Space-aligned here for readability; real files use tabs. Rows are excerpts, so t
 
 A `same-dict` file (Phase 2a):
 ```
-##fvf_version=0.7
+##fvf_version=0.8
 ##diff_mode=same-dict
 ##map_a=smollm2-135m@12ab34c/6.resid_post/topk-16k-s42-3f9a1c08b2d4
 ##model_b=smollm2-135m-instruct@56de78f
@@ -1167,7 +1177,7 @@ SHIFT  :640       :640       .      .     .       low_count              0.00000
 
 A `diff-sae` file (Phase 2b):
 ```
-##fvf_version=0.7
+##fvf_version=0.8
 ##diff_mode=diff-sae
 ##diff_dicts=smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s42-9c0d1e5a7f31,smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s43-77a0b2c4e9d6
 ##model_a=smollm2-135m@12ab34c
@@ -1231,7 +1241,7 @@ A `generator/` directory holds `generator.json` and `embedding.safetensors`, and
 ### B.13 Conformance
 
 - **Rules:** a requirement that has an ID ends with it in a code span, after the prefix `rule:`. IDs are added section by section; `cargo xtask trace` lists the sections that have them. An ID is two or more segments joined by `.`; each segment is lowercase ASCII letters and digits, with single hyphens between words, as in `version.syntax`. IDs are names, not section numbers, so renumbering doesn't change them; a rule whose requirement changes gets a new ID. Statements about how this appendix itself changes carry no ID.
-- **Test vectors:** `formats/testdata/` holds vector files. A vector file is UTF-8 JSON, without a byte-order mark, with no duplicate keys, no unpaired surrogates in strings, no numbers (how numbers compare is defined when a vector first needs one), and no value nested more than 32 deep, counting the top-level object as depth 1. It is an object with exactly two keys: `op`, the operation its vectors exercise, and `vectors`, a non-empty array. Each vector is an object with `id`, a string unique in its file; `rules`, a non-empty array of the IDs it tests; `input`, valid input for the operation; `expected`; optionally `note`, a string; and no other keys. Both implementations reject a file that breaks any of this; `formats/invalid-vectors/` holds examples, each named for the reason it is rejected. Each operation is defined next to the rules it tests, as `version.check` is in §B.2. Validating a file is an operation too: each format's validation vectors give an input and the expected outcome.
+- **Test vectors:** `formats/testdata/` holds vector files. A vector file is UTF-8 JSON, without a byte-order mark, with no duplicate keys, no unpaired surrogates in strings, no number other than an integer (§B.3, rule `json.integer`), and no value nested more than 32 deep, counting the top-level object as depth 1. It is an object with exactly two keys: `op`, the operation its vectors exercise, and `vectors`, a non-empty array. Each vector is an object with `id`, a string unique in its file; `rules`, a non-empty array of the IDs it tests; `input`, valid input for the operation; `expected`; optionally `note`, a string; and no other keys. Both implementations reject a file that breaks any of this; `formats/invalid-vectors/` holds examples, each named for the reason it is rejected. Each operation is defined next to the rules it tests, as `version.check` is in §B.2. Validating a file is an operation too: each format's validation vectors give an input and the expected outcome.
 - **Every rule has a vector**, except the rules listed in `formats/pending.json`, each with the reason it has none yet.
 - **Two implementations:** a vector belongs to the conformance suite only when two independent implementations, written in different languages, compute its `expected` value: `brightfield-formats` and a reference implementation.
 - **Matching:** a result matches `expected` when the two are the same JSON value. Vectors check what an operation returns; the wording of error messages is tested by `brightfield-formats`' own tests.
@@ -1241,6 +1251,8 @@ A `generator/` directory holds `generator.json` and `embedding.safetensors`, and
 - **Conformant implementation:** one whose result matches `expected` for every vector in the suite, and whose outputs pass the validator.
 
 ### B.14 Changelog
+
+**0.5** — JSON atoms. Integers in JSON are limited to ±(2^53 − 1); hashed JSON is canonical as RFC 8785 defines it; and a value stored as an f32 is written as its exact f64 value (§B.3). The weights hash and the tokenizer hash use that canonical form, so the hash scheme goes to `2`. Vector files may hold integers (§B.13). Every format's version goes up: FVF to 0.8 and the others to 0.5.
 
 **0.4** — Versioning and conformance. Version strings have a syntax. Before 1.0 a reader accepts only the exact `0.x` versions it implements; from 1.0, any MINOR of a MAJOR it implements. Per-format versions are listed (§B.2) for the first time: every format is at 0.4 except FVF, which keeps its own numbering and goes to 0.7: one bump for formats 0.3's change to FVF, which didn't bump it, and for this version's. Every manifest records a hash-scheme version, `hash_scheme`, now `1`. §B.13 defines rule IDs, computed-value test vectors in a strict file format, two independent implementations, and vectors as authoritative when they disagree with the text. FVF: `COV_A` and `COV_B` come from the statistics stores, except in `DIFF` rows, and the `null` examples match §6.5.3.
 

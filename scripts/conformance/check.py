@@ -7,7 +7,9 @@ reason the file's name gives (the part before "--").
 """
 
 import json
+import math
 import re
+import struct
 import sys
 from pathlib import Path
 
@@ -79,8 +81,175 @@ def version_check(inp):
     return {"outcome": "reject", "reason": "unsupported"}  # rule version.reject-unsupported
 
 
+# §B.3, rule json.integer.
+MAX_INTEGER = 2**53 - 1
+INTEGER = re.compile(r"-?(0|[1-9][0-9]*)")
+
+
+def read_integer(text):
+    """The value of `text` when it is exactly an integer as rule json.integer defines one,
+    else None. The length check keeps int() under CPython's limit on digits."""
+    if INTEGER.fullmatch(text) is None or text == "-0" or len(text.lstrip("-")) > 16:
+        return None
+    value = int(text)
+    return value if abs(value) <= MAX_INTEGER else None
+
+
+class Reject(Exception):
+    """Input that rule json.canonical refuses."""
+
+
+def parse_for_canonical(text):
+    """Parses JSON text with the limits of rule json.canonical; each number becomes the nearest
+    float. Raises Reject."""
+
+    def members(pairs):
+        names = set()
+        for name, _ in pairs:
+            if name in names:
+                raise Reject(f"duplicate member name {name!r}")
+            names.add(name)
+        return dict(pairs)
+
+    def number(token):
+        x = float(token)  # correctly rounded
+        if math.isinf(x):
+            raise Reject(f"a number beyond the f64 range: {token}")
+        return x
+
+    def constant(name):
+        raise Reject(f"{name} is not JSON")
+
+    try:
+        value = json.loads(
+            text,
+            object_pairs_hook=members,
+            parse_int=number,
+            parse_float=number,
+            parse_constant=constant,
+        )
+    except (json.JSONDecodeError, RecursionError) as e:
+        raise Reject(str(e)) from None
+    strings, _, deepest = walk(value)
+    if any(0xD800 <= ord(c) <= 0xDFFF for s in strings for c in s):
+        raise Reject("an unpaired surrogate")
+    if deepest > MAX_DEPTH:
+        raise Reject(f"a value nested more than {MAX_DEPTH} deep")
+    return value
+
+
+def format_number(x):
+    """A finite float as ECMAScript writes it (RFC 8785), or None for NaN and the infinities.
+    repr() gives the shortest digits that read back as x."""
+    if math.isnan(x) or math.isinf(x):
+        return None
+    if x == 0:
+        return "0"  # -0 as well
+    if x < 0:
+        return "-" + format_number(-x)
+    mantissa, _, exponent = repr(x).partition("e")
+    whole, _, fraction = mantissa.partition(".")
+    digits = (whole + fraction).lstrip("0")
+    e = (int(exponent) if exponent else 0) - len(fraction)  # x = int(digits) * 10**e
+    stripped = digits.rstrip("0")
+    e += len(digits) - len(stripped)
+    digits = stripped
+    k = len(digits)
+    n = e + k  # x = 0.d1d2...dk * 10**n
+    if k <= n <= 21:
+        return digits + "0" * (n - k)
+    if 0 < n <= 21:
+        return digits[:n] + "." + digits[n:]
+    if -6 < n <= 0:
+        return "0." + "0" * -n + digits
+    sign = "-" if n - 1 < 0 else "+"
+    head = digits[0] + ("." + digits[1:] if k > 1 else "")
+    return f"{head}e{sign}{abs(n - 1)}"
+
+
+ESCAPES = {'"': '\\"', "\\": "\\\\", "\b": "\\b", "\f": "\\f", "\n": "\\n", "\r": "\\r", "\t": "\\t"}
+
+
+def format_string(s):
+    out = ['"']
+    for c in s:
+        if c in ESCAPES:
+            out.append(ESCAPES[c])
+        elif c < " ":
+            out.append(f"\\u{ord(c):04x}")
+        else:
+            out.append(c)
+    out.append('"')
+    return "".join(out)
+
+
+def canonical(value):
+    """RFC 8785 for a value parse_for_canonical returned."""
+    if value is None:
+        return "null"
+    if value is True:
+        return "true"
+    if value is False:
+        return "false"
+    if isinstance(value, float):
+        return format_number(value)
+    if isinstance(value, str):
+        return format_string(value)
+    if isinstance(value, list):
+        return "[" + ",".join(canonical(item) for item in value) + "]"
+    # UTF-16BE bytes sort in the order of UTF-16 code units.
+    names = sorted(value, key=lambda name: name.encode("utf-16-be"))
+    return "{" + ",".join(format_string(n) + ":" + canonical(value[n]) for n in names) + "}"
+
+
+def one_key(inp, name, valid):
+    if not isinstance(inp, dict) or set(inp) != {name} or not valid(inp[name]):
+        raise Invalid("input", f"input must be an object with exactly one valid key, {name}")
+
+
+def text_input(inp):
+    """Input for json.canonicalize and json.read-integer (§B.3)."""
+    one_key(inp, "text", lambda v: isinstance(v, str))
+
+
+BITS = re.compile(r"[0-9a-f]{8}|[0-9a-f]{16}")
+
+
+def bits_input(inp):
+    """Input for json.format-number (§B.3)."""
+    one_key(inp, "bits", lambda v: isinstance(v, str) and BITS.fullmatch(v) is not None)
+
+
+def json_canonicalize(inp):
+    """Operation json.canonicalize (§B.3)."""
+    try:
+        return {"outcome": "accept", "canonical": canonical(parse_for_canonical(inp["text"]))}
+    except Reject:
+        return {"outcome": "reject"}
+
+
+def json_format_number(inp):
+    """Operation json.format-number (§B.3). Unpacking an f32 into a Python float widens it
+    exactly (rule json.f32-exact)."""
+    bits = bytes.fromhex(inp["bits"])
+    (x,) = struct.unpack(">f" if len(bits) == 4 else ">d", bits)
+    text = format_number(x)
+    return {"outcome": "reject"} if text is None else {"outcome": "accept", "canonical": text}
+
+
+def json_read_integer(inp):
+    """Operation json.read-integer (§B.3)."""
+    value = read_integer(inp["text"])
+    return {"outcome": "reject"} if value is None else {"outcome": "accept", "value": value}
+
+
 # Operation name -> (input validator, operation).
-OPERATIONS = {"version.check": (version_check_input, version_check)}
+OPERATIONS = {
+    "version.check": (version_check_input, version_check),
+    "json.canonicalize": (text_input, json_canonicalize),
+    "json.format-number": (bits_input, json_format_number),
+    "json.read-integer": (text_input, json_read_integer),
+}
 
 
 def same(a, b):
@@ -104,11 +273,17 @@ def no_duplicate_keys(pairs):
 
 
 class Number:
-    """A number seen while parsing. It is reported once the whole file has parsed, so that text
-    like `01` or `1.` is a JSON syntax error here, as it is in serde_json."""
+    """A number §B.13 doesn't allow in a vector file: anything but an integer as rule
+    json.integer defines one. It is reported once the whole file has parsed, so that text like
+    `01` or `1.` is a JSON syntax error here, as it is in serde_json."""
 
     def __init__(self, text):
         self.text = text
+
+
+def vector_int(text):
+    value = read_integer(text)
+    return Number(text) if value is None else value
 
 
 def no_constant(name):
@@ -146,7 +321,7 @@ def load(data):
         doc = json.loads(
             text,
             object_pairs_hook=no_duplicate_keys,
-            parse_int=Number,
+            parse_int=vector_int,
             parse_float=Number,
             parse_constant=no_constant,
         )
