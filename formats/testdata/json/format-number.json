@@ -12,7 +12,8 @@
       "expected": {
         "outcome": "accept",
         "canonical": "0"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "minus-zero",
@@ -25,7 +26,8 @@
       "expected": {
         "outcome": "accept",
         "canonical": "0"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "smallest-subnormal",
@@ -38,7 +40,8 @@
       "expected": {
         "outcome": "accept",
         "canonical": "5e-324"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "smallest-subnormal-negative",
@@ -51,7 +54,8 @@
       "expected": {
         "outcome": "accept",
         "canonical": "-5e-324"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "largest",
@@ -64,7 +68,8 @@
       "expected": {
         "outcome": "accept",
         "canonical": "1.7976931348623157e+308"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "largest-negative",
@@ -77,7 +82,8 @@
       "expected": {
         "outcome": "accept",
         "canonical": "-1.7976931348623157e+308"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "two-to-the-53",
@@ -90,7 +96,8 @@
       "expected": {
         "outcome": "accept",
         "canonical": "9007199254740992"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "minus-two-to-the-53",
@@ -103,7 +110,8 @@
       "expected": {
         "outcome": "accept",
         "canonical": "-9007199254740992"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "about-two-to-the-68",
@@ -116,7 +124,8 @@
       "expected": {
         "outcome": "accept",
         "canonical": "295147905179352830000"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "nan",
@@ -128,7 +137,8 @@
       },
       "expected": {
         "outcome": "reject"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "infinity",
@@ -140,7 +150,8 @@
       },
       "expected": {
         "outcome": "reject"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "minus-infinity",
@@ -165,7 +176,8 @@
       "expected": {
         "outcome": "accept",
         "canonical": "9.999999999999997e+22"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "nearest-1e23",
@@ -178,7 +190,8 @@
       "expected": {
         "outcome": "accept",
         "canonical": "1e+23"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "above-1e23",
@@ -191,7 +204,8 @@
       "expected": {
         "outcome": "accept",
         "canonical": "1.0000000000000001e+23"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "below-1e21-two",
@@ -204,7 +218,8 @@
       "expected": {
         "outcome": "accept",
         "canonical": "999999999999999700000"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "below-1e21",
@@ -217,7 +232,8 @@
       "expected": {
         "outcome": "accept",
         "canonical": "999999999999999900000"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "nearest-1e21",
@@ -230,7 +246,8 @@
       "expected": {
         "outcome": "accept",
         "canonical": "1e+21"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "below-1e-6",
@@ -243,7 +260,8 @@
       "expected": {
         "outcome": "accept",
         "canonical": "9.999999999999997e-7"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "nearest-1e-6",
@@ -256,7 +274,8 @@
       "expected": {
         "outcome": "accept",
         "canonical": "0.000001"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "third-of-1e9-a",
@@ -269,7 +288,8 @@
       "expected": {
         "outcome": "accept",
         "canonical": "333333333.3333332"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "third-of-1e9-b",
@@ -282,7 +302,8 @@
       "expected": {
         "outcome": "accept",
         "canonical": "333333333.33333325"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "third-of-1e9-c",
@@ -295,7 +316,8 @@
       "expected": {
         "outcome": "accept",
         "canonical": "333333333.3333333"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "third-of-1e9-d",
@@ -308,7 +330,8 @@
       "expected": {
         "outcome": "accept",
         "canonical": "333333333.3333334"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "third-of-1e9-e",
@@ -321,7 +344,8 @@
       "expected": {
         "outcome": "accept",
         "canonical": "333333333.33333343"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "small-negative",
@@ -334,7 +358,8 @@
       "expected": {
         "outcome": "accept",
         "canonical": "-0.0000033333333333333333"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "needs-17-digits",
@@ -347,7 +372,8 @@
       "expected": {
         "outcome": "accept",
         "canonical": "1424953923781206.2"
-      }
+      },
+      "note": "From RFC 8785, Appendix B, Table 1."
     },
     {
       "id": "one-and-an-ulp",

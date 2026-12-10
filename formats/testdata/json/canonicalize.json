@@ -16,6 +16,76 @@
       "note": "The review's P0-2 example: Python's json.dumps with sort_keys writes 1e-07 and \\u00e9, serde_json writes 1e-7 and \u00e9. Canonical JSON writes the latter."
     },
     {
+      "id": "rfc8785-primitives",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\n  \"numbers\": [333333333.33333329, 1E30, 4.50,\n              2e-3, 0.000000000000000000000000001],\n  \"string\": \"\\u20ac$\\u000F\\u000aA'\\u0042\\u0022\\u005c\\\\\\\"\\/\",\n  \"literals\": [null, true, false]\n}"
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "{\"literals\":[null,true,false],\"numbers\":[333333333.3333333,1e+30,4.5,0.002,1e-27],\"string\":\"\u20ac$\\u000f\\nA'B\\\"\\\\\\\\\\\"/\"}"
+      },
+      "note": "RFC 8785 section 3.2.2's object. The expected result is section 3.2.3's canonical form without its display line wrap; its UTF-8 bytes are section 3.2.4's."
+    },
+    {
+      "id": "rfc8785-sorting",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\n  \"\\u20ac\": \"Euro Sign\",\n  \"\\r\": \"Carriage Return\",\n  \"\\ufb33\": \"Hebrew Letter Dalet With Dagesh\",\n  \"1\": \"One\",\n  \"\\ud83d\\ude00\": \"Emoji: Grinning Face\",\n  \"\\u0080\": \"Control\",\n  \"\\u00f6\": \"Latin Small Letter O With Diaeresis\"\n}"
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "{\"\\r\":\"Carriage Return\",\"1\":\"One\",\"\u0080\":\"Control\",\"\u00f6\":\"Latin Small Letter O With Diaeresis\",\"\u20ac\":\"Euro Sign\",\"\ud83d\ude00\":\"Emoji: Grinning Face\",\"\ufb33\":\"Hebrew Letter Dalet With Dagesh\"}"
+      },
+      "note": "RFC 8785 section 3.2.3's sorting test. The RFC gives the order of the values; the expected result writes the members in that order."
+    },
+    {
+      "id": "rfc8785-sorting-prefixes",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"ab\":3,\"aa\":2,\"a\":1,\"\":0}"
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "{\"\":0,\"a\":1,\"aa\":2,\"ab\":3}"
+      },
+      "note": "RFC 8785 section 3.2.3's order of names: \"\", \"a\", \"aa\", \"ab\". The RFC gives no object for it; this input lists the names in reverse."
+    },
+    {
+      "id": "rfc8785-wire-format",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\n  \"name\": \"John Doe\",\n  \"address\": \"2000 Sunset Boulevard\",\n  \"city\": \"Los Angeles\",\n  \"zip\": \"90001\",\n  \"state\": \"CA\"\n}"
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "{\"address\":\"2000 Sunset Boulevard\",\"city\":\"Los Angeles\",\"name\":\"John Doe\",\"state\":\"CA\",\"zip\":\"90001\"}"
+      },
+      "note": "RFC 8785 Appendix C's address record. The RFC gives the order of the names; the expected result writes the members in that order."
+    },
+    {
+      "id": "rfc8785-string-subtypes",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\n  \"time\": \"2019-01-28T07:45:10Z\",\n  \"big\": \"055\",\n  \"val\": 3.5\n}"
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "{\"big\":\"055\",\"time\":\"2019-01-28T07:45:10Z\",\"val\":3.5}"
+      },
+      "note": "RFC 8785 Appendix E's object and the canonical form the RFC gives for it."
+    },
+    {
       "id": "whitespace",
       "rules": [
         "json.canonical"
