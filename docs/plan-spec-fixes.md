@@ -1,30 +1,20 @@
 # Plan: fix the SPEC v0.14 review findings, most foundational layer first
 
-Approved 2026-12-09. When the plan changes, this file changes in the same PR as the work that
-changed it.
+When the plan changes, this file changes in the same PR as the work that changed it.
 
 Where everything else lives:
 - **`CLAUDE.md`:** the decisions behind this plan, when a layer counts as finished, and the working method.
 - **`docs/open-questions.md`:** the owner decisions each layer starts with, the statistics and truth-set questions (S1–S17), and the places where a later layer can reopen an earlier one.
 - **`docs/reviews/spec-v0.14/REVIEW.md`:** the 122 findings. Of these, 2 are Critical, 68 Major and 32 Minor, and 20 carry no severity (facts and editorial).
-- **`docs/reviews/spec-v0.14/dependency-analysis.md`:** how the findings depend on each other, which sets the order below. It also defines the N, Cy and a/b IDs. Its layer numbers are one lower than this file's.
-
-## Status
-
-Each layer's PR updates its own row.
-
-| Layer | State |
-|---|---|
-| L0 Setup | PR open |
-| L1–L13 | Not started |
+- **`docs/reviews/spec-v0.14/dependency-analysis.md`:** how the findings depend on each other, which sets the order below. It also defines the N, Cy and a/b IDs. Its header maps its layer numbers to this file's.
 
 ## Phase 0 layers
 
 ### L0 — Setup (closes no findings)
-- **Records.** SPEC.md v0.14 and REVIEW.md are committed unchanged. Then SPEC v0.15, which adds a §5.4 row for the Python conformance reference.
+- **Records.** SPEC.md v0.14 is committed unchanged, and REVIEW.md with only its notes on where the spec and the review's scripts are rewritten for the repo. Then SPEC v0.15, which adds a §5.4 row for the Python conformance reference.
 - **Docs.** CLAUDE.md, this plan, `docs/open-questions.md`, and the dependency analysis as a record.
 - **Workspace.** `crates/brightfield-cli` (`src/main.rs` moved there) and an empty `crates/brightfield-formats`.
-- **Quality Gate.** A step that fails when `brightfield-formats`' dependency tree holds candle, CUDA, Metal or Brightfield crates.
+- **Quality Gate.** A step that checks `brightfield-formats`' dependency tree against a list of crate names, which the workflow comment gives.
 - **Not yet.** What later layers need arrives with the first layer that gives it content:
   - `xtask`, in L1;
   - `formats/schemas/`, `formats/testdata/`, `scripts/conformance/`, `scripts/README.md` and their CI steps, in L2.
@@ -47,7 +37,7 @@ Each layer's PR updates its own row.
   - `xtask lint-defaults`: one table of defaults in the spec, checked against every other place each value is mentioned.
 
 ### L2 — Atoms: encodings, grammars, names
-- **Findings:** P0-2 with N5 (canonical JSON, and numbers it can't represent exactly), P0-10, P0-17, P0-16, P0-9, N6 with C-4 (what each hook name means), P1-4, P0-13a, P3-11a, A-17a.
+- **Findings:** P0-2 with N5 (canonical JSON, and numbers it can't represent exactly), P0-10, P0-17, P0-16, P0-9, N6 with C-4's hook semantics (what each hook name means), P1-4, P0-13a, P3-11a, A-17a.
 - **Referents:**
   - Canonical-bytes vectors: RFC 8785's published cases, plus `1e-7`, `é`, `-0` and 2^53+1.
   - Grammar vectors: string → valid or invalid, with the parsed fields.
@@ -68,13 +58,13 @@ Each layer's PR updates its own row.
     - fixture directory trees containing a `.DS_Store`, a nested directory, a symlink, an NFD file name and a pretty-printed `generator.json`;
     - `tokenizer.json` fixtures;
     - tiny dictionaries.
-  - "Must not match" vectors: one for each divergent reading in the review's `weights_hash.py`, `tokenizer_hash.py` and `local_hash.py`.
+  - "Must not match" vectors: one for each divergent reading in the review's `weights_hash.py`, `tokenizer_hash.py` and `local_hash.py`. These scripts are not in the repo; the owner has them.
 
 ### L5 — Composed identifiers and references
 - **Findings:**
   - Assembling model references, `dict_id` and feature IDs.
   - P2a-8.
-  - P2a-7a: the short-form rule, stated abstractly. B.11 binds it to FVF fields in L8, which resolves Cy1.
+  - P2a-7a: the short-form rule, stated abstractly. B.11 binds it to FVF fields in L10 (P2a-7b), which resolves Cy1.
   - P0-18, P0-19.
 - **Referents:**
   - ID vectors: components → string → parsed back.
@@ -82,7 +72,7 @@ Each layer's PR updates its own row.
   - An `xtask` check that every example ID in SPEC.md is computed from a fixture.
 
 ### L6 — Manifest, provenance, comparability, corpus/document/position semantics
-- **Findings:** P2a-17, P1-9 with N7, P1-19, P1-10a, P1-13a, N8 applied, P0-13b, P2a-9, A-4, P0-11 (bench kinds stay provisional until L12), P0-12b, P1-21, C-7.
+- **Findings:** P2a-17, P1-9 with N7, P1-19, P1-10a, P1-13a, N8 applied, P0-13b, P2a-9, A-4, P0-11 (bench kinds stay provisional until L12), P0-12b, P1-21, C-7's secrets policy.
 - **Referents:**
   - Manifest JSON Schemas.
   - Comparability vectors: (key A, key B, operation) → accept, warn or refuse.
@@ -91,7 +81,7 @@ Each layer's PR updates its own row.
 
 ### L7 — Phase 0 remainder: core, model wrapper, candle-mi facts
 - **Spec first:**
-  - Rewrite the Phase 0 checklist with C-1…C-9.
+  - Rewrite the Phase 0 checklist with C-1…C-9. For C-4 and C-7, L7 closes the candle-mi facts, and L2 and L6 close their spec rules.
   - Give P1-11's "within tolerance" a number, from measured CPU vs CUDA logits.
 - **Then code:**
   - `brightfield-core`: config, errors, provenance capture with secret redaction.
@@ -113,7 +103,7 @@ Each layer's PR updates its own row.
     - a hand-computed loss-recovered value;
     - a check that the corpora are disjoint.
 - **L9 — Phase 1 measurement.**
-  - Findings: P1-2b, P1-3b, P1-1, P1-17, P1-16, P1-20, P1-8, P1-12, P1-11.
+  - Findings: P1-2b, P1-3b, P1-1, P1-17, P1-16, P1-20, P1-8, P1-12, and P1-11's "sensible" loss recovered (its tolerance is L7's).
   - For P1-2b: generator samplers specified bit by bit, golden samples, and ChaCha8 keystream vectors.
   - For P1-8: a matched-L0 sweep.
   - Before any run, a pre-registration file is committed, with its hash.
@@ -125,7 +115,7 @@ Each layer's PR updates its own row.
   - Findings: P2b-3…P2b-10, P2b-13, P2a-6b.
   - Questions: S5–S8.
 - **L12 — Truth sets (Phase 3).**
-  - Findings: P3-1 first (question S9), then P3-2…P3-6 and P3-8…P3-12.
+  - Findings: P3-1 first (question S9), then P3-2…P3-6, P3-8…P3-10, P3-11b and P3-12b.
   - Open items: N12, N13.
   - Questions: S4, S9–S14.
 - **L13 — Extensions (Phase 4–5).**

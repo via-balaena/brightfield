@@ -14,15 +14,15 @@ When an entry is settled, record the outcome and its referent (vector, test, mea
 - **N3. May dictionary and feature IDs change before formats 1.0?**
   Decided 2026-12-09: yes. IDs record a hash-scheme version, and a pre-1.0 formats bump may change them, with vectors updated in the same PR. Stable from 1.0. Recorded in CLAUDE.md (decision 5); the scheme-version field is L1 work (P0-14).
 
-- **Cy1–Cy4**, the dependency analysis's cycles inside Phase 0, are resolved by the order of `docs/plan-spec-fixes.md`, not yet by referents:
-  - Cy1 by stating the short-form rule abstractly in L5 and binding it to FVF fields in L8;
+- **Cy1–Cy4**, four of the dependency analysis's cycles, are resolved by the order of `docs/plan-spec-fixes.md`, not yet by referents:
+  - Cy1 by stating the short-form rule abstractly in L5 and binding it to FVF fields in L10 (P2a-7b);
   - Cy2 by N3 above together with N4 (L3);
   - Cy3 by N3 above;
   - Cy4 by deciding N8 in L3.
 
 ## Owner decisions, asked at the start of the layer that makes them
 
-This is the only list of them; the plan points here.
+The plan points here. With the Decided section above, this table holds every "Owner decides" item of the dependency analysis's L0–L5 and F (this plan's L1–L7). N4 is one of its L0 items; this plan decides it in L3 (see Expected revisits). Later layers add their rows when they are planned in detail.
 
 | ID | Question | Layer |
 |---|---|---|
@@ -30,18 +30,33 @@ This is the only list of them; the plan points here.
 | P0-15 | When the spec text and a computed vector disagree, which one wins? | L1 |
 | P2a-1 | Where the statistics review checkpoint goes, given that Phase 2a's diff work depends on it | L1 |
 | P2a-19 | The go/no-go criterion for Phase 2a | L1 |
+| P0-2 | Canonical JSON: cite RFC 8785, or write a custom rule? | L2 |
 | N5 | How numbers that RFC 8785 can't hold exactly are written in hashed JSON: u64 values above 2^53, constants that start as f32. Or are they stored as tensors instead? | L2 |
+| P0-10 | Is the width written with a `k` suffix if and only if it is an exact multiple of 1,024? | L2 |
+| P0-17 | The canonical decimal forms of seed, layer and index (`s042` or `s42`) | L2 |
+| P0-9 | Is Matryoshka an `arch`, or a training scheme over an inner activation? | L2 |
 | N6 | What each hook name means, stated normatively in Appendix B. In particular, is `mlp_in` the pre-norm or the post-norm tensor? (review C-4) | L2 |
+| P1-4 | The layer and hook names of synthetic stores | L2 |
+| A-17a | Reserve an ID form for two-hook transcoders before core 1.0? | L2 |
+| P0-1 | The `encoder` key names and enum values | L3 |
+| P1-7 | BatchTopK's θ: its shape, and where it is stored | L3 |
+| P0-4a | Extra tensors in a dictionary file: rejected, or hashed? | L3 |
+| P1-3a | Does `generator.json` give each feature its own sparsity? | L3 |
+| P0-6a | Which sections of `tokenizer.json` the tokenizer hash covers, including `post_processor` | L3 |
 | N4 | In hashed JSON, are keys at their default value omitted or written out? If written out, every additive field changes every hash. | L3 |
 | N8 | Where `token_pos` starts, and whether BOS and other special tokens count in the tokenizer hash and in the per-document token-ID gate (review P0-6, A-4, P1-19) | L3, applied in L6 |
 | N14 | Should the weights hash include dtype? With it, re-saving a dictionary from F32 to BF16 changes its ID. | L3 |
+| P0-7 | Which files define a local model's identity | L4 |
+| P0-8 | Does the synthetic `rev7` hash raw bytes with an allowlist, or canonical content? | L4 |
 | N9 | Is a planted tiny model identified by its shipped weights or by its recipe, and what is its `model_repo`? | L4 |
 | N10 | How directory inputs (stores, corpora) are hashed, given that manifests contain `created` | L4 |
+| P0-11 | The manifest `kind` values, and the name of the hub-alias field | L6 |
+| P1-9 | The maximum sequence length, and how longer texts are chunked | L6 |
 | N7 | When long texts are split into chunks, is a chunk a "document" for bootstraps and for joining paired stores? | L6 |
 | P2a-9 | On a corpus mismatch between compared runs, reject or warn? | L6 |
 | P1-19 | Is BOS prepended by default? | L6 |
-| P1-10 | How a corpus is identified | L6 |
-| C-7 | What may be stored in the token file kept on disk | L6 |
+| P1-10a | How a corpus is identified | L6 |
+| C-7 | Allow or block the Hugging Face token stored on disk by `hf auth login`, which candle-mi's downloader reads | L6 |
 | C-6 | Keep InterpBench with a custom backend, or drop it | L7 |
 | C-9 | Is the arm64 Mac a supported development target? | L7 |
 | N12 | The evidence-flag criteria (P, K, R, C) arrive in Phase 4. `.bfmap` could reach 1.0 at the end of Phase 3. Fix the criteria first, or keep those fields provisional? | L12 |
@@ -89,7 +104,7 @@ The reviewers' simulations used their own stated assumptions. They show that a m
   - When: L12.
 - **S13 (P3-9).** How long does the bench take on CPU?
   - Settled by: the Phase 0 throughput of a tiny transformer, and the Phase 2b null sizes.
-  - When: measured in L7 and L11, decided in L12.
+  - When: L12.
 - **S14 (P3-10, P3-11).** Which bootstrap gives the calibration confidence intervals, and does the gate use point estimates or interval bounds?
   - Settled by: a coverage simulation.
   - When: L12.
@@ -107,6 +122,7 @@ The reviewers' simulations used their own stated assumptions. They show that a m
 
 Places where a later layer can reopen an earlier one. When one happens, the change goes through the earlier layer's vectors and version bump, inside the later PR.
 
+- **N4 and P0-14.** If N4 (L3) writes keys at their default value out, a field added in a MINOR version changes the hash of every dictionary hashed after it, even one that leaves the field at its default. That reopens P0-14's MINOR rule (L1). The dependency analysis puts N4 before P0-14.
 - **Cy5.** If a statistics fix needs whole documents resampled, the chunking rule (L6) changes.
 - **Cy6.** The normalization chosen for h_B (L10) changes what loss recovered on B means (L8).
 - **Cy7.** If S9 leads to truths that are subspaces, calls may need several features, which reopens the FVF row model.

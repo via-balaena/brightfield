@@ -2,7 +2,7 @@
 
 `SPEC.md` is the source of truth.
 
-The review of v0.14 is in `docs/reviews/spec-v0.14/REVIEW.md`. Its findings are being fixed one layer at a time, most foundational first, following `docs/plan-spec-fixes.md`. Read that plan before starting work, and do only the current layer's work: the plan's Status table names it.
+The review of v0.14 is in `docs/reviews/spec-v0.14/REVIEW.md`. Its findings are being fixed one layer at a time, most foundational first, following `docs/plan-spec-fixes.md`. Read that plan before starting work, and do only the current layer's work: the lowest-numbered layer whose PR (titled `L<n>: …`) has not merged into `main`.
 
 Questions that are not settled yet, and the experiment or decision that settles each one, are in `docs/open-questions.md`.
 

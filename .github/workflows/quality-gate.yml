@@ -50,7 +50,7 @@ jobs:
       # and dev dependencies, with every feature on and for every target platform, holds a crate named
       # candle, cust, metal, objc2-metal or brightfield (alone or followed by - or _), or one whose name
       # starts with cuda, other than brightfield-formats itself. `shell: bash` adds pipefail.
-      - name: "brightfield-formats: no candle, CUDA, Metal or Brightfield crates in its tree"
+      - name: "brightfield-formats: no crate from the list above in its tree"
         shell: bash
         run: |
           tree=$(cargo tree -p brightfield-formats --locked --all-features --target all \

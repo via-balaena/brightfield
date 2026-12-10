@@ -1,10 +1,11 @@
-<!-- Record, not maintained: the dependency analysis of the v0.14 review's findings, written by an
-independent planning agent on 2026-12-09 and committed unchanged except for local paths.
+<!-- Record, not maintained: the dependency analysis of the v0.14 review's findings, written by a
+planning agent on 2026-12-09. Committed with two kinds of edit: each local path of a review script
+became its path in the review's script folder, followed by "(the review's script folder, outside
+the repo)"; and a closing list of local file paths, with its heading, was removed.
 docs/plan-spec-fixes.md is built on it; its N and Cy IDs are defined here. SPEC line numbers
 refer to v0.14. "REVIEW l.N" refers to REVIEW.md before its repo-path note was added (one
-line earlier than in the committed copy). Its layer numbers are one lower than
-docs/plan-spec-fixes.md's: its L0 is the plan's L1, and so on to its L11, the plan's L13. Its
-facts track F is part of the plan's L7. -->
+line earlier than in the committed copy). Its L0–L5 are the plan's L1–L6, its facts track F is
+part of the plan's L7, and its L6–L11 are the plan's L8–L13. -->
 
 # Dependency analysis of the 122 SPEC v0.14 review findings
 
