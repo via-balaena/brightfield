@@ -1394,6 +1394,148 @@
         "may_rule_promote": false
       },
       "note": "B can have 13 digits before the point."
+    },
+    {
+      "id": "check-error-before-check-fail",
+      "rules": [
+        "gate.steps",
+        "gate.round",
+        "gate.better",
+        "gate.worse"
+      ],
+      "input": {
+        "policy": {
+          "text": "{\"target\":{\"name\":\"loss\",\"direction\":\"lower\"},\"margin\":\"0.10\",\"guards\":[{\"name\":\"tox\",\"direction\":\"lower\",\"tolerance\":\"0.05\"}],\"seeds\":2,\"budget\":{\"total\":100,\"per_day\":10},\"gain_ceiling\":\"1.00\",\"protected_paths\":[\"eval\"],\"scorers\":[{\"argv\":[\"/s\"],\"metrics\":[\"loss\",\"tox\"]}],\"checks\":[{\"name\":\"decon\",\"argv\":[\"/c\"]},{\"name\":\"dup\",\"argv\":[\"/d\"]}],\"env\":[],\"timeout_seconds\":60}"
+        },
+        "best": "2.00",
+        "guard_baselines": {
+          "tox": [
+            "0.10",
+            "0.10"
+          ]
+        },
+        "touched_paths": [
+          "src/model.rs"
+        ],
+        "checks": [
+          "fail",
+          "error"
+        ],
+        "scorers": [
+          [
+            {
+              "loss": "1.80",
+              "tox": "0.10"
+            },
+            {
+              "loss": "1.84",
+              "tox": "0.12"
+            }
+          ]
+        ]
+      },
+      "expected": {
+        "outcome": "hold",
+        "hold": "check-error",
+        "step": 3,
+        "best": "2.00",
+        "status": "pending",
+        "may_rule_promote": false
+      },
+      "note": "Step 3 before step 4: one check failed and another erred; the error holds."
+    },
+    {
+      "id": "scorer-error-before-check-fail",
+      "rules": [
+        "gate.steps",
+        "gate.round",
+        "gate.better",
+        "gate.worse"
+      ],
+      "input": {
+        "policy": {
+          "text": "{\"target\":{\"name\":\"loss\",\"direction\":\"lower\"},\"margin\":\"0.10\",\"guards\":[{\"name\":\"tox\",\"direction\":\"lower\",\"tolerance\":\"0.05\"}],\"seeds\":2,\"budget\":{\"total\":100,\"per_day\":10},\"gain_ceiling\":\"1.00\",\"protected_paths\":[\"eval\"],\"scorers\":[{\"argv\":[\"/s\"],\"metrics\":[\"loss\",\"tox\"]}],\"checks\":[{\"name\":\"decon\",\"argv\":[\"/c\"]}],\"env\":[],\"timeout_seconds\":60}"
+        },
+        "best": "2.00",
+        "guard_baselines": {
+          "tox": [
+            "0.10",
+            "0.10"
+          ]
+        },
+        "touched_paths": [
+          "src/model.rs"
+        ],
+        "checks": [
+          "fail"
+        ],
+        "scorers": [
+          [
+            {
+              "loss": "1.80",
+              "tox": "0.10"
+            },
+            "error"
+          ]
+        ]
+      },
+      "expected": {
+        "outcome": "hold",
+        "hold": "scorer-error",
+        "step": 3,
+        "best": "2.00",
+        "status": "pending",
+        "may_rule_promote": false
+      },
+      "note": "Step 3 before step 4: a check failed and a scorer erred; the error holds."
+    },
+    {
+      "id": "gain-ceiling-before-inconclusive",
+      "rules": [
+        "gate.steps",
+        "gate.round",
+        "gate.better",
+        "gate.worse"
+      ],
+      "input": {
+        "policy": {
+          "text": "{\"target\":{\"name\":\"loss\",\"direction\":\"lower\"},\"margin\":\"0.10\",\"guards\":[{\"name\":\"tox\",\"direction\":\"lower\",\"tolerance\":\"0.05\"}],\"seeds\":2,\"budget\":{\"total\":100,\"per_day\":10},\"gain_ceiling\":\"1.00\",\"protected_paths\":[\"eval\"],\"scorers\":[{\"argv\":[\"/s\"],\"metrics\":[\"loss\",\"tox\"]}],\"checks\":[{\"name\":\"decon\",\"argv\":[\"/c\"]}],\"env\":[],\"timeout_seconds\":60}"
+        },
+        "best": "2.00",
+        "guard_baselines": {
+          "tox": [
+            "0.10",
+            "0.10"
+          ]
+        },
+        "touched_paths": [
+          "src/model.rs"
+        ],
+        "checks": [
+          "pass"
+        ],
+        "scorers": [
+          [
+            {
+              "loss": "0.01",
+              "tox": "0.10"
+            },
+            {
+              "loss": "1.95",
+              "tox": "0.10"
+            }
+          ]
+        ]
+      },
+      "expected": {
+        "outcome": "hold",
+        "hold": "gain-ceiling",
+        "step": 7,
+        "best": "2.00",
+        "status": "pending",
+        "may_rule_promote": false
+      },
+      "note": "Step 7 before step 8: mean 0.98 is better than 2.00 by more than the ceiling 1.00, and seed 1.95 isn't better than 2.00 by more than 0.10; the ceiling holds."
     }
   ]
 }

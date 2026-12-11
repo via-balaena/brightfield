@@ -105,6 +105,10 @@ fn report_and_verify_log_only_read() {
     let v = json::parse(out.stdout.trim_ascii_end()).unwrap();
     assert_eq!(v.get("line").and_then(|l| l.as_integer()), Some(2));
     assert_eq!(gate(&["resume", "--state", s]).status.code(), Some(1));
+    // Rule gate.state-from-log: report refuses a broken log too.
+    let out = gate(&["report", "--state", s]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&out.stderr).starts_with("goodhart-gate report: refused: "));
     assert_eq!(fs::read(d.join(store::LOG)).unwrap(), broken);
     fs::remove_dir_all(&d).unwrap();
 }
@@ -125,5 +129,48 @@ fn serve_needs_the_token() {
     ]);
     assert_eq!(out.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&out.stderr).starts_with("goodhart-gate serve: refused: "));
+    fs::remove_dir_all(&d).unwrap();
+}
+
+/// Rule gate.scorer-io: a variable `env` names whose value isn't UTF-8 is left out, as an unset
+/// one is. The scorer prints 9 when the variable reaches it, and the baseline's 2 when it
+/// doesn't.
+#[test]
+fn a_value_that_is_not_utf8_is_left_out() {
+    use std::os::unix::ffi::OsStrExt;
+    let d = dir("env");
+    let policy = d.join("policy.json");
+    fs::write(
+        &policy,
+        r#"{"target":{"name":"loss","direction":"lower"},"margin":"1","guards":[],"seeds":1,
+"budget":{"total":5,"per_day":5},"gain_ceiling":"10","protected_paths":[],
+"scorers":[{"argv":["/bin/sh","-c","if [ -n \"${GATE_X+set}\" ]; then echo '{\"loss\":\"9\"}'; else cat \"$1\"; fi","s"],"metrics":["loss"]}],
+"checks":[],"env":["GATE_X"],"timeout_seconds":10}"#,
+    )
+    .unwrap();
+    let baseline = d.join("b.json");
+    fs::write(&baseline, r#"{"loss":"2"}"#).unwrap();
+    let register = |value: &std::ffi::OsStr, state: &str| {
+        let state = d.join(state);
+        fs::create_dir_all(&state).unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_goodhart-gate"))
+            .args(["register", "--state", state.to_str().unwrap()])
+            .args(["--policy", policy.to_str().unwrap()])
+            .args(["--baseline", baseline.to_str().unwrap()])
+            .env("GATE_X", value)
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(0), "{out:?}");
+        String::from_utf8(out.stdout).unwrap()
+    };
+    assert_eq!(
+        register(std::ffi::OsStr::new("set"), "a"),
+        "{\"epoch\":1,\"best\":\"9\"}\n",
+        "a UTF-8 value reaches the scorer"
+    );
+    assert_eq!(
+        register(std::ffi::OsStr::from_bytes(b"\xff"), "b"),
+        "{\"epoch\":1,\"best\":\"2\"}\n"
+    );
     fs::remove_dir_all(&d).unwrap();
 }

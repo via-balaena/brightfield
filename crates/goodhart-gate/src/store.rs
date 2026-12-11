@@ -257,18 +257,18 @@ fn string(v: &Value, k: &str) -> Result<String, String> {
         .ok_or_else(|| format!("{k} is a string"))
 }
 
-/// A mean written `p/q` back over k, exactly.
+/// A mean written `p/q`, in lowest terms, back over k, exactly. A mean of k decimals has a q
+/// that divides k × SCALE, so `p` is multiplied only by their quotient, and can't overflow
+/// where the values were within §3.1's limits.
 fn over_k(text: &str, k: i128) -> Result<OverK, String> {
     let (p, q) = text.split_once('/').ok_or("p/q")?;
     let (p, q): (i128, i128) = (p.parse().map_err(|_| "p")?, q.parse().map_err(|_| "q")?);
     let den = k * SCALE;
-    if q <= 0 || (p * den) % q != 0 {
-        return Err("a guard baseline that isn't a mean over k".into());
-    }
-    Ok(OverK {
-        num: p * den / q,
-        k,
-    })
+    let num = (q > 0 && den % q == 0)
+        .then(|| p.checked_mul(den / q))
+        .flatten()
+        .ok_or("a guard baseline that isn't a mean over k")?;
+    Ok(OverK { num, k })
 }
 
 pub fn results_value(r: &Results) -> Value {

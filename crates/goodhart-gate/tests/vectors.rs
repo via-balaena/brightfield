@@ -5,7 +5,9 @@
 //!
 //! A vector file is `{"op": <name>, "vectors": [{"id", "rules", "input", "expected"}, ...]}`,
 //! with an optional `note` per vector. Bytes in an input or output are `{"text": <string>}`, or
-//! `{"hex": <lowercase hex>}` for bytes that aren't UTF-8 or that a string can't carry.
+//! `{"hex": <lowercase hex>}` for bytes that aren't UTF-8 or that a string can't carry. An input
+//! may add `"pad_to": n`: the bytes followed by spaces up to n bytes in all, for inputs near a
+//! size limit.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -31,19 +33,32 @@ pub fn vector_files() -> Vec<PathBuf> {
 }
 
 fn bytes(v: &Value) -> Vec<u8> {
-    if let Some(t) = v.get("text").and_then(Value::as_str) {
-        assert!(v.has_exactly(&["text"]), "bytes are {{text}} or {{hex}}");
-        return t.as_bytes().to_vec();
+    let pad_to = v
+        .get("pad_to")
+        .map(|p| p.as_integer().expect("pad_to") as usize);
+    let form = if pad_to.is_some() { 2 } else { 1 };
+    let mut out = if let Some(t) = v.get("text").and_then(Value::as_str) {
+        t.as_bytes().to_vec()
+    } else {
+        let h = v
+            .get("hex")
+            .and_then(Value::as_str)
+            .expect("bytes are {text} or {hex}");
+        (0..h.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&h[i..i + 2], 16).expect("hex"))
+            .collect()
+    };
+    assert_eq!(
+        v.as_object().unwrap().len(),
+        form,
+        "bytes are {{text}} or {{hex}}, and an optional pad_to"
+    );
+    if let Some(n) = pad_to {
+        assert!(n >= out.len(), "pad_to is at least the length");
+        out.resize(n, b' ');
     }
-    let h = v
-        .get("hex")
-        .and_then(Value::as_str)
-        .expect("bytes are {text} or {hex}");
-    assert!(v.has_exactly(&["hex"]));
-    (0..h.len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(&h[i..i + 2], 16).expect("hex"))
-        .collect()
+    out
 }
 
 fn bytes_value(b: &[u8]) -> Value {
@@ -145,6 +160,7 @@ fn run(op: &str, input: &Value) -> Value {
                     n(bud, "in_epoch"),
                     n(bud, "today"),
                 ),
+                token: input.get("token").and_then(Value::as_str).unwrap_or(""),
             };
             match tools::submit(&ctx, input.get("arguments").unwrap(), |id| {
                 records.get(id).cloned()

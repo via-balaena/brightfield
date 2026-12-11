@@ -350,6 +350,17 @@ impl Value {
         integer(text)
     }
 
+    /// Whether any string in it, a member's name or a value, as its escapes are read, satisfies
+    /// `f`.
+    pub fn any_string(&self, f: &impl Fn(&str) -> bool) -> bool {
+        match self {
+            Value::String(s) => f(s),
+            Value::Array(items) => items.iter().any(|v| v.any_string(f)),
+            Value::Object(members) => members.iter().any(|(k, v)| f(k) || v.any_string(f)),
+            Value::Null | Value::Bool(_) | Value::Number(_) => false,
+        }
+    }
+
     /// Compact JSON text: no whitespace, members in their order, strings escaped only where
     /// JSON requires it.
     pub fn to_json(&self) -> String {

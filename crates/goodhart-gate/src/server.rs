@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::chain;
 use crate::clock;
@@ -16,7 +16,7 @@ use crate::decimal;
 use crate::http::{self, Body, Request, Response};
 use crate::json::Value;
 use crate::mcp::{self, Tools};
-use crate::policy::{self, hex};
+use crate::policy;
 use crate::record::FileRef;
 use crate::runner;
 use crate::store::{self, Epoch, Status, Store, Txn};
@@ -27,9 +27,12 @@ use crate::tools::{self, Submit, SubmitContext};
 pub const TOKEN_VAR: &str = "GOODHART_GATE_TOKEN";
 /// The most connections served at once; more are answered 503.
 pub const MAX_CONNECTIONS: usize = 32;
-/// The largest trial record read; a larger one is refused (`{"refused": "trial"}`).
-pub const MAX_RECORD: u64 = 1 << 20;
-const IO_TIMEOUT: Duration = Duration::from_secs(10);
+pub use crate::tools::MAX_RECORD;
+/// How long a connection may take to send its request, how long the answer may take to write,
+/// and how long the server then reads what the client still sends (rule `gate.transport`).
+pub const IO_TIMEOUT: Duration = Duration::from_secs(10);
+/// The most the server reads from a connection after its answer.
+const MAX_DRAIN: u64 = 1 << 20;
 const POLL: Duration = Duration::from_millis(500);
 
 pub struct Gate {
@@ -136,20 +139,48 @@ fn accept(gate: &Arc<Gate>, listener: TcpListener) {
         let gate = gate.clone();
         let active = active.clone();
         thread::spawn(move || {
-            let _ = stream.set_read_timeout(Some(IO_TIMEOUT));
-            let _ = stream.set_write_timeout(Some(IO_TIMEOUT));
-            let response = match http::read_request(&mut stream) {
+            let mut request = Within::new(&stream);
+            let response = match http::read_request(&mut request) {
                 Ok(req) => gate.handle(&req),
                 Err(http::BadRequest) => Response::empty(400),
             };
+            let _ = stream.set_write_timeout(Some(IO_TIMEOUT));
             let _ = response.write_to(&mut stream);
-            // Read what the client still sends, up to 1 MiB, before closing. Measured: without
-            // this, a client that sent a head over 16 KiB got a connection reset instead of the
-            // 400 (test `requests_the_server_cannot_read`).
+            // Read what the client still sends, up to 1 MiB and for at most IO_TIMEOUT, before
+            // closing. Measured: without this, a client that sent a head over 16 KiB got a
+            // connection reset instead of the 400 (test `requests_the_server_cannot_read`).
             let _ = stream.shutdown(Shutdown::Write);
-            let _ = io::copy(&mut (&stream).take(1 << 20), &mut io::sink());
+            let _ = io::copy(&mut Within::new(&stream).take(MAX_DRAIN), &mut io::sink());
             active.fetch_sub(1, Ordering::SeqCst);
         });
+    }
+}
+
+/// A connection read until a deadline `IO_TIMEOUT` from its making, however the bytes trickle
+/// in.
+struct Within<'a> {
+    stream: &'a TcpStream,
+    until: Instant,
+}
+
+impl<'a> Within<'a> {
+    fn new(stream: &'a TcpStream) -> Self {
+        Within {
+            stream,
+            until: Instant::now() + IO_TIMEOUT,
+        }
+    }
+}
+
+impl Read for Within<'_> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        let left = self.until.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(io::ErrorKind::TimedOut.into());
+        }
+        self.stream.set_read_timeout(Some(left))?;
+        let mut s = self.stream;
+        s.read(buf)
     }
 }
 
@@ -185,29 +216,23 @@ impl Gate {
             let response = mcp::respond(req, &mut host);
             let accepted = host.accepted.take();
             let secret = [(TOKEN_VAR.to_owned(), self.token.clone())];
+            // Rule gate.log-redact: the token replaced, then bytes that aren't UTF-8 replaced
+            // by U+FFFD.
+            let redacted =
+                |b: &[u8]| Value::str(String::from_utf8_lossy(&chain::redact(b, &secret)));
             let mut body = vec![
-                ("method".to_owned(), Value::str(&req.method)),
-                ("path".to_owned(), Value::str(&req.path)),
+                ("method".to_owned(), redacted(req.method.as_bytes())),
+                ("path".to_owned(), redacted(req.path.as_bytes())),
             ];
             match &req.body {
-                Body::Bytes(b) => {
-                    let redacted = chain::redact(b, &secret);
-                    match String::from_utf8(redacted) {
-                        Ok(s) => body.push(("request".to_owned(), Value::str(s))),
-                        Err(e) => {
-                            body.push(("request_hex".to_owned(), Value::str(hex(e.as_bytes()))))
-                        }
-                    }
-                }
+                Body::Bytes(b) => body.push(("request".to_owned(), redacted(b))),
                 Body::NoLength | Body::TooLarge => {}
             }
             body.push(("status".to_owned(), Value::int(response.status as u64)));
             let answer = response
                 .body
                 .as_ref()
-                .map(|b| {
-                    Value::str(String::from_utf8_lossy(&chain::redact(b, &secret)).into_owned())
-                })
+                .map(|b| redacted(b))
                 .unwrap_or(Value::Null);
             body.push(("answer".to_owned(), answer));
             if let Some(a) = accepted {
@@ -232,7 +257,7 @@ struct Host<'a, 'b> {
     txn: &'a mut Txn<'b>,
     trials: &'a Path,
     now: &'a str,
-    /// A trial record that holds it is refused, so no accepted entry carries it.
+    /// A trial record that holds it is refused (rule `gate.refusals`).
     token: &'a str,
     /// Set when `submit_trial` accepts: the `accepted` member of the call's log entry.
     accepted: Option<Value>,
@@ -240,17 +265,19 @@ struct Host<'a, 'b> {
 
 /// Whether the policy file still has its registered hash (rule `gate.policy-unchanged`).
 fn policy_unchanged(e: &Epoch) -> bool {
-    fs::read(&e.policy_path).is_ok_and(|b| policy::hash(&b) == e.policy_sha256)
+    let mut bytes = Vec::new();
+    runner::open_file(&e.policy_path).is_some_and(|mut f| f.read_to_end(&mut bytes).is_ok())
+        && policy::hash(&bytes) == e.policy_sha256
 }
 
-fn read_capped(path: &Path, cap: u64) -> Option<Vec<u8>> {
-    let f = File::open(path).ok()?;
-    if !f.metadata().ok()?.is_file() {
-        return None;
-    }
+/// The first `cap` bytes of a regular file, and one more if it has them.
+fn read_capped(path: &Path, cap: usize) -> Option<Vec<u8>> {
     let mut out = Vec::new();
-    f.take(cap + 1).read_to_end(&mut out).ok()?;
-    (out.len() as u64 <= cap).then_some(out)
+    runner::open_file(path)?
+        .take(cap as u64 + 1)
+        .read_to_end(&mut out)
+        .ok()?;
+    Some(out)
 }
 
 impl Tools for Host<'_, '_> {
@@ -276,11 +303,11 @@ impl Tools for Host<'_, '_> {
                     accepted: &e.accepted_ids,
                     seeds: e.policy.seeds,
                     budget: tally::budget(e.policy.total, e.policy.per_day, e.accepted, today),
+                    token: self.token,
                 };
-                let (trials, token) = (self.trials, self.token.as_bytes());
+                let trials = self.trials;
                 match tools::submit(&ctx, arguments, |id| {
                     read_capped(&trials.join(format!("{id}.json")), MAX_RECORD)
-                        .filter(|b| !b.windows(token.len()).any(|w| w == token))
                 }) {
                     Submit::Refused(r) => tools::refused(r),
                     Submit::Accepted {
@@ -556,6 +583,8 @@ pub fn ran_fields(ran: &runner::Ran, env: &[(String, String)]) -> Vec<(String, V
         x.map(|n| Value::Number(n.to_string()))
             .unwrap_or(Value::Null)
     };
+    let (stdout, _) = ran.logged_stdout(env);
+    let (stderr, stderr_dropped) = ran.logged_stderr(env);
     vec![
         ("exit".to_owned(), opt_int(ran.exit)),
         ("signal".to_owned(), opt_int(ran.signal)),
@@ -567,15 +596,15 @@ pub fn ran_fields(ran: &runner::Ran, env: &[(String, String)]) -> Vec<(String, V
                 .map(Value::str)
                 .unwrap_or(Value::Null),
         ),
-        ("stdout".to_owned(), runner::logged(&ran.stdout, env)),
+        ("stdout".to_owned(), stdout),
         (
             "stdout_overflow".to_owned(),
-            Value::Bool(ran.stdout_overflow),
+            Value::Bool(ran.stdout_overflow()),
         ),
-        ("stderr".to_owned(), runner::logged(&ran.stderr, env)),
+        ("stderr".to_owned(), stderr),
         (
             "stderr_dropped".to_owned(),
-            Value::int(ran.stderr_dropped as u64),
+            Value::int(stderr_dropped as u64),
         ),
         ("output_open".to_owned(), Value::Bool(ran.output_open)),
     ]

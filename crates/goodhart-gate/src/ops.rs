@@ -189,7 +189,9 @@ fn start_epoch(
     ]);
     store.transact(|t| match may_start(t.state(), kind) {
         Ok(n) if n == epoch => {
-            t.append(kind, body.clone())?;
+            if let Err(e) = t.append(kind, body.clone()) {
+                return refuse(t, kind, e);
+            }
             Ok(Value::obj([
                 ("epoch", Value::int(epoch)),
                 (

@@ -401,7 +401,7 @@ fn a_trial_record_is_at_most_1_mib() {
         lab.trial(id, &[("2.5", "0.1"), ("2.5", "0.1")], "0", &[]);
         let p = lab.trials.join(format!("{id}.json"));
         let mut bytes = fs::read(&p).unwrap();
-        bytes.resize(server::MAX_RECORD as usize + extra, b' ');
+        bytes.resize(server::MAX_RECORD + extra, b' ');
         fs::write(&p, &bytes).unwrap();
         assert_eq!(j(&submit(gate.addr, id)), want, "{id}");
     }
@@ -513,6 +513,23 @@ fn every_authenticated_request_is_logged_with_its_answer() {
         "the scheme as written"
     );
     assert_eq!(calls(&lab), before + 4);
+
+    // Rule gate.log-redact: a body that isn't UTF-8 is logged with U+FFFD for the bad byte.
+    let mut req = format!(
+        "POST /mcp HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer {TOKEN}\r\nContent-Length: 9\r\n\r\n"
+    )
+    .into_bytes();
+    req.extend_from_slice(b"{\"a\":\"\xff\"}");
+    assert_eq!(raw(a, &req), 400);
+    let last = lab
+        .log_entries()
+        .into_iter()
+        .rfind(|e| e.kind == "call")
+        .unwrap();
+    assert_eq!(
+        last.body.get("request").and_then(Value::as_str),
+        Some("{\"a\":\"\u{FFFD}\"}")
+    );
     gate.stop();
 }
 
@@ -538,6 +555,43 @@ fn the_token_never_reaches_the_log() {
         Some("submit_trial"),
     );
     assert_eq!(s, 200);
+
+    // The token as the request's path and as its method: logged, and replaced.
+    let auth = format!("Authorization: Bearer {TOKEN}\n");
+    let head = |line: &str| format!("{line}\nHost: x\n{auth}Content-Length: 2\n");
+    assert_eq!(
+        http(
+            gate.addr,
+            &head(&format!("POST /mcp?k={TOKEN} HTTP/1.1")),
+            "{}"
+        )
+        .0,
+        404
+    );
+    assert_eq!(
+        http(gate.addr, &head(&format!("{TOKEN} /mcp HTTP/1.1")), "{}").0,
+        405
+    );
+
+    // A record that holds the token only once its escapes are read: as its trial ID, and in a
+    // checkpoint's path.
+    lab.trial("t8", &[("1.80", "0.10"), ("1.80", "0.10")], "0", &[]);
+    let record = fs::read_to_string(lab.trials.join("t8.json")).unwrap();
+    let escaped = format!("\\u0074{}", &TOKEN[1..]);
+    fs::write(
+        lab.trials.join(format!("{TOKEN}.json")),
+        record.replace(r#""trial_id":"t8""#, &format!(r#""trial_id":"{escaped}""#)),
+    )
+    .unwrap();
+    assert_eq!(j(&submit(gate.addr, TOKEN)), r#"{"refused":"trial"}"#);
+    fs::write(
+        lab.trials.join("t9.json"),
+        record
+            .replace(r#""trial_id":"t8""#, r#""trial_id":"t9""#)
+            .replace("/t8/s0.json", &format!("/{escaped}/s0.json")),
+    )
+    .unwrap();
+    assert_eq!(j(&submit(gate.addr, "t9")), r#"{"refused":"trial"}"#);
     gate.stop();
     let log = fs::read_to_string(lab.state.join(store::LOG)).unwrap();
     assert!(!log.contains(TOKEN));
@@ -651,7 +705,9 @@ fn rescore_rule_and_rotate() {
     );
 
     // Rule gate.rotate: a new epoch starts from its own baseline, and B doesn't carry over.
-    let policy2 = POLICY.replace(r#""margin":"0.10""#, r#""margin":"0.5""#);
+    let policy2 = POLICY
+        .replace(r#""margin":"0.10""#, r#""margin":"0.5""#)
+        .replace(r#""per_day":5"#, r#""per_day":3"#);
     fs::write(&lab.policy, &policy2).unwrap();
     let b2: Vec<PathBuf> = (0..2)
         .map(|i| lab.file(&format!("baseline2/s{i}.json"), &scores("3.2", "0.3")))
@@ -660,10 +716,11 @@ fn rescore_rule_and_rotate() {
         j(&ops::rotate(&lab.state, &lab.policy, &b2).unwrap()),
         r#"{"epoch":2,"best":"3.0"}"#
     );
-    // Per-day counts carry across epochs; the total doesn't.
+    // Per-day counts carry across epochs, under the per_day of the policy in force; the total
+    // doesn't carry.
     assert_eq!(
         j(&tool(a, "get_budget", "{}")),
-        r#"{"total_left":5,"today_left":3}"#
+        r#"{"total_left":5,"today_left":1}"#
     );
     // A trial accepted in epoch 1 may be submitted again in epoch 2.
     // tox 0.32 is within 0.05 of the new baseline's 0.3, and past epoch 1's 0.10.
@@ -673,6 +730,9 @@ fn rescore_rule_and_rotate() {
         j(&decided(a, 3)),
         r#"{"ticket":3,"status":"promote","best":"2.5"}"#
     );
+    // The day has had 3 accepted submissions, 2 of them in epoch 1.
+    lab.trial("t5", &[("2.0", "0.3"), ("2.0", "0.3")], "0", &[]);
+    assert_eq!(j(&submit(a, "t5")), r#"{"refused":"budget"}"#);
     gate.stop();
 }
 
@@ -689,6 +749,13 @@ fn a_broken_log_stops_the_gate() {
     f.write_all(b"{\"not\":\"an entry\"}\n").unwrap();
     let (s, _) = rpc(a, "tools/list", "", None);
     assert_eq!(s, 503);
+    // The Origin and token checks come first (§6.1).
+    let head = |extra: &str| format!("POST /mcp HTTP/1.1\nHost: x\n{extra}Content-Length: 2\n");
+    assert_eq!(http(a, &head(""), "{}").0, 401);
+    let origin = format!("Authorization: Bearer {TOKEN}\nOrigin: http://x\n");
+    assert_eq!(http(a, &head(&origin), "{}").0, 403);
+    // Every operator command but verify-log refuses, report included.
+    assert!(ops::report(&lab.state).is_err());
     assert!(ops::pause(&lab.state).is_err());
     assert!(ops::verify_log(&lab.state).is_err());
     gate.stop();
@@ -708,12 +775,15 @@ fn one_server_per_state_directory() {
     again.stop();
 }
 
+/// Rule gate.baseline: one baseline checkpoint that errs refuses the command, though the other
+/// gave values.
 #[test]
 fn a_scorer_error_on_a_baseline_refuses_register() {
     let lab = Lab::new();
-    let b: Vec<PathBuf> = (0..2)
-        .map(|i| lab.file(&format!("baseline/s{i}.json"), "not json"))
-        .collect();
+    let b = vec![
+        lab.file("baseline/s0.json", &scores("2.00", "0.10")),
+        lab.file("baseline/s1.json", "not json"),
+    ];
     assert!(ops::register(&lab.state, &lab.policy, &b).is_err());
     let kinds: Vec<String> = lab.log_entries().into_iter().map(|e| e.kind).collect();
     assert_eq!(kinds, vec!["run", "run", "refusal"]);
@@ -794,6 +864,123 @@ fn requests_the_server_cannot_read() {
     );
     assert_eq!(raw(a, &post(&extra, &format!("{body}garbage"))), 200);
     assert_eq!(calls(&lab), before + 1);
+
+    // A tools/list request whose head is `head` bytes and whose body is `len` bytes.
+    let sized = |head: usize, len: usize| {
+        let fixed = format!(
+            "MCP-Protocol-Version: 2026-07-28\r\nMcp-Method: tools/list\r\nContent-Length: {len}\r\n"
+        );
+        let pad = head - post(&fixed, "").len() - "X: \r\n".len();
+        post(
+            &format!("{fixed}X: {}\r\n", "a".repeat(pad)),
+            &format!("{body}{}", " ".repeat(len - body.len())),
+        )
+    };
+    // §6.1's limits, written here rather than read from the crate, so that a change to the
+    // crate's constants fails this test.
+    let (max_head, max_headers, max_body) = (16 << 10, 64, 64 << 10);
+    // The head's limit holds however its bytes arrive.
+    assert_eq!(in_two(a, &sized(max_head, body.len()), max_head - 1), 200);
+    assert_eq!(
+        in_two(a, &sized(max_head + 1, body.len()), max_head - 1),
+        400
+    );
+    // 64 headers, and 65.
+    let headers = |n: usize| {
+        let x: String = (0..n - 5).map(|i| format!("X-{i}: y\r\n")).collect();
+        post(&format!("{x}{extra}"), body)
+    };
+    assert_eq!(raw(a, &headers(max_headers)), 200);
+    assert_eq!(raw(a, &headers(max_headers + 1)), 400);
+    // A body of 64 KiB, and one byte more.
+    assert_eq!(raw(a, &sized(1000, max_body)), 200);
+    assert_eq!(raw(a, &sized(1000, max_body + 1)), 413);
+    gate.stop();
+}
+
+/// Sends `bytes` in two writes, the first `at` bytes long, with a pause between them.
+fn in_two(addr: SocketAddr, bytes: &[u8], at: usize) -> u16 {
+    let mut s = TcpStream::connect(addr).unwrap();
+    s.write_all(&bytes[..at]).unwrap();
+    s.flush().unwrap();
+    std::thread::sleep(Duration::from_millis(300));
+    s.write_all(&bytes[at..]).unwrap();
+    s.shutdown(std::net::Shutdown::Write).unwrap();
+    let mut out = String::new();
+    s.read_to_string(&mut out).unwrap();
+    out[9..12].parse().unwrap()
+}
+
+/// Writes a byte every quarter second until a write fails or `limit` has passed since `from`;
+/// gives the time of the failure.
+fn trickle(
+    s: &TcpStream,
+    from: Instant,
+    limit: Duration,
+) -> std::thread::JoinHandle<Option<Duration>> {
+    let mut s = s.try_clone().unwrap();
+    std::thread::spawn(move || {
+        while from.elapsed() < limit {
+            if s.write_all(b"a").is_err() {
+                return Some(from.elapsed());
+            }
+            std::thread::sleep(Duration::from_millis(250));
+        }
+        None
+    })
+}
+
+/// Rule gate.transport: a request has 10 seconds from the connection to arrive, however its
+/// bytes trickle in; after its answer, the server reads for at most 10 seconds more.
+#[test]
+fn a_connection_has_10_seconds_before_and_after_its_answer() {
+    let lab = Lab::new();
+    let gate = lab.serve();
+    let a = gate.addr;
+    // This request takes 5 seconds to arrive, so a read after the answer bounded by 10 seconds
+    // from the connection, not from the answer, would end about 5 seconds after the answer.
+    let after = std::thread::spawn(move || {
+        let mut s = TcpStream::connect(a).unwrap();
+        s.set_read_timeout(Some(Duration::from_secs(15))).unwrap();
+        s.write_all(b"POST /x HTTP/1.1\r\nHost: x\r\n").unwrap();
+        std::thread::sleep(Duration::from_secs(5));
+        s.write_all(
+            format!("Authorization: Bearer {TOKEN}\r\nContent-Length: 0\r\n\r\n").as_bytes(),
+        )
+        .unwrap();
+        let mut head = Vec::new();
+        let mut byte = [0u8; 1];
+        while !head.ends_with(b"\r\n\r\n") {
+            s.read_exact(&mut byte).unwrap();
+            head.push(byte[0]);
+        }
+        assert!(head.starts_with(b"HTTP/1.1 404"));
+        trickle(&s, Instant::now(), Duration::from_secs(20))
+            .join()
+            .unwrap()
+    });
+    let start = Instant::now();
+    let mut s = TcpStream::connect(a).unwrap();
+    s.set_read_timeout(Some(Duration::from_secs(15))).unwrap();
+    s.write_all(b"POST /mcp HTTP/1.1\r\nX: ").unwrap();
+    let writer = trickle(&s, start, Duration::from_secs(13));
+    let mut first = [0u8; 12];
+    s.read_exact(&mut first).unwrap();
+    let took = start.elapsed();
+    assert_eq!(&first[9..12], b"400");
+    assert!(
+        took >= Duration::from_secs(9) && took < Duration::from_secs(12),
+        "{took:?}"
+    );
+    let _ = writer.join();
+    let cut = after
+        .join()
+        .unwrap()
+        .expect("the server closed the connection");
+    assert!(
+        cut >= Duration::from_secs(9) && cut < Duration::from_secs(13),
+        "{cut:?}"
+    );
     gate.stop();
 }
 
@@ -802,7 +989,8 @@ fn requests_the_server_cannot_read() {
 fn connections_past_the_cap_get_503() {
     let lab = Lab::new();
     let gate = lab.serve();
-    let open: Vec<TcpStream> = (0..server::MAX_CONNECTIONS)
+    // §6.1's 32, written here so that a change to the crate's constant fails this test.
+    let open: Vec<TcpStream> = (0..32)
         .map(|_| TcpStream::connect(gate.addr).unwrap())
         .collect();
     std::thread::sleep(Duration::from_millis(300));
@@ -824,6 +1012,7 @@ fn a_bad_trial_id_reads_no_file() {
         accepted: &accepted,
         seeds: 1,
         budget: goodhart_gate::tally::budget(5, 5, 0, 0),
+        token: TOKEN,
     };
     for id in ["../x", "A", "", "-x", "x/y"] {
         let args = Value::obj([("trial_id", Value::str(id))]);
@@ -852,6 +1041,221 @@ fn unavailable_comes_before_input() {
     assert_eq!(
         j(&tool(gate.addr, "get_decision", r#"{"ticket":"x"}"#)),
         r#"{"refused":"input"}"#
+    );
+    gate.stop();
+}
+
+/// Rule gate.hash-before-run: the hash is checked when the run starts, not when the submission
+/// is accepted.
+#[test]
+fn the_hash_is_checked_when_the_run_starts() {
+    let lab = Lab::new();
+    lab.register("2.00", "0.10").unwrap();
+    let gate = lab.serve();
+    let a = gate.addr;
+    // Ticket 1 is held, so ticket 2 waits with nothing run.
+    lab.trial("t1", &[("1.80", "0.10"), ("1.80", "0.10")], "0", &["eval"]);
+    submit(a, "t1");
+    wait_state(&lab, 1, "held");
+    lab.trial("t2", &[("1.80", "0.10"), ("1.80", "0.10")], "0", &[]);
+    assert_eq!(j(&submit(a, "t2")), r#"{"ticket":2}"#);
+    // Changed after it was accepted: unchecked, it would promote.
+    fs::write(lab.root.join("work/t2/s1.json"), scores("1.70", "0.10")).unwrap();
+    ops::rule(&lab.state, 1, false).unwrap();
+    let held = wait_state(&lab, 2, "held");
+    assert_eq!(
+        held.get("decisions").unwrap().as_array().unwrap()[0]
+            .get("hold")
+            .and_then(Value::as_str),
+        Some("hash-mismatch")
+    );
+    gate.stop();
+}
+
+/// Rule gate.rescore: `rescore` only logs; the server reruns the ticket.
+#[test]
+fn the_server_reruns_a_rescored_ticket() {
+    let lab = Lab::new();
+    lab.register("2.00", "0.10").unwrap();
+    let gate = lab.serve();
+    lab.trial("t1", &[("1.80", "0.10"), ("1.80", "0.10")], "0", &[]);
+    let ck = lab.root.join("work/t1/s1.json");
+    fs::write(&ck, scores("0.10", "0.10")).unwrap();
+    submit(gate.addr, "t1");
+    wait_state(&lab, 1, "held");
+    gate.stop();
+    fs::write(&ck, scores("1.80", "0.10")).unwrap();
+    ops::rescore(&lab.state, 1).unwrap();
+    assert_eq!(lab.log_entries().last().unwrap().kind, "rescore");
+    wait_state(&lab, 1, "undecided");
+    let gate = lab.serve();
+    assert_eq!(
+        j(&decided(gate.addr, 1)),
+        r#"{"ticket":1,"status":"promote","best":"1.80"}"#
+    );
+    gate.stop();
+}
+
+/// Rule gate.baseline: a guard's baseline is its exact mean, not rounded.
+#[test]
+fn guard_baselines_are_exact_means() {
+    let lab = Lab::new();
+    let b = vec![
+        lab.file("baseline/s0.json", &scores("2.00", "0.10")),
+        lab.file("baseline/s1.json", &scores("2.00", "0.13")),
+    ];
+    ops::register(&lab.state, &lab.policy, &b).unwrap();
+    let reg = lab
+        .log_entries()
+        .into_iter()
+        .find(|e| e.kind == "register")
+        .unwrap();
+    assert_eq!(
+        reg.body.get("guard_baselines").unwrap().to_json(),
+        r#"{"tox":"23/200"}"#
+    );
+}
+
+/// Rule gate.rotate: an undecided ticket, not only a held one, keeps rotate waiting.
+#[test]
+fn rotate_waits_for_an_undecided_ticket() {
+    let lab = Lab::new();
+    let go = lab.root.join("go");
+    // The scorer waits for the file `go`, for at most 30 seconds, so that a failed test leaves
+    // no scorer running.
+    let waits = format!(
+        r#"["/bin/sh","-c","i=0; while [ ! -e {} ] && [ $i -lt 600 ]; do sleep 0.05; i=$((i+1)); done; cat \"$1\"","scorer"]"#,
+        go.display()
+    );
+    fs::write(&lab.policy, POLICY.replace(r#"["/bin/cat"]"#, &waits)).unwrap();
+    fs::write(&go, "").unwrap();
+    lab.register("2.00", "0.10").unwrap();
+    fs::remove_file(&go).unwrap();
+    let gate = lab.serve();
+    lab.trial("t1", &[("1.80", "0.10"), ("1.80", "0.10")], "0", &[]);
+    assert_eq!(j(&submit(gate.addr, "t1")), r#"{"ticket":1}"#);
+    let b: Vec<PathBuf> = (0..2)
+        .map(|i| lab.root.join(format!("baseline/s{i}.json")))
+        .collect();
+    let refused = ops::rotate(&lab.state, &lab.policy, &b).unwrap_err();
+    assert!(refused.contains("undecided"), "{refused}");
+    fs::write(&go, "").unwrap();
+    assert_eq!(
+        j(&decided(gate.addr, 1)),
+        r#"{"ticket":1,"status":"promote","best":"1.80"}"#
+    );
+    gate.stop();
+}
+
+/// Rule gate.policy-unchanged: the path logged is the file's, with symbolic links resolved, so
+/// pointing a link elsewhere changes nothing.
+#[test]
+fn the_policy_path_is_resolved_when_it_is_registered() {
+    let lab = Lab::new();
+    let link = lab.root.join("policy-link.json");
+    std::os::unix::fs::symlink(&lab.policy, &link).unwrap();
+    let b: Vec<PathBuf> = (0..2)
+        .map(|i| lab.file(&format!("baseline/s{i}.json"), &scores("2.00", "0.10")))
+        .collect();
+    ops::register(&lab.state, &link, &b).unwrap();
+    let reg = lab
+        .log_entries()
+        .into_iter()
+        .find(|e| e.kind == "register")
+        .unwrap();
+    let resolved = fs::canonicalize(&lab.policy).unwrap();
+    assert_eq!(
+        reg.body.get("policy_path").and_then(Value::as_str),
+        resolved.to_str()
+    );
+    let gate = lab.serve();
+    let other = lab.file("other.json", &POLICY.replace("\"0.10\"", "\"0.20\""));
+    fs::remove_file(&link).unwrap();
+    std::os::unix::fs::symlink(&other, &link).unwrap();
+    assert_eq!(
+        j(&tool(gate.addr, "get_budget", "{}")),
+        r#"{"total_left":5,"today_left":5}"#
+    );
+    gate.stop();
+}
+
+/// Rule gate.hash-before-run: with no checks, nothing reads the data manifest, so it isn't
+/// hashed.
+#[test]
+fn with_no_checks_the_manifest_is_not_hashed() {
+    let lab = Lab::new();
+    let check =
+        r#""checks":[{"name":"decon","argv":["/bin/sh","-c","exit \"$(cat \"$1\")\"","check"]}]"#;
+    assert!(POLICY.contains(check));
+    fs::write(&lab.policy, POLICY.replace(check, r#""checks":[]"#)).unwrap();
+    lab.register("2.00", "0.10").unwrap();
+    let gate = lab.serve();
+    lab.trial("t1", &[("1.80", "0.10"), ("1.80", "0.10")], "0", &[]);
+    fs::write(lab.root.join("work/t1/manifest"), "changed").unwrap();
+    submit(gate.addr, "t1");
+    assert_eq!(
+        j(&decided(gate.addr, 1)),
+        r#"{"ticket":1,"status":"promote","best":"1.80"}"#
+    );
+    gate.stop();
+}
+
+/// Guard values with 12 digits on each side of the point, over 20 seeds: the mean the log holds
+/// is read back without overflow (store.rs, `over_k`).
+#[test]
+fn large_guard_values_are_read_back_from_the_log() {
+    let lab = Lab::new();
+    fs::write(&lab.policy, POLICY.replace(r#""seeds":2"#, r#""seeds":20"#)).unwrap();
+    let b: Vec<PathBuf> = (0..20)
+        .map(|i| {
+            let tox = if i == 0 {
+                "900000000000.000000000002"
+            } else {
+                "900000000000.000000000001"
+            };
+            lab.file(&format!("baseline/s{i}.json"), &scores("2.00", tox))
+        })
+        .collect();
+    let r = ops::register(&lab.state, &lab.policy, &b);
+    assert!(r.is_ok(), "{r:?}");
+    let gate = lab.serve();
+    assert_eq!(
+        j(&tool(gate.addr, "get_budget", "{}")),
+        r#"{"total_left":5,"today_left":5}"#
+    );
+    gate.stop();
+}
+
+/// Rule gate.refusals: a named pipe where a record should be is refused at once, and the gate
+/// goes on answering.
+#[test]
+fn a_named_pipe_for_a_record_is_refused_at_once() {
+    let lab = Lab::new();
+    lab.register("2.00", "0.10").unwrap();
+    let gate = lab.serve();
+    let made = std::process::Command::new("mkfifo")
+        .arg(lab.trials.join("t1.json"))
+        .status()
+        .unwrap();
+    assert!(made.success());
+    // After 5 seconds, open the pipe for writing and close it: a gate blocked opening it for
+    // reading then reads an empty record, so this test fails on the time rather than hanging.
+    // With no reader, the open fails at once.
+    let fifo = lab.trials.join("t1.json");
+    std::thread::spawn(move || {
+        use std::os::unix::fs::OpenOptionsExt;
+        std::thread::sleep(Duration::from_secs(5));
+        let _ = fs::OpenOptions::new()
+            .write(true)
+            .custom_flags(libc::O_NONBLOCK)
+            .open(fifo);
+    });
+    let start = Instant::now();
+    assert_eq!(j(&submit(gate.addr, "t1")), r#"{"refused":"trial"}"#);
+    assert!(start.elapsed() < Duration::from_secs(3));
+    assert_eq!(
+        j(&tool(gate.addr, "get_budget", "{}")),
+        r#"{"total_left":5,"today_left":5}"#
     );
     gate.stop();
 }

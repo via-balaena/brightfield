@@ -4,11 +4,12 @@
 use std::io::{Read, Write};
 use std::net::TcpStream;
 
-/// The most bytes of request line and headers read.
+/// The most bytes of request line and headers, the blank line that ends them included.
 pub const MAX_HEAD: usize = 16 << 10;
 /// The largest request body accepted.
 pub const MAX_BODY: usize = 64 << 10;
-const MAX_HEADERS: usize = 64;
+/// The most headers a request may have.
+pub const MAX_HEADERS: usize = 64;
 
 /// A request this module can't read, or a header that appears twice.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -54,7 +55,7 @@ impl Request {
 
 /// Reads one request. `Err` for anything that isn't a request this module can read: the
 /// caller answers 400 and closes.
-pub fn read_request(stream: &mut TcpStream) -> Result<Request, BadRequest> {
+pub fn read_request(stream: &mut impl Read) -> Result<Request, BadRequest> {
     let mut buf = Vec::new();
     let mut chunk = [0u8; 4096];
     let head_len = loop {
@@ -74,6 +75,10 @@ pub fn read_request(stream: &mut TcpStream) -> Result<Request, BadRequest> {
         }
         buf.extend_from_slice(&chunk[..n]);
     };
+    // However the bytes arrived: the last read can carry the head past the limit.
+    if head_len > MAX_HEAD {
+        return Err(BadRequest);
+    }
     let mut headers = [httparse::EMPTY_HEADER; MAX_HEADERS];
     let mut req = httparse::Request::new(&mut headers);
     req.parse(&buf).map_err(|_| BadRequest)?;

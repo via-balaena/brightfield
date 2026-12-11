@@ -346,13 +346,55 @@ fn bodies_that_are_not_one_json_rpc_request() {
             400,
             Some("-32600"),
         ),
+        // An empty batch is a batch.
+        ("POST", "/mcp", b("[]"), 400, None),
+        // Without `id`, only a request otherwise well formed is a notification.
+        ("POST", "/mcp", b("{}"), 400, Some("-32600")),
+        ("POST", "/mcp", b("5"), 400, Some("-32600")),
+        ("POST", "/mcp", b("null"), 400, Some("-32600")),
+        ("POST", "/mcp", b(r#"{"foo":1}"#), 400, Some("-32600")),
+        (
+            "POST",
+            "/mcp",
+            b(r#"{"jsonrpc":"2.0","method":"x","foo":1}"#),
+            400,
+            Some("-32600"),
+        ),
+        // Rule gate.json: an integer `id` has no sign and is at most 2^53 - 1.
+        (
+            "POST",
+            "/mcp",
+            b(r#"{"jsonrpc":"2.0","id":-1,"method":"tools/list"}"#),
+            400,
+            Some("-32600"),
+        ),
+        (
+            "POST",
+            "/mcp",
+            b(r#"{"jsonrpc":"2.0","id":-0,"method":"tools/list"}"#),
+            400,
+            Some("-32600"),
+        ),
+        (
+            "POST",
+            "/mcp",
+            b(r#"{"jsonrpc":"2.0","id":9007199254740992,"method":"tools/list"}"#),
+            400,
+            Some("-32600"),
+        ),
     ];
     for (method, path, body, status, want) in cases {
-        let what = format!("{method} {path}");
+        let what = format!("{method} {path} {body:?}");
         let (got, v, rec) = answer(&raw(method, path, body));
         assert_eq!(got, status, "{what}");
         assert_eq!(code(&v).as_deref(), want, "{what}");
         assert!(rec.calls.is_empty());
+    }
+    // The error carries an id it can use, and null for one it can't.
+    for (id, want) in [("1", "1"), ("-1", "null"), ("9007199254740992", "null")] {
+        let body = format!(r#"{{"jsonrpc":"1.0","id":{id},"method":"tools/list"}}"#);
+        let (_, v, _) = answer(&raw("POST", "/mcp", b(&body)));
+        assert_eq!(v.get("id").unwrap().to_json(), want, "{id}");
     }
 }
 

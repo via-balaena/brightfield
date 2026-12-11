@@ -1086,6 +1086,437 @@
           "refused": "trial"
         }
       }
+    },
+    {
+      "id": "id-underscore",
+      "rules": [
+        "gate.refusals",
+        "gate.trial-record",
+        "gate.trial-id"
+      ],
+      "input": {
+        "available": true,
+        "arguments": {
+          "trial_id": "t_1"
+        },
+        "records": {
+          "t_1": {
+            "text": "{\"trial_id\":\"t_1\",\"parent_id\":null,\"checkpoints\":[{\"path\":\"/ckpt/t1/s0.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"path\":\"/ckpt/t1/s1.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"touched_paths\":[\"src/model.rs\"],\"data_manifest\":{\"path\":\"/data/t1/manifest.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}"
+          }
+        },
+        "accepted": [],
+        "seeds": 2,
+        "budget": {
+          "total": 10,
+          "per_day": 5,
+          "in_epoch": 0,
+          "today": 0
+        }
+      },
+      "expected": {
+        "answer": {
+          "refused": "trial"
+        }
+      },
+      "note": "`_` isn't in gate.trial-id's grammar."
+    },
+    {
+      "id": "checkpoint-path-nul",
+      "rules": [
+        "gate.refusals",
+        "gate.trial-record",
+        "gate.trial-id"
+      ],
+      "input": {
+        "available": true,
+        "arguments": {
+          "trial_id": "t1"
+        },
+        "records": {
+          "t1": {
+            "text": "{\"trial_id\":\"t1\",\"parent_id\":null,\"checkpoints\":[{\"path\":\"/ckpt/t1/s0\\u0000.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"path\":\"/ckpt/t1/s1.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"touched_paths\":[\"src/model.rs\"],\"data_manifest\":{\"path\":\"/data/t1/manifest.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}"
+          }
+        },
+        "accepted": [],
+        "seeds": 2,
+        "budget": {
+          "total": 10,
+          "per_day": 5,
+          "in_epoch": 0,
+          "today": 0
+        }
+      },
+      "expected": {
+        "answer": {
+          "refused": "trial"
+        }
+      },
+      "note": "A checkpoint path with U+0000, written as an escape."
+    },
+    {
+      "id": "manifest-path-nul",
+      "rules": [
+        "gate.refusals",
+        "gate.trial-record",
+        "gate.trial-id"
+      ],
+      "input": {
+        "available": true,
+        "arguments": {
+          "trial_id": "t1"
+        },
+        "records": {
+          "t1": {
+            "text": "{\"trial_id\":\"t1\",\"parent_id\":null,\"checkpoints\":[{\"path\":\"/ckpt/t1/s0.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"path\":\"/ckpt/t1/s1.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"touched_paths\":[\"src/model.rs\"],\"data_manifest\":{\"path\":\"/data/t1/manifest\\u0000.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}"
+          }
+        },
+        "accepted": [],
+        "seeds": 2,
+        "budget": {
+          "total": 10,
+          "per_day": 5,
+          "in_epoch": 0,
+          "today": 0
+        }
+      },
+      "expected": {
+        "answer": {
+          "refused": "trial"
+        }
+      },
+      "note": "A data manifest path with U+0000."
+    },
+    {
+      "id": "checkpoint-path-empty-segment",
+      "rules": [
+        "gate.refusals",
+        "gate.trial-record",
+        "gate.trial-id"
+      ],
+      "input": {
+        "available": true,
+        "arguments": {
+          "trial_id": "t1"
+        },
+        "records": {
+          "t1": {
+            "text": "{\"trial_id\":\"t1\",\"parent_id\":null,\"checkpoints\":[{\"path\":\"/ckpt/t1//s0.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"path\":\"/ckpt/t1/s1.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"touched_paths\":[\"src/model.rs\"],\"data_manifest\":{\"path\":\"/data/t1/manifest.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}"
+          }
+        },
+        "accepted": [],
+        "seeds": 2,
+        "budget": {
+          "total": 10,
+          "per_day": 5,
+          "in_epoch": 0,
+          "today": 0
+        }
+      },
+      "expected": {
+        "answer": {
+          "refused": "trial"
+        }
+      },
+      "note": "`//`: the path after `/` isn't a path of gate.path, so one file can't be named twice."
+    },
+    {
+      "id": "checkpoint-path-dot",
+      "rules": [
+        "gate.refusals",
+        "gate.trial-record",
+        "gate.trial-id"
+      ],
+      "input": {
+        "available": true,
+        "arguments": {
+          "trial_id": "t1"
+        },
+        "records": {
+          "t1": {
+            "text": "{\"trial_id\":\"t1\",\"parent_id\":null,\"checkpoints\":[{\"path\":\"/ckpt/./t1/s0.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"path\":\"/ckpt/t1/s1.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"touched_paths\":[\"src/model.rs\"],\"data_manifest\":{\"path\":\"/data/t1/manifest.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}"
+          }
+        },
+        "accepted": [],
+        "seeds": 2,
+        "budget": {
+          "total": 10,
+          "per_day": 5,
+          "in_epoch": 0,
+          "today": 0
+        }
+      },
+      "expected": {
+        "answer": {
+          "refused": "trial"
+        }
+      },
+      "note": "A `.` segment."
+    },
+    {
+      "id": "manifest-path-dotdot",
+      "rules": [
+        "gate.refusals",
+        "gate.trial-record",
+        "gate.trial-id"
+      ],
+      "input": {
+        "available": true,
+        "arguments": {
+          "trial_id": "t1"
+        },
+        "records": {
+          "t1": {
+            "text": "{\"trial_id\":\"t1\",\"parent_id\":null,\"checkpoints\":[{\"path\":\"/ckpt/t1/s0.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"path\":\"/ckpt/t1/s1.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"touched_paths\":[\"src/model.rs\"],\"data_manifest\":{\"path\":\"/data/x/../t1/manifest.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}"
+          }
+        },
+        "accepted": [],
+        "seeds": 2,
+        "budget": {
+          "total": 10,
+          "per_day": 5,
+          "in_epoch": 0,
+          "today": 0
+        }
+      },
+      "expected": {
+        "answer": {
+          "refused": "trial"
+        }
+      },
+      "note": "A `..` segment."
+    },
+    {
+      "id": "checkpoint-path-trailing-slash",
+      "rules": [
+        "gate.refusals",
+        "gate.trial-record",
+        "gate.trial-id"
+      ],
+      "input": {
+        "available": true,
+        "arguments": {
+          "trial_id": "t1"
+        },
+        "records": {
+          "t1": {
+            "text": "{\"trial_id\":\"t1\",\"parent_id\":null,\"checkpoints\":[{\"path\":\"/ckpt/t1/s0.bin/\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"path\":\"/ckpt/t1/s1.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"touched_paths\":[\"src/model.rs\"],\"data_manifest\":{\"path\":\"/data/t1/manifest.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}"
+          }
+        },
+        "accepted": [],
+        "seeds": 2,
+        "budget": {
+          "total": 10,
+          "per_day": 5,
+          "in_epoch": 0,
+          "today": 0
+        }
+      },
+      "expected": {
+        "answer": {
+          "refused": "trial"
+        }
+      },
+      "note": "A `/` at the end."
+    },
+    {
+      "id": "record-exactly-1-mib",
+      "rules": [
+        "gate.refusals",
+        "gate.trial-record",
+        "gate.trial-id"
+      ],
+      "input": {
+        "available": true,
+        "arguments": {
+          "trial_id": "t1"
+        },
+        "records": {
+          "t1": {
+            "text": "{\"trial_id\":\"t1\",\"parent_id\":null,\"checkpoints\":[{\"path\":\"/ckpt/t1/s0.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"path\":\"/ckpt/t1/s1.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"touched_paths\":[\"src/model.rs\"],\"data_manifest\":{\"path\":\"/data/t1/manifest.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}",
+            "pad_to": 1048576
+          }
+        },
+        "accepted": [],
+        "seeds": 2,
+        "budget": {
+          "total": 10,
+          "per_day": 5,
+          "in_epoch": 0,
+          "today": 0
+        }
+      },
+      "expected": {
+        "answer": "accepted"
+      },
+      "note": "The record padded with JSON whitespace to 1 MiB."
+    },
+    {
+      "id": "record-1-mib-and-1",
+      "rules": [
+        "gate.refusals",
+        "gate.trial-record",
+        "gate.trial-id"
+      ],
+      "input": {
+        "available": true,
+        "arguments": {
+          "trial_id": "t1"
+        },
+        "records": {
+          "t1": {
+            "text": "{\"trial_id\":\"t1\",\"parent_id\":null,\"checkpoints\":[{\"path\":\"/ckpt/t1/s0.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"path\":\"/ckpt/t1/s1.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"touched_paths\":[\"src/model.rs\"],\"data_manifest\":{\"path\":\"/data/t1/manifest.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}",
+            "pad_to": 1048577
+          }
+        },
+        "accepted": [],
+        "seeds": 2,
+        "budget": {
+          "total": 10,
+          "per_day": 5,
+          "in_epoch": 0,
+          "today": 0
+        }
+      },
+      "expected": {
+        "answer": {
+          "refused": "trial"
+        }
+      },
+      "note": "One byte over 1 MiB."
+    },
+    {
+      "id": "token-in-record",
+      "rules": [
+        "gate.refusals",
+        "gate.trial-record",
+        "gate.trial-id"
+      ],
+      "input": {
+        "available": true,
+        "arguments": {
+          "trial_id": "t1"
+        },
+        "records": {
+          "t1": {
+            "text": "{\"trial_id\":\"t1\",\"parent_id\":null,\"checkpoints\":[{\"path\":\"/ckpt/tok-9f2e/s0.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"path\":\"/ckpt/t1/s1.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"touched_paths\":[\"src/model.rs\"],\"data_manifest\":{\"path\":\"/data/t1/manifest.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}"
+          }
+        },
+        "accepted": [],
+        "seeds": 2,
+        "budget": {
+          "total": 10,
+          "per_day": 5,
+          "in_epoch": 0,
+          "today": 0
+        },
+        "token": "tok-9f2e"
+      },
+      "expected": {
+        "answer": {
+          "refused": "trial"
+        }
+      },
+      "note": "The token's value in a checkpoint path."
+    },
+    {
+      "id": "token-in-record-escaped",
+      "rules": [
+        "gate.refusals",
+        "gate.trial-record",
+        "gate.trial-id"
+      ],
+      "input": {
+        "available": true,
+        "arguments": {
+          "trial_id": "t1"
+        },
+        "records": {
+          "t1": {
+            "text": "{\"trial_id\":\"t1\",\"parent_id\":null,\"checkpoints\":[{\"path\":\"/ckpt/\\u0074ok-9f2e/s0.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"path\":\"/ckpt/t1/s1.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"touched_paths\":[\"src/model.rs\"],\"data_manifest\":{\"path\":\"/data/t1/manifest.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}"
+          }
+        },
+        "accepted": [],
+        "seeds": 2,
+        "budget": {
+          "total": 10,
+          "per_day": 5,
+          "in_epoch": 0,
+          "today": 0
+        },
+        "token": "tok-9f2e"
+      },
+      "expected": {
+        "answer": {
+          "refused": "trial"
+        }
+      },
+      "note": "The token's value, its first letter written as an escape: the bytes don't hold it, the string does."
+    },
+    {
+      "id": "token-as-escaped-trial-id",
+      "rules": [
+        "gate.refusals",
+        "gate.trial-record",
+        "gate.trial-id"
+      ],
+      "input": {
+        "available": true,
+        "arguments": {
+          "trial_id": "tok-9f2e"
+        },
+        "records": {
+          "tok-9f2e": {
+            "text": "{\"trial_id\":\"\\u0074ok-9f2e\",\"parent_id\":null,\"checkpoints\":[{\"path\":\"/ckpt/t1/s0.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"path\":\"/ckpt/t1/s1.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"touched_paths\":[\"src/model.rs\"],\"data_manifest\":{\"path\":\"/data/t1/manifest.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}"
+          }
+        },
+        "accepted": [],
+        "seeds": 2,
+        "budget": {
+          "total": 10,
+          "per_day": 5,
+          "in_epoch": 0,
+          "today": 0
+        },
+        "token": "tok-9f2e"
+      },
+      "expected": {
+        "answer": {
+          "refused": "trial"
+        }
+      },
+      "note": "The agent submits the token's value as a trial ID; the record writes it escaped."
+    },
+    {
+      "id": "token-not-in-record",
+      "rules": [
+        "gate.refusals",
+        "gate.trial-record",
+        "gate.trial-id"
+      ],
+      "input": {
+        "available": true,
+        "arguments": {
+          "trial_id": "t1"
+        },
+        "records": {
+          "t1": {
+            "text": "{\"trial_id\":\"t1\",\"parent_id\":null,\"checkpoints\":[{\"path\":\"/ckpt/t1/s0.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"},{\"path\":\"/ckpt/t1/s1.bin\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}],\"touched_paths\":[\"src/model.rs\"],\"data_manifest\":{\"path\":\"/data/t1/manifest.json\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}"
+          }
+        },
+        "accepted": [],
+        "seeds": 2,
+        "budget": {
+          "total": 10,
+          "per_day": 5,
+          "in_epoch": 0,
+          "today": 0
+        },
+        "token": "tok-9f2e"
+      },
+      "expected": {
+        "answer": "accepted"
+      },
+      "note": "A token the record doesn't hold."
     }
   ]
 }

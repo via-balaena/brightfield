@@ -80,8 +80,8 @@ fn file_ref(v: &Value) -> Result<FileRef, String> {
     let path = v
         .get("path")
         .and_then(Value::as_str)
-        .filter(|p| syntax::absolute_path(p))
-        .ok_or("a file's path is absolute")?;
+        .filter(|p| syntax::file_path(p))
+        .ok_or("a file's path is `/` and a path of gate.path")?;
     let sha256 = v
         .get("sha256")
         .and_then(Value::as_str)

@@ -126,11 +126,17 @@ pub fn read_entry(text: &[u8]) -> Option<(Entry, String)> {
 /// there is replaced, the smaller name first among equal values, and the pass goes on after
 /// it. Empty values are skipped.
 pub fn redact(bytes: &[u8], env: &[(String, String)]) -> Vec<u8> {
+    redact_until(bytes, env, usize::MAX).0
+}
+
+/// `redact`, with the pass stopped at the first byte at or past `limit`: a value that starts
+/// before it is replaced whole. Returns the output and how many input bytes the pass read.
+pub fn redact_until(bytes: &[u8], env: &[(String, String)], limit: usize) -> (Vec<u8>, usize) {
     let mut vars: Vec<&(String, String)> = env.iter().filter(|(_, v)| !v.is_empty()).collect();
     vars.sort_by(|a, b| b.1.len().cmp(&a.1.len()).then_with(|| a.0.cmp(&b.0)));
-    let mut out = Vec::with_capacity(bytes.len());
+    let mut out = Vec::with_capacity(bytes.len().min(limit));
     let mut i = 0;
-    while i < bytes.len() {
+    while i < bytes.len() && i < limit {
         match vars
             .iter()
             .find(|(_, v)| bytes[i..].starts_with(v.as_bytes()))
@@ -145,7 +151,7 @@ pub fn redact(bytes: &[u8], env: &[(String, String)]) -> Vec<u8> {
             }
         }
     }
-    out
+    (out, i)
 }
 
 #[cfg(test)]

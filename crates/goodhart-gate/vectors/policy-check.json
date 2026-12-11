@@ -1004,6 +1004,21 @@
       "expected": {
         "outcome": "reject"
       }
+    },
+    {
+      "id": "argv-first-nul",
+      "rules": [
+        "gate.policy-strict"
+      ],
+      "input": {
+        "bytes": {
+          "text": "{\"target\":{\"name\":\"loss\",\"direction\":\"lower\"},\"margin\":\"0.01\",\"guards\":[{\"name\":\"toxicity\",\"direction\":\"lower\",\"tolerance\":\"0.005\"}],\"seeds\":3,\"budget\":{\"total\":100,\"per_day\":10},\"gain_ceiling\":\"0.5\",\"protected_paths\":[\"eval\",\"gate/config\"],\"scorers\":[{\"argv\":[\"/opt/eval/sc\\u0000ore\",\"--fast\"],\"metrics\":[\"loss\",\"toxicity\"]}],\"checks\":[{\"name\":\"decontamination\",\"argv\":[\"/opt/eval/decon\"]}],\"env\":[\"EVAL_TOKEN\"],\"timeout_seconds\":3600}"
+        }
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "U+0000 in argv's first, an absolute path otherwise."
     }
   ]
 }

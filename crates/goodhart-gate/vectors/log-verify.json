@@ -351,6 +351,138 @@
         }
       },
       "note": "A line's bytes without its \\n include a \\r before it; \\r is JSON whitespace after the object."
+    },
+    {
+      "id": "body-nan",
+      "rules": [
+        "gate.log-verify",
+        "gate.json"
+      ],
+      "input": {
+        "bytes": {
+          "text": "{\"seq\":0,\"prev\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"time\":\"2026-12-11T00:00:00.000Z\",\"kind\":\"run\",\"body\":{\"x\":NaN}}\n"
+        }
+      },
+      "expected": {
+        "outcome": "broken",
+        "line": 1,
+        "reason": "entry"
+      },
+      "note": "NaN isn't JSON."
+    },
+    {
+      "id": "body-negative-infinity",
+      "rules": [
+        "gate.log-verify",
+        "gate.json"
+      ],
+      "input": {
+        "bytes": {
+          "text": "{\"seq\":0,\"prev\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"time\":\"2026-12-11T00:00:00.000Z\",\"kind\":\"run\",\"body\":{\"x\":-Infinity}}\n"
+        }
+      },
+      "expected": {
+        "outcome": "broken",
+        "line": 1,
+        "reason": "entry"
+      },
+      "note": "-Infinity isn't JSON."
+    },
+    {
+      "id": "body-depth-32",
+      "rules": [
+        "gate.log-verify",
+        "gate.json"
+      ],
+      "input": {
+        "bytes": {
+          "text": "{\"seq\":0,\"prev\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"time\":\"2026-12-11T00:00:00.000Z\",\"kind\":\"run\",\"body\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}\n"
+        }
+      },
+      "expected": {
+        "outcome": "ok",
+        "entries": 1,
+        "head": {
+          "seq": 0,
+          "sha256": "4fdcb3cc54ad98812ecdb168bcd20a898d1649b820792be6bee32179d862af65"
+        }
+      },
+      "note": "The innermost empty object is at depth 32."
+    },
+    {
+      "id": "body-depth-33",
+      "rules": [
+        "gate.log-verify",
+        "gate.json"
+      ],
+      "input": {
+        "bytes": {
+          "text": "{\"seq\":0,\"prev\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"time\":\"2026-12-11T00:00:00.000Z\",\"kind\":\"run\",\"body\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}\n"
+        }
+      },
+      "expected": {
+        "outcome": "broken",
+        "line": 1,
+        "reason": "entry"
+      },
+      "note": "The innermost empty object is at depth 33."
+    },
+    {
+      "id": "body-scalar-at-depth-32",
+      "rules": [
+        "gate.log-verify",
+        "gate.json"
+      ],
+      "input": {
+        "bytes": {
+          "text": "{\"seq\":0,\"prev\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"time\":\"2026-12-11T00:00:00.000Z\",\"kind\":\"run\",\"body\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}\n"
+        }
+      },
+      "expected": {
+        "outcome": "ok",
+        "entries": 1,
+        "head": {
+          "seq": 0,
+          "sha256": "95bb1e492803b013305351c48858a3fe51d406dad7956b525561e6f022a98b27"
+        }
+      },
+      "note": "A number counts as a level: depth 32."
+    },
+    {
+      "id": "body-scalar-at-depth-33",
+      "rules": [
+        "gate.log-verify",
+        "gate.json"
+      ],
+      "input": {
+        "bytes": {
+          "text": "{\"seq\":0,\"prev\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"time\":\"2026-12-11T00:00:00.000Z\",\"kind\":\"run\",\"body\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}\n"
+        }
+      },
+      "expected": {
+        "outcome": "broken",
+        "line": 1,
+        "reason": "entry"
+      },
+      "note": "A number at depth 33."
+    },
+    {
+      "id": "body-key-lone-surrogate",
+      "rules": [
+        "gate.log-verify",
+        "gate.json"
+      ],
+      "input": {
+        "bytes": {
+          "text": "{\"seq\":0,\"prev\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"time\":\"2026-12-11T00:00:00.000Z\",\"kind\":\"run\",\"body\":{\"\\udc00\":1}}\n"
+        }
+      },
+      "expected": {
+        "outcome": "broken",
+        "line": 1,
+        "reason": "entry"
+      },
+      "note": "A member name that escapes an unpaired surrogate."
     }
   ]
 }

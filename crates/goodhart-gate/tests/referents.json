@@ -3,7 +3,8 @@
     "mcp::the_tool_list_is_exactly_the_four_tools"
   ],
   "gate.policy-unchanged": [
-    "gate::availability_pause_and_a_changed_policy"
+    "gate::availability_pause_and_a_changed_policy",
+    "gate::the_policy_path_is_resolved_when_it_is_registered"
   ],
   "gate.decision-records-policy": [
     "gate::tickets_are_decided_in_order_and_holds_wait_for_a_person"
@@ -11,29 +12,37 @@
   "gate.hash-before-run": [
     "gate::rescore_rule_and_rotate",
     "runner::hashes_are_of_files_only",
-    "gate::a_directory_checkpoint_is_a_hash_mismatch"
+    "gate::a_directory_checkpoint_is_a_hash_mismatch",
+    "gate::the_hash_is_checked_when_the_run_starts",
+    "gate::with_no_checks_the_manifest_is_not_hashed"
   ],
   "gate.scorer-io": [
     "runner::only_the_named_variables_reach_the_process",
     "runner::the_file_is_the_last_argument_and_the_directory_is_root",
-    "runner::standard_input_is_closed",
+    "runner::standard_input_is_dev_null",
     "runner::a_timeout_kills_the_process_and_everything_it_started",
     "runner::a_process_left_running_after_the_scorer_exits_is_killed",
     "runner::a_program_that_does_not_exist_is_an_error",
     "runner::standard_output_past_the_cap_is_a_scorer_error",
     "runner::standard_error_past_its_cap_is_dropped_and_counted",
     "runner::standard_output_of_exactly_the_cap_is_read",
-    "runner::unset_names_are_left_out"
+    "runner::unset_names_are_left_out",
+    "runner::standard_error_held_open_is_a_scorer_error",
+    "runner::output_held_open_keeps_what_was_read",
+    "runner::output_closed_within_the_grace_is_not_open",
+    "cli::a_value_that_is_not_utf8_is_left_out"
   ],
   "gate.check-io": [
     "runner::exit_statuses_of_checks",
-    "runner::a_timeout_kills_the_process_and_everything_it_started"
+    "runner::a_timeout_kills_the_process_and_everything_it_started",
+    "runner::standard_error_held_open_is_a_scorer_error"
   ],
   "gate.refusals": [
     "gate::a_bad_trial_id_reads_no_file",
     "gate::availability_pause_and_a_changed_policy",
     "gate::a_trial_record_is_at_most_1_mib",
-    "gate::the_token_never_reaches_the_log"
+    "gate::the_token_never_reaches_the_log",
+    "gate::a_named_pipe_for_a_record_is_refused_at_once"
   ],
   "gate.run-all": [
     "gate::tickets_are_decided_in_order_and_holds_wait_for_a_person"
@@ -44,7 +53,9 @@
   ],
   "gate.baseline": [
     "gate::a_scorer_error_on_a_baseline_refuses_register",
-    "gate::rescore_rule_and_rotate"
+    "gate::rescore_rule_and_rotate",
+    "gate::guard_baselines_are_exact_means",
+    "gate::large_guard_values_are_read_back_from_the_log"
   ],
   "gate.guards-fixed": [
     "gate::guards_are_measured_against_the_epoch_baseline"
@@ -84,16 +95,19 @@
     "gate::every_authenticated_request_is_logged_with_its_answer",
     "gate::requests_the_server_cannot_read",
     "gate::connections_past_the_cap_get_503",
-    "cli::serve_needs_the_token"
+    "cli::serve_needs_the_token",
+    "gate::a_connection_has_10_seconds_before_and_after_its_answer"
   ],
   "gate.rotate": [
-    "gate::rescore_rule_and_rotate"
+    "gate::rescore_rule_and_rotate",
+    "gate::rotate_waits_for_an_undecided_ticket"
   ],
   "gate.pause": [
     "gate::availability_pause_and_a_changed_policy"
   ],
   "gate.rescore": [
-    "gate::rescore_rule_and_rotate"
+    "gate::rescore_rule_and_rotate",
+    "gate::the_server_reruns_a_rescored_ticket"
   ],
   "gate.operator-refusal": [
     "gate::rescore_rule_and_rotate",
@@ -108,11 +122,14 @@
     "gate::every_authenticated_request_is_logged_with_its_answer",
     "gate::tickets_are_decided_in_order_and_holds_wait_for_a_person",
     "gate::a_scorer_error_on_a_baseline_refuses_register",
-    "cli::report_and_verify_log_only_read"
+    "cli::report_and_verify_log_only_read",
+    "runner::output_held_open_keeps_what_was_read"
   ],
   "gate.log-redact": [
     "runner::logged_output_has_secret_values_replaced",
-    "gate::the_token_never_reaches_the_log"
+    "gate::the_token_never_reaches_the_log",
+    "runner::a_secret_value_across_the_cap_is_replaced_whole",
+    "gate::every_authenticated_request_is_logged_with_its_answer"
   ],
   "gate.json": [
     "mcp::a_body_nests_at_most_32_deep",

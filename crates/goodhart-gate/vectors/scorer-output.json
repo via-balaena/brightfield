@@ -362,6 +362,51 @@
       "expected": {
         "outcome": "error"
       }
+    },
+    {
+      "id": "stdout-exactly-1-mib",
+      "rules": [
+        "gate.scorer-io"
+      ],
+      "input": {
+        "metrics": [
+          "loss"
+        ],
+        "exit": 0,
+        "timed_out": false,
+        "stdout": {
+          "text": "{\"loss\":\"1\"}",
+          "pad_to": 1048576
+        }
+      },
+      "expected": {
+        "outcome": "values",
+        "values": {
+          "loss": "1"
+        }
+      },
+      "note": "Padded with JSON whitespace to exactly 1 MiB."
+    },
+    {
+      "id": "stdout-1-mib-and-1",
+      "rules": [
+        "gate.scorer-io"
+      ],
+      "input": {
+        "metrics": [
+          "loss"
+        ],
+        "exit": 0,
+        "timed_out": false,
+        "stdout": {
+          "text": "{\"loss\":\"1\"}",
+          "pad_to": 1048577
+        }
+      },
+      "expected": {
+        "outcome": "error"
+      },
+      "note": "More than 1 MiB on standard output is a scorer error."
     }
   ]
 }

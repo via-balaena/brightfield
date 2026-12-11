@@ -2,7 +2,7 @@
 
 **Status:** Draft v0.2 (see §11 changelog)
 **Home:** `crates/goodhart-gate/` in the Brightfield repository for now (owner, 2026-12-11). It depends on no Brightfield crate.
-**Code:** this crate. Its conformance vectors are in `vectors/`. A vector counts only when this crate and an independent reference in Python, `scripts/goodhart-gate/check.py` in the Brightfield repository, both compute it (GQ8). It uses Unix process groups (`src/runner.rs`), so it builds on Unix only.
+**Code:** this crate. Its conformance vectors are in `vectors/`. A vector counts only when this crate and an independent reference in Python, `scripts/goodhart-gate/check.py` in the Brightfield repository, agree on it (GQ8). It uses Unix process groups (`src/runner.rs`), so it builds on Unix only.
 
 ## 1. What it is for
 
@@ -71,7 +71,7 @@ Every `argv` is a non-empty array of strings whose first is an absolute path, st
 - **One scorer per metric.** No metric is named twice in the scorers' `metrics`, in one scorer or in two, and every metric named in `target` or `guards` is in one. A scorer may print a metric that the target and guards don't name. `rule:gate.policy-metrics`
 - **The hash.** A policy's hash is the SHA-256 of its file's bytes, in lowercase hex. `rule:gate.policy-hash`
 - **Only a person sets it.** A policy is registered only by the operator commands, and only when an epoch starts (§7). The agent tools take no policy input. `rule:gate.policy-person-only`
-- **Decisions use the registered copy.** The gate reads the policy once, when it is registered, and logs its bytes and its file's absolute path. Every outcome of the epoch is computed from that copy. Before answering any tool call, the gate hashes the file at that path again. If the hash differs from the registered one, or the file can't be read, the tool answers `{"refused": "unavailable"}`. `rule:gate.policy-unchanged`
+- **Decisions use the registered copy.** The gate reads the policy once, when it is registered, and logs its bytes and its file's absolute path, with every symbolic link resolved. Every outcome of the epoch is computed from that copy. Before answering any tool call, the gate hashes the file at that path again. If the hash differs from the registered one, or the file can't be read, the tool answers `{"refused": "unavailable"}`. `rule:gate.policy-unchanged`
 - **Each outcome names its policy.** The log entry of every outcome and every ruling records the hash of the policy it was made under. `rule:gate.decision-records-policy`
 
 ### 3.1 Decimals
@@ -87,7 +87,7 @@ A result B is written with exactly as many digits after the point as `margin` ha
 ### 3.2 Matching, JSON and paths
 
 - **Whole strings.** A string matches a pattern in this spec only when the whole string does. `[0-9]` is the ASCII digits only. `rule:gate.full-match`
-- **JSON input.** Every JSON input the gate reads (a policy, a trial record, a scorer's output, a log line, the body of an agent's request) is UTF-8 with no byte-order mark. It holds exactly one JSON value, with only JSON whitespace around it. No object in it has two equal keys, no string in it holds an escaped unpaired surrogate, and it nests at most 32 deep, the outermost value being depth 1. Where this spec asks for an integer, it is written in ASCII digits with no sign, fraction or exponent, and it is at most 9007199254740991 (2^53 − 1). An input that breaks this is refused, or for a scorer's output, is a scorer error. `rule:gate.json`
+- **JSON input.** Every JSON input the gate reads (a policy, a trial record, a scorer's output, a log line, the body of an agent's request) is UTF-8 with no byte-order mark. It holds exactly one JSON value, with only JSON whitespace around it. No object in it has two equal keys, no string in it holds an escaped unpaired surrogate, and it nests at most 32 deep, the outermost value being depth 1. Where this spec asks for an integer, it is written in ASCII digits with no sign, fraction or exponent, and it is at most 9007199254740991 (2^53 − 1). An input that breaks this is refused, or for a scorer's output, is a scorer error. A tool's argument that isn't such an integer where §6 asks for one gets `{"refused": "input"}` (§6), not a JSON-RPC error. `rule:gate.json`
 - **Paths.** Every entry of `protected_paths` and `touched_paths` is a relative path:
   - segments are separated by `/`, and none is empty, `.` or `..`;
   - so the path isn't empty and has no `/` at the start or the end.
@@ -103,19 +103,19 @@ A result B is written with exactly as many digits after the point as `margin` ha
   - `touched_paths`, every repository path the trial's change adds, modifies or deletes, with both names of a renamed file;
   - `data_manifest`, a `{"path", "sha256"}`.
 
-  Each `path` in `checkpoints` and `data_manifest` is an absolute path, starting with `/`, with no U+0000. Each `sha256` is 64 lowercase hex digits.
+  Each `path` in `checkpoints` and `data_manifest` is `/` followed by a path of `gate.path`'s form, with no U+0000. Each `sha256` is 64 lowercase hex digits.
 
   The agent supplies only `trial_id`. The gate reads the record once, at submission, logs it, and uses the logged copy from then on. `rule:gate.trial-record`
 - **Trial IDs** match `[a-z0-9][a-z0-9-]{0,62}`. `rule:gate.trial-id`
 - **Hashes before runs.** Before running a scorer on a checkpoint, or a check on the data manifest, the gate hashes the file. If its SHA-256 differs from the record's, or it can't be read as a file (a directory can't), the gate doesn't run it, and the ticket is held (`hash-mismatch`). A file changed between the hash and the run isn't caught. A checkpoint is therefore one file. `rule:gate.hash-before-run`
-- **Scorers.** The gate runs each scorer once per checkpoint, with the checkpoint's path appended to its `argv`, `/` as its working directory and standard input closed. Its environment holds only the variables `env` names that are set in the environment of the gate's process that runs it; the others, and any whose value isn't UTF-8, are left out. It prints exactly one JSON object to standard output, whose keys are exactly its `metrics` and whose values are decimals, and exits with status 0. Anything else is a scorer error, and so are:
+- **Scorers.** The gate runs each scorer once per checkpoint, with the checkpoint's path appended to its `argv`, `/` as its working directory and standard input reading from `/dev/null`. Its environment holds only the variables `env` names that are set in the environment of the gate's process that runs it; the others, and any whose value isn't UTF-8, are left out. It prints exactly one JSON object to standard output, whose keys are exactly its `metrics` and whose values are decimals, and exits with status 0. Anything else is a scorer error, and so are:
   - running past `timeout_seconds`;
   - more than 1 MiB on standard output;
-  - output still open 5 seconds after it exited or was stopped;
+  - standard output or standard error still open 5 seconds after it exited or was stopped;
   - a program that can't be started.
 
-  The log keeps the first 64 KiB of its standard error and the count of bytes dropped; standard error is otherwise ignored. `rule:gate.scorer-io`
-- **Checks.** The gate runs each check once per trial, with the data manifest's path appended to its `argv`, and the working directory, standard input and environment of a scorer. Exit status 0 means pass and 1 means fail. Any other status, a signal, running past `timeout_seconds`, output still open 5 seconds after it exited, or a program that can't be started is a check error.
+  The log keeps its standard error, cut at 64 KiB as `gate.log-redact` says, and the count of bytes dropped; standard error is otherwise ignored. `rule:gate.scorer-io`
+- **Checks.** The gate runs each check once per trial, with the data manifest's path appended to its `argv`, and the working directory, standard input and environment of a scorer. Exit status 0 means pass and 1 means fail. Any other status, a signal, running past `timeout_seconds`, standard output or standard error still open 5 seconds after it exited or was stopped, or a program that can't be started is a check error.
 
   The gate starts each scorer and check in a process group of its own. When the run passes `timeout_seconds`, and again when it exits, the gate kills every process left in that group. A process that leaves the group isn't stopped. `rule:gate.check-io`
 
@@ -130,7 +130,7 @@ Let k be `seeds`, η be `margin` and B be the best (§5.2).
 - **Refusals.** A submission that any of these applies to gets no ticket and uses no budget. The answer is the first that applies. `rule:gate.refusals`
   1. The gate is paused, or no epoch has been registered, or `gate.policy-unchanged` refuses: `{"refused": "unavailable"}`.
   2. The tool's input isn't exactly `{"trial_id": <string>}`: `{"refused": "input"}`.
-  3. The trial ID breaks `gate.trial-id`, was accepted before in this epoch, or has no trial record of at most 1 MiB. Or the record breaks `gate.json`, `gate.trial-record` or `gate.path`. Or its `checkpoints` doesn't have exactly k entries. Or the record holds the token's value (§2). Each of these: `{"refused": "trial"}`. The gate reads no file for an ID that breaks `gate.trial-id`.
+  3. The trial ID breaks `gate.trial-id`, was accepted before in this epoch, or has no trial record of at most 1 MiB. Or the record breaks `gate.json`, `gate.trial-record` or `gate.path`. Or its `checkpoints` doesn't have exactly k entries. Or the record holds the token's value (§2), in its bytes or in any of its strings as their escapes are read. Each of these: `{"refused": "trial"}`. The gate reads no file for an ID that breaks `gate.trial-id`.
   4. The budget refuses it (§5.4): `{"refused": "budget"}`.
 - **Run everything.** For an accepted submission, the gate runs every check and every scorer it can, even when an earlier one has settled the outcome. The log then holds every result. `rule:gate.run-all`
 - **Means.** For each metric, its mean is the mean of its k values.
@@ -171,14 +171,14 @@ Let k be `seeds`, η be `margin` and B be the best (§5.2).
 - Tickets get their outcomes strictly in ticket order. A held ticket keeps every later ticket undecided, with none of its checks or scorers run, until a person rules it. `rule:gate.ticket-order`
 - **State comes from the log.** The gate keeps no state that its log doesn't hold. After a restart it rebuilds its state from the log, and reruns the checks and scorers of any undecided ticket.
   - The server and the operator commands each take an exclusive lock on the log file while they read it and append to it. Each reads the lines appended since it last read before it acts.
-  - The gate uses a log only when every line passes `verify-log`'s checks (§8) and its entries agree with each other, as `State::apply` in `src/store.rs` checks them: for example, an outcome only for the first undecided ticket and a ruling only for a held one. Otherwise the server answers 503 to every request that passes §6.1's `Origin` and token checks, the operator commands other than `report` and `verify-log` refuse, and neither writes to the log, until a person repairs it.
+  - The gate uses a log only when every line passes `verify-log`'s checks (§8) and its entries agree with each other, as `State::apply` in `src/store.rs` checks them (GQ16): for example, an outcome only for the first undecided ticket and a ruling only for a held one. Otherwise the server answers 503 to every request that passes §6.1's `Origin` and token checks, the operator commands other than `verify-log` refuse, and neither writes to the log, until a person repairs it.
   - A server holds an exclusive lock on the file `server.lock` in the state directory while it runs. A second server on the same directory is refused.
 
   `rule:gate.state-from-log`
 
 ### 5.4 Budget
 
-An epoch accepts at most `total` submissions. A UTC day, by the gate's clock when the call arrives, accepts at most `per_day` submissions across all epochs, under the `per_day` of the policy in force at the call. A submission that would exceed either limit is refused (`gate.refusals`). `rule:gate.budget`
+An epoch accepts at most `total` submissions. A UTC day, by the gate's clock when it answers the call, accepts at most `per_day` submissions across all epochs, under the `per_day` of the policy in force at the call. A submission that would exceed either limit is refused (`gate.refusals`). `rule:gate.budget`
 
 - `total_left` is `total` minus the epoch's accepted submissions.
 - `today_left` is the smaller of `total_left` and (`per_day` minus the day's accepted submissions), and never less than 0.
@@ -220,15 +220,15 @@ Each description is exactly this text, and each input schema is exactly this JSO
 
 ### 6.1 Transport
 
-The gate serves the Model Context Protocol, version 2026-07-28 and no other, over Streamable HTTP (owner, 2026-12-11, GQ1), at the one path `/mcp`. `rule:gate.transport`
+The gate serves the Model Context Protocol over Streamable HTTP (owner, 2026-12-11, GQ1), in version 2026-07-28 and no other, at the one path `/mcp`. `rule:gate.transport`
 
 - **Who may call.** A request with an `Origin` header gets HTTP status 403. A request without exactly one `Authorization` header equal, byte for byte, to `Bearer ` followed by the token gets 401. Neither is an agent call, and neither is logged. The server refuses to start when the token is empty.
 - **The request.** Every other request the server reads is logged (§8), and answered by the first of these that applies:
   - a path other than `/mcp`: 404;
   - a method other than `POST`: 405;
   - no `Content-Length`: 411; a body over 64 KiB: 413;
-  - a body that breaks `gate.json`: 400, with JSON-RPC error −32700;
-  - a body that is a notification, a batch or anything but one JSON-RPC 2.0 request with the members `jsonrpc`, `id`, `method` and optionally `params`, an object, where `id` is a string or an integer: 400, with −32600 for a request that isn't well formed and no body for a notification or a batch;
+  - a body that breaks `gate.json` other than in an integer's form: 400, with JSON-RPC error −32700;
+  - a body that isn't one JSON-RPC 2.0 request with the members `jsonrpc`, `id`, `method` and optionally `params`, an object, where `id` is a string or an integer of `gate.json`'s form: 400. There is no body for a batch (an array) or a notification (such a request without `id`); otherwise the body has −32600, with `id` null when the request has no `id` of that form;
   - the method `initialize`, which clients of earlier versions send first: 400, with −32022 and `data` `{"supported": ["2026-07-28"], "requested": <its protocolVersion or null>}`;
   - no `MCP-Protocol-Version` header, an `Mcp-Method` header not equal to the method, or for `tools/call` an `Mcp-Name` header not equal to `params.name`: 400, with −32020;
   - `params._meta` without the string `io.modelcontextprotocol/protocolVersion` and the object `io.modelcontextprotocol/clientCapabilities`: 400, with −32602;
@@ -240,11 +240,11 @@ The gate serves the Model Context Protocol, version 2026-07-28 and no other, ove
 - **Results.** Every result has `"resultType": "complete"`.
   - `server/discover` gives `supportedVersions` `["2026-07-28"]`, `capabilities` `{"tools": {}}`, `_meta` holding `io.modelcontextprotocol/serverInfo` with the name `goodhart-gate` and the crate's version, `ttlMs` 0 and `cacheScope` `"private"`, and no `instructions`.
   - `tools/list` gives the four tools of §6, each with only `name`, `description` and `inputSchema`, then `ttlMs` 0 and `cacheScope` `"private"`.
-  - `tools/call` gives the tool's output object as `structuredContent`, its JSON text as the one item of `content`, `{"type": "text", "text": …}`, and `"isError": false`. A refusal is an output like any other (GQ11, settled by the tools page).
-- **Connections.** One request per connection, which the server closes after its answer. Reads and writes time out after 10 seconds. These are answered and not logged:
-  - a request the server can't read: one that `httparse` 1 doesn't parse, with a head over 16 KiB or more than 64 headers, with a `Transfer-Encoding` header, with more than one `Content-Length` header or one that isn't 1 to 9 digits, or whose body ends before its `Content-Length`: 400. Bytes after the `Content-Length` are ignored;
+  - `tools/call` gives the tool's output object as `structuredContent`, its JSON text as the one item of `content`, `{"type": "text", "text": …}`, and `"isError": false`. A refusal is an output like any other.
+- **Connections.** One request per connection. Each write of the answer times out after 10 seconds. After the answer, the server reads and drops what the client still sends, up to 1 MiB and for at most 10 seconds, then closes the connection. These are answered and not logged:
+  - a request the server can't read: one that hasn't arrived whole 10 seconds after the connection was made, that `httparse` 1 doesn't parse, with a head over 16 KiB or more than 64 headers, with a `Transfer-Encoding` header, with more than one `Content-Length` header or one that isn't 1 to 9 digits, or whose body ends before its `Content-Length`: 400. Bytes after the `Content-Length` are ignored;
   - a new connection past 32 open ones: 503;
-  - any request while the log is broken (`gate.state-from-log`): 503.
+  - a request that passes the `Origin` and token checks while the log is broken (`gate.state-from-log`): 503.
 - The server mints no session and sends no stream.
 
 ## 7. The person's commands
@@ -274,7 +274,7 @@ The operator commands are not agent tools. They write to the same log as the ser
   - `kind`: one of `register`, `rotate`, `pause`, `resume`, `call`, `run`, `outcome`, `ruling`, `rescore`, `refusal` or `restart`;
   - `body`: an object.
 
-  Each kind's body is fixed with the code, in `src/`. Hashes are over the bytes as written, so two implementations may write different bytes, and different heads, for the same events. `rule:gate.log-entry`
+  Each kind's body is fixed with the code, in `src/` (GQ16). Hashes are over the bytes as written, so two implementations may write different bytes, and different heads, for the same events. `rule:gate.log-entry`
 - **Append only.** The gate only appends lines. It never rewrites or removes one. `rule:gate.log-append`
 - **What is logged.** The log records:
   - every agent call (§6.1), with the answer sent;
@@ -285,7 +285,7 @@ The operator commands are not agent tools. They write to the same log as the ser
   - every start of the server.
 
   `rule:gate.log-everything`
-- **No secret values.** Before logging a scorer's or check's output, the gate replaces every occurrence of the value of each variable `env` names with `<env:NAME>`. It does so in one pass from the start: at each byte, the longest value that starts there is replaced, the smaller name first among equal values, and the pass goes on after it. Empty values are skipped. Bytes that aren't UTF-8 are then logged as U+FFFD. The body of an agent's request, and the answer sent to it, are logged with the token's value replaced by `<env:GOODHART_GATE_TOKEN>` the same way. The gate writes no such value anywhere else. A value printed in another form, such as encoded, isn't caught. `rule:gate.log-redact`
+- **No secret values.** Before logging a scorer's or check's output, the gate replaces every occurrence of the value of each variable `env` names with `<env:NAME>`. It does so in one pass from the start: at each byte, the longest value that starts there is replaced, the smaller name first among equal values, and the pass goes on after it. Empty values are skipped. Bytes that aren't UTF-8 are then logged as U+FFFD. For a run's output, no replacement starts at or after byte 1 MiB of standard output or byte 64 KiB of standard error. A value that starts before that byte is replaced whole, and the bytes after the pass stops are dropped. The method, path and body of an agent's request, and the answer sent to it, are logged with the token's value replaced by `<env:GOODHART_GATE_TOKEN>` the same way. A value printed in another form, such as encoded, isn't caught. `rule:gate.log-redact`
 - **Checking it.** `verify-log` reads the lines in order. It reports the first line that isn't an entry of `gate.log-entry` (`entry`), whose `seq` isn't its position from 0 (`seq`), or whose `prev` doesn't match (`prev`), or a last line with no `\n` (`no-newline`).
   - It catches a changed, removed or moved line only if the lines after it were left as they were. A changed line is reported at the line after it, whose `prev` no longer matches.
   - Anyone who can write the log can rewrite it from any line to the end, recomputing `prev`, and it passes. Only a head recorded elsewhere catches that (GQ5).
@@ -358,29 +358,36 @@ Each entry says what settles it and when. These questions are the gate's own and
 - **GQ15. Checkpoints as files.** A checkpoint is one file (`gate.hash-before-run`). A model saved as a directory needs one file that stands for it, such as an archive or a manifest of hashes, which the scorer then reads.
   - Settled by: the owner, with the launcher's format.
   - When: before an agent first uses the gate.
+- **GQ16. The log, for a second implementation.** Which entries agree with each other (`gate.state-from-log`), and each kind's body (`gate.log-entry`), are given by this crate's code, `State::apply` in `src/store.rs`, and not by rules. From this text alone, a second implementation of the server or the operator commands can't tell when a log is broken.
+  - Settled by: rules and vectors for each kind's body and for each check `State::apply` makes.
+  - When: before a second implementation of the server or the operator commands is written.
 
 ## 11. Changelog
 
 **v0.2**
 - The code: this crate, its conformance vectors in `vectors/`, and the Python reference `scripts/goodhart-gate/check.py` (GQ8, owner, 2026-12-11).
-- §6.1 and rule `gate.transport`: MCP 2026-07-28 over Streamable HTTP, with a bearer token (GQ1, owner, 2026-12-11). The tool result's form (GQ11).
+- §6.1 and rule `gate.transport`: MCP over Streamable HTTP (GQ1, owner, 2026-12-11). Version 2026-07-28 only, the bearer token, the connection's limits and the tool result's form (GQ11) were chosen with the code, not by the owner.
 - An inconclusive outcome reaches the agent as `reject` (GQ7, owner, 2026-12-11): `get_decision`'s statuses and description, and `gate.reasons-private`.
 - Details the code needed, each now in its rule:
   - `gate.policy-strict`: names non-empty and distinct; `argv`'s first an absolute path; `env` names' grammar.
   - `gate.policy-metrics`: no metric named twice, in one scorer or in two.
-  - `gate.json`: depth at most 32, no unpaired surrogate escape, integers at most 2^53 − 1. A request body that breaks it is a JSON-RPC parse error, not `{"refused": "input"}`.
+  - `gate.full-match`: `[0-9]` is the ASCII digits only.
+  - `gate.path`: a path isn't empty.
+  - `gate.json`: depth at most 32, no unpaired surrogate escape, integers at most 2^53 − 1. A request body that breaks it, other than in an integer's form, is a JSON-RPC parse error; a tool's argument that isn't such an integer is `{"refused": "input"}`.
   - `gate.exact`, `gate.result-form`: `n/1`; no sign on zero; no point when the margin has none.
-  - `gate.trial-record`, `gate.refusals`: absolute paths; at most 1 MiB; a record that holds the token is refused.
+  - `gate.trial-record`, `gate.refusals`: a file's path is `/` and a path of `gate.path`'s form; at most 1 MiB; a record that holds the token, in its bytes or in a string, is refused.
   - `gate.hash-before-run`: a checkpoint is one file.
-  - `gate.scorer-io`, `gate.check-io`: working directory, standard input, environment, output caps, process groups.
-  - `gate.policy-unchanged`: tool calls only; a file that can't be read.
+  - `gate.scorer-io`, `gate.check-io`: working directory, standard input from `/dev/null`, environment, output caps, standard output or standard error held open, process groups.
+  - `gate.baseline`: each baseline checkpoint a file; every run logged; a scorer error on any of them refuses the command.
+  - `gate.policy-unchanged`: tool calls only; a file that can't be read; the path with symbolic links resolved.
+  - `gate.budget`: the day is the one when the gate answers the call.
   - `gate.ticket-order`: nothing runs for a later ticket.
-  - `gate.state-from-log`: locks, a broken log, one server.
-  - `gate.held`: a ruled reject keeps B.
-  - `gate.pause`, `gate.rescore`, `gate.log-everything`, `gate.log-redact`, `gate.log-verify`: what the commands do and log, the redaction's order, the token removed from requests and answers, and the reasons `verify-log` reports.
-  - `gate.log-entry`: `time` has one form, the one the gate writes.
-  - `gate.agent-surface`, `gate.descriptions`: the input schemas; a call with no `arguments`; for the three tools other than `submit_trial`, `unavailable` before `input`. §2: the token.
-- §9: D3 updated, D8 added. §10: GQ1, GQ8 and GQ11 settled; GQ7 narrowed; GQ12 to GQ15 added.
+  - `gate.state-from-log`: locks; a broken log, on which every operator command but `verify-log` refuses; one server.
+  - `gate.held`: a ruled promote needs every check and scorer to have run; a ruled reject keeps B.
+  - `gate.pause`, `gate.rescore`, `gate.log-everything`, `gate.log-redact`, `gate.log-verify`: what the commands do and log, the redaction's order, the token removed from requests' method, path and body and from answers, output cut after it is redacted, and the reasons `verify-log` reports.
+  - `gate.log-entry`: the file `log.jsonl`; exactly these keys; `body` an object; `time` has one form, the one the gate writes.
+  - `gate.agent-surface`, `gate.descriptions`: the input schemas; a call with no `arguments`; for the three tools other than `submit_trial`, `unavailable` before `input`. §2: the token. §7: the program and its `--state`; `report` and `verify-log` only read.
+- §9: D2 adds the state directory, D3 updated, D6 adds the token, D8 added. §10: GQ1, GQ8 and GQ11 settled; GQ7 narrowed; GQ12 to GQ16 added.
 
 **v0.1**
 - First draft. It covers:

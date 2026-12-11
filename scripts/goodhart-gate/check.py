@@ -205,7 +205,13 @@ def under(p, q):
 
 
 def absolute(p):
+    """Rule gate.policy-strict, for argv's first."""
     return isinstance(p, str) and p.startswith("/") and "\0" not in p
+
+
+def file_path(p):
+    """Rule gate.trial-record: `/` followed by a path of gate.path, with no NUL."""
+    return isinstance(p, str) and p.startswith("/") and path_ok(p[1:]) and "\0" not in p
 
 
 # ------------------------------------------------------------------ policy (§3)
@@ -309,7 +315,7 @@ def policy(data):
 # ------------------------------------------------------------------ trial record (§4)
 
 def file_ref(v):
-    if not exactly(v, ["path", "sha256"]) or not absolute(v["path"]):
+    if not exactly(v, ["path", "sha256"]) or not file_path(v["path"]):
         raise Refused("file")
     if not isinstance(v["sha256"], str) or SHA256.fullmatch(v["sha256"]) is None:
         raise Refused("sha256")
@@ -338,10 +344,18 @@ def trial_record(data, tid):
 # ------------------------------------------------------------------ operations
 
 def from_bytes(v):
-    if exactly(v, ["text"]):
-        return v["text"].encode("utf-8", "surrogatepass")
-    assert exactly(v, ["hex"]), "bytes are {text} or {hex}"
-    return bytes.fromhex(v["hex"])
+    """{text} or {hex}, with an optional pad_to: spaces up to that many bytes in all."""
+    pad_to = integer(v["pad_to"]) if "pad_to" in v else None
+    rest = {k: x for k, x in v.items() if k != "pad_to"}
+    if exactly(rest, ["text"]):
+        data = rest["text"].encode("utf-8", "surrogatepass")
+    else:
+        assert exactly(rest, ["hex"]), "bytes are {text} or {hex}"
+        data = bytes.fromhex(rest["hex"])
+    if pad_to is not None:
+        assert pad_to >= len(data)
+        data += b" " * (pad_to - len(data))
+    return data
 
 
 def to_bytes(b):
@@ -375,6 +389,23 @@ def op_policy_check(inp):
     return {"outcome": "accept", "sha256": hashlib.sha256(data).hexdigest()}
 
 
+MAX_RECORD = 1 << 20
+MAX_STDOUT = 1 << 20
+
+
+def holds_token(data, token):
+    """Rule gate.refusals: the token in the record's bytes, or in a string of it once its
+    escapes are read."""
+    if not token:
+        return False
+    if token.encode("utf-8") in data:
+        return True
+    try:
+        return any(token in s for s in strings(load(data)))
+    except Refused:
+        return False
+
+
 def op_submit(inp):
     """Rule gate.refusals: the first refusal that applies."""
     refused = lambda r: {"answer": {"refused": r}}
@@ -386,8 +417,11 @@ def op_submit(inp):
     tid = args["trial_id"]
     if not trial_id_ok(tid) or tid in inp["accepted"] or tid not in inp["records"]:
         return refused("trial")
+    data = from_bytes(inp["records"][tid])
+    if len(data) > MAX_RECORD or holds_token(data, inp.get("token", "")):
+        return refused("trial")
     try:
-        record = trial_record(from_bytes(inp["records"][tid]), tid)
+        record = trial_record(data, tid)
     except Refused:
         return refused("trial")
     if len(record["checkpoints"]) != integer(inp["seeds"]):
@@ -439,8 +473,11 @@ def op_scorer_output(inp):
     error = {"outcome": "error"}
     if inp["exit"] is None or integer(inp["exit"]) != 0 or inp["timed_out"] is True:
         return error
+    stdout = from_bytes(inp["stdout"])
+    if len(stdout) > MAX_STDOUT:
+        return error
     try:
-        v = load(from_bytes(inp["stdout"]))
+        v = load(stdout)
     except Refused:
         return error
     if not exactly(v, metrics):

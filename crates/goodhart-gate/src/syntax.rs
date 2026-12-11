@@ -24,10 +24,17 @@ pub fn under(p: &str, q: &str) -> bool {
     p == q || (p.len() > q.len() && p.starts_with(q) && p.as_bytes()[q.len()] == b'/')
 }
 
-/// An absolute path: it starts with `/` and holds no NUL (rules `gate.trial-record` and
-/// `gate.policy-strict`).
+/// An absolute path: it starts with `/` and holds no NUL (rule `gate.policy-strict`, for
+/// `argv`'s first).
 pub fn absolute_path(s: &str) -> bool {
     s.starts_with('/') && !s.contains('\0')
+}
+
+/// A file a trial record names (rule `gate.trial-record`): `/` followed by a relative path of
+/// rule `gate.path`, with no NUL. So no empty, `.` or `..` segment, and no `/` at the end.
+pub fn file_path(s: &str) -> bool {
+    s.strip_prefix('/')
+        .is_some_and(|rest| relative_path(rest) && !rest.contains('\0'))
 }
 
 /// `[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z`, the one form of a log
@@ -79,6 +86,16 @@ mod tests {
         }
         for bad in ["", "/a", "a/", "a//b", "./a", "a/..", ".."] {
             assert!(!relative_path(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_record_names_a_file_by_one_spelling() {
+        for good in ["/a", "/a/b.bin", "/a/.x"] {
+            assert!(file_path(good), "{good}");
+        }
+        for bad in ["", "/", "a/b", "/a//b", "/a/./b", "/a/../b", "/a/", "/a\0b"] {
+            assert!(!file_path(bad), "{bad:?}");
         }
     }
 

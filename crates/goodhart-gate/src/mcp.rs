@@ -1,4 +1,4 @@
-//! MCP, version 2026-07-28, over Streamable HTTP (GQ1, owner 2026-12-11): rules
+//! MCP over Streamable HTTP (GQ1, owner 2026-12-11), version 2026-07-28 only: rules
 //! `gate.agent-surface`, `gate.transport` and `gate.descriptions`.
 //!
 //! The server offers `server/discover`, `tools/list` and `tools/call`, and nothing else: no
@@ -46,15 +46,12 @@ fn result(id: Value, result: Value) -> Response {
     Response::json(200, body.to_json())
 }
 
-/// A JSON-RPC id the gate accepts: a string, or an integer written without fraction or
-/// exponent.
+/// A JSON-RPC id the gate accepts: a string, or an integer as `gate.json` writes one, with no
+/// sign, fraction or exponent.
 fn valid_id(v: &Value) -> bool {
     match v {
         Value::String(_) => true,
-        Value::Number(t) => {
-            let digits = t.strip_prefix('-').unwrap_or(t);
-            json::integer(digits).is_some()
-        }
+        Value::Number(_) => v.as_integer().is_some(),
         _ => false,
     }
 }
@@ -75,6 +72,10 @@ pub fn respond(req: &Request, tools: &mut dyn Tools) -> Response {
     let Ok(msg) = json::parse(bytes) else {
         return error(400, Value::Null, -32700, "Parse error", None);
     };
+    if msg.as_array().is_some() {
+        // A batch.
+        return Response::empty(400);
+    }
     let id = msg.get("id").cloned();
     let method = msg.get("method").and_then(Value::as_str);
     let params = msg.get("params");
@@ -87,14 +88,15 @@ pub fn respond(req: &Request, tools: &mut dyn Tools) -> Response {
             .unwrap()
             .iter()
             .all(|(k, _)| matches!(k.as_str(), "jsonrpc" | "id" | "method" | "params"));
-    let Some(id) = id else {
+    let id = match id {
+        Some(id) if well_formed && valid_id(&id) => id,
         // A notification. This version defines none that a client sends over HTTP.
-        return Response::empty(400);
+        None if well_formed => return Response::empty(400),
+        id => {
+            let id = id.filter(valid_id).unwrap_or(Value::Null);
+            return error(400, id, -32600, "Invalid Request", None);
+        }
     };
-    if !well_formed || !valid_id(&id) {
-        let id = if valid_id(&id) { id } else { Value::Null };
-        return error(400, id, -32600, "Invalid Request", None);
-    }
     let method = method.expect("well_formed");
     let empty = Value::Object(Vec::new());
     let params = params.unwrap_or(&empty);
