@@ -15,7 +15,7 @@ Proposal: the corpus can be the prompts the user's own harness sends (its system
 ## What is missing for "seamless"
 
 - **The CLI.** `crates/brightfield-cli/src/main.rs` prints "Hello, world!". Nothing in this note can be built yet.
-- **Model size.** Local development, on an Apple M4 Pro through Metal and a 12 GB GPU through CUDA, is limited to models up to about 2–3B parameters at bf16 (§3). Larger models need cloud GPUs (§13). Quantized capture fits locally but changes activations (§13), and quantization is part of the comparability key (§7.6, §B.9).
+- **Model size.** On the 12 GB GPU, local work is limited to models up to about 2–3B parameters at bf16 (§3); what fits on the M4 Pro hasn't been measured (§5.2). Larger models need cloud GPUs (§13). Quantized capture fits locally but changes activations (§13), and quantization is part of the comparability key (§7.6, §B.9).
 - **Dictionaries.** A diff needs a dictionary of the base model. §10.9 plans to publish reference maps for common open models, where licenses allow.
 
 ## How people take part (proposal)

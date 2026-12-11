@@ -38,7 +38,7 @@ The open questions of `goodhart-gate` (GQ-numbered) are in `crates/goodhart-gate
 - **A-17a. Reserve an ID form for dictionaries that read one hook and write another, before core 1.0?**
   Decided 2026-12-10: yes, broadly. A non-empty site segment that isn't `<layer>.<hook>` but uses only `[a-z0-9._-]` is reserved: readers reject it as unsupported, not malformed. Phase 5 chooses the form for transcoders and cross-layer transcoders. Recorded in SPEC.md §B.4.3 (rule `id.site-reserved`).
 - **C-9. Is the arm64 Mac a supported development target?**
-  Decided 2026-12-11 by the owner: yes, and the primary one. Apple Metal on an Apple M4 Pro is the primary backend, CUDA on the RTX 4070 Ti the second, and performance work targets Metal first. Recorded in SPEC.md v0.20, §5.2. The review's note on C-9 still holds for candle-mi 0.2.3: `from_pretrained` chooses its device with `Device::cuda_if_available(0)` (`src/backend.rs`), so it never chooses Metal. L7's checklist settles how Brightfield builds a model on a Metal device.
+  Decided 2026-12-11 by the owner: yes, and the primary one. Apple Metal on an Apple M4 Pro is the primary backend, CUDA on the RTX 4070 Ti the second, and if heavy optimization comes, it targets Metal first. Recorded in SPEC.md v0.20, §5.2. The review's note on C-9 still holds for candle-mi 0.2.3: `from_pretrained` chooses its device with `Device::cuda_if_available(0)` (`src/backend.rs`), so it never chooses Metal. L7's checklist settles how Brightfield builds a model on a Metal device.
 - **Cy1–Cy4**, four of the dependency analysis's cycles, are resolved by the order of `docs/plan-spec-fixes.md`, not yet by referents:
   - Cy1 by stating the short-form rule abstractly in L5 and binding it to FVF fields in L10 (P2a-7b);
   - Cy2 by N3 above together with N4 (L3);
@@ -63,7 +63,7 @@ The plan points here. With the Decided section above, this table holds every "Ow
 | T1 | Which hooks does a mixture-of-experts layer get? | L3 (vectors with I-9 at L7) |
 | P0-7 | Which files define a local model's identity | L4 |
 | P0-8 | Does the synthetic `rev7` hash raw bytes with an allowlist, or canonical content? | L4 |
-| N9 | Is a planted tiny model identified by its shipped weights or by its recipe, and what is its `model_repo`? | L4 |
+| N9 | Is a planted tiny model identified by its shipped weights or by its recipe, and what is its `model_repo`? | L4; L7's repeatability measurement can reopen it (see Expected revisits) |
 | N10 | How directory inputs (stores, corpora) are hashed, given that manifests contain `created` | L4 |
 | T2 | Does provenance record a model's ancestry? | L6 |
 | T3 | Is a model run at the quantized precision it was released in its own model, or a quantized capture of its 16-bit version? | L6 (dtype names at L3) |
@@ -77,6 +77,7 @@ The plan points here. With the Decided section above, this table holds every "Ow
 | U2 | Does provenance record every run, so that repeated attempts can be counted? | L6 |
 | C-6 | Keep InterpBench with a custom backend, or drop it | L7 |
 | S22 | Should `toy-v0` and `planted-v1` hold back cases that development never runs? | L9 (`toy-v0`), L12 (`planted-v1`) |
+| K1 | Which kernels have a base version, and how a fast version is graded against it (SPEC §5.2) | L9 |
 | U3 | What must a report state when a diff makes no calls, and must it give no verdict or single score? | L10, with detection rates from L12 |
 | U4 | What do Brightfield's documentation and interfaces say about using knockout to remove a behaviour, and does an agent interface expose steering? | L10, the interface's part with U1 at L13 |
 | N12 | The evidence-flag criteria (P, K, R, C) arrive in Phase 4. `.bfmap` could reach 1.0 at the end of Phase 3. Fix the criteria first, or keep those fields provisional? | L12 |
@@ -161,13 +162,13 @@ The reviewers' simulations used their own stated assumptions. They show that a m
 - **S20 (A-2, A-3).** CellGemma's shared token prefix ends at or before the first gene token, which in the model card's two examples falls inside the perturbation description; and its layers 24–41 reuse keys and values computed at layers 22 and 23. Is the prefix long enough for experiment 1 to say anything, and does KL recovery stop at layer 22, or recompute the shared keys and values from the patched stream?
   - Settled by: the prefix-length distribution over the experiment's corpus, measured by a script under L6's rule for BOS tokens (A-4), and a check that `B_rest(h)` reproduces B's logits at a few layers on both sides of 22.
   - When: Phase 4 (L13), before experiment 1.
-- **S21 (A-15).** What is the largest model whose fp32 captures and diff-SAE training fit on the 12 GB GPU, and on the M4 Pro?
+- **S21 (A-15).** What is the largest model whose fp32 captures and diff-SAE training fit on the 12 GB GPU, and on the M4 Pro? On the M4 Pro this needs the GPU's share of the unified memory, which Phase 0 measures; how it is measured (a limit an API reports, an allocation probe, or a system setting) isn't fixed.
   - Settled by: peak GPU memory measured during Phase 2b's first fp32 captures and diff-SAE training, then on Gemma-2-2B.
   - When: Phase 2b (L11).
 - **S22 (owner, 2026-12-10).** Brightfield builds the benchmark packages its go/no-go criteria score: `toy-v0` (Phase 1) from its own seeded generators (§B.12.4), and `planted-v1` (Phase 3) from tiny transformers that `brightfield-bench` trains (§10.3). Phase 1 picks its provisional default architecture partly on `toy-v0` recall (§6.2), and its go/no-go is `toy-v0` recall. Should each package hold back cases that development never runs? If so: how many; whether the go/no-go is decided on the held-back cases, the development cases or both; whether held-back cases are retired once a failed go/no-go has seen them; and how §12's re-run of `brightfield bench` after every change leaves them out.
   - Settled by: the owner's decision, asked at the start of the layer (see the owner table).
   - When: Phase 1 (L9) for `toy-v0`; Phase 3 (L12) for `planted-v1`.
-- **S23 (from P1-11 and S14; owner, 2026-12-10).** These §11 bars have no number yet: Phase 0's logit tolerance (L7); Phase 1's "sensible" loss recovered and "low" dead-feature fraction (L9); the tolerance of Phase 2a's KL-recovery sanity test (§6.5.4, L10); and Phase 4's "reproduce published activation behavior" (L13). Phase 3's gate has no rule yet for point estimates or interval bounds (S14, L12). Nor does §11 say how often a failed go/no-go may be re-run "after a reasonable effort", or how the failed runs are reported. Nor does §5.2 fix its conformance floors, or its bars for outputs that are indices or counts and for fast versions below f32 (L9).
+- **S23 (from P1-11 and S14; owner, 2026-12-10).** These §11 bars have no number yet: Phase 0's logit tolerance (L7); Phase 1's "sensible" loss recovered and "low" dead-feature fraction (L9); the tolerance of Phase 2a's KL-recovery sanity test (§6.5.4, L10); and Phase 4's "reproduce published activation behavior" (L13). Phase 3's gate has no rule yet for point estimates or interval bounds (S14, L12). Nor does §11 say how often a failed go/no-go may be re-run "after a reasonable effort", or how the failed runs are reported.
   - Settled by: each layer that owns a go/no-go commits a pre-registration file, with its hash, before any run, as L9 already plans. The file holds the numbers, the rule for estimates and how many runs the gate allows.
   - When: L7, L9, L10, L11, L12 and L13.
 
@@ -192,6 +193,23 @@ The proposals behind these are in `docs/agent-interface.md`.
   - Settled by: the owner's decision.
   - When: L10, before knockout is built; the agent interface's part with U1 at L13.
 
+## Base and fast versions (owner, 2026-12-11)
+
+SPEC v0.20 (§5.2) gives each numerical kernel of Brightfield's a base version, plain Rust on the CPU and never removed, and grades its fast versions against it, after CortenForge's soft-body code (`sim/L0/soft-explicit` and `sim/L0/gpu` in that repository). PR #9's review found the readings below, and the owner chose to decide them at L9 rather than in v0.20.
+
+- **K1.** Which kernels have a base version, and how is a fast version graded against it? Undecided:
+  - Which kernels: those Brightfield implements, or every kernel its results depend on. candle-mi 0.2.3 already has SAE encoding and decoding, TopK, AdamW and interventions, and attribution patching, which Brightfield implements, uses candle-mi's gradients (SPEC §11, Phase 4). Matching, the generator samplers, bootstrap resampling and `brightfield-formats`' hashing are also undecided; `brightfield-formats` may depend on no other Brightfield crate (§12). Phase 0's benchmark training step comes before `brightfield-kernels` exists.
+  - What a fast output is compared with: the base version at f32 or at f64; and whether each phase starts from the base version's input or from the fast version's own earlier outputs. CortenForge's GPU test runs each executor's phases in order and compares the GPU at f32 with its CPU executor at f32 (`sim/L0/gpu/src/soft/tests/conformance.rs`).
+  - The bar: a floor per kernel or per output, and an absolute or a relative distance. CortenForge's distance is relative (`sim/L0/gpu/src/soft/tests.rs`), and its bar of the larger of 1e-5 and twice the CPU's own distance between f32 and f64 applies only to contact outputs (`sim/L0/gpu/src/soft/tests/conformance.rs`). Also the bars for outputs that are indices or counts, and for fast versions below f32 such as bf16.
+  - Whether the base version runs at both f64 and f32, and whether it shares code with its fast versions, such as a trait or the loop that runs a step's phases in order. CortenForge writes once the physics its CPU and GPU executors share (`sim/L0/soft-explicit/src/lib.rs`).
+  - What a phase is for kernels that aren't training steps, such as encoding and statistics.
+  - Which fixtures: whether some are held back from tuning, and how (compare S22).
+  - Which backends a fast version must pass on, and how a change to one is checked when CI skips GPU tests (SPEC §12).
+  - Where a fast version ends and a different method, graded by `brightfield bench`, begins: an approximate top-k, or faster but less exact arithmetic.
+  - Which dependencies `brightfield-kernels` may have (candle, candle-mi, GPU crates, a thread pool), and a CI check of them.
+  - Settled by: the owner's decision, on a recommendation, at the start of L9, with its numbers pre-registered alongside S23's.
+  - When: Phase 1 (L9).
+
 ## Expected revisits
 
 Places where a later layer can reopen an earlier one. When one happens, the change goes through the earlier layer's vectors and version bump, inside the later PR.
@@ -204,6 +222,7 @@ Places where a later layer can reopen an earlier one. When one happens, the chan
 - **Cy9.** Changing the `match` score (S5) reopens the evidence for Phase 1's default architecture and for FQ v0.
 - **Cy10.** The measured cost of a `B_rest` run (review C-2) may force a redesign of the null, which changes the FVF `null` key and S13.
 - **Cy11.** Whether the Phase 2b go/no-go is valid can only be checked at L12 (S4).
+- **N9 and P3-12, from L7.** The dependency analysis ties P3-12a with N9 (L4), and P3-12b, to v0.14's determinism rule (its line 338). SPEC v0.20's §7.4 replaces that rule with a measurement in Phase 0 (L7), so L4 decides N9 before the measurement, and L7's result can reopen it. Also from L7: if a CPU result depends on its thread count, provenance (§B.7) doesn't record the thread count yet.
 - **N1, at the start of L3.** Through L2, Claude wrote both runners. How is the Python reference made independent of Claude's reading of the text, and are L1–L2's rules redone that way? Measured in PR #5's review:
   - On the `id.model-short` vectors as they stood when PR #4's second review found L2's Major (`86a2b49`), no input holds a code point that joins a grapheme, so reading "character" as a grapheme agrees on all 23. That reviewer found the Major by running its own readings on inputs it generated.
   - Each vector holds its input and `expected` in one object, and `check.py` requires `expected`. 82 of the 274 vectors have a `note`, and some state the expected value (`combining-accent`).

@@ -19,7 +19,8 @@ pub struct Default {
 /// A sentence that a review finding or an owner decision removed. The pattern finds its old
 /// wording if that comes back; it doesn't find the same claim reworded.
 pub struct Retired {
-    /// The review finding, or the owner decision with its date, that removed the sentence.
+    /// The review finding, or the owner decision with its date, that removed the sentence;
+    /// otherwise the reason, with the PR and date.
     pub finding: &'static str,
     pub pattern: &'static str,
     /// The last spec version whose text contains `was`. Nothing checks this value.
@@ -391,7 +392,7 @@ pub const RETIRED: &[Retired] = &[
         was: r#"- **Single backend:** relying on CUDA via candle-mi keeps Phase 0–3 simple, but ROCm support would require upstream work if AMD hardware is adopted later."#,
     },
     Retired {
-        finding: "owner, 2026-12-11",
+        finding: "no measurement behind it (PR #9, 2026-12-11)",
         pattern: r#"not bit-for-bit deterministic"#,
         version: "v0.19",
         was: r#"- **Reproducibility:** GPU kernels are not bit-for-bit deterministic, so reruns are expected to match within documented numerical tolerances, not exactly. CPU runs with fixed seeds should be deterministic, in which case an identical retrain produces identical weights and therefore the same dictionary ID, which is correct."#,
@@ -401,6 +402,78 @@ pub const RETIRED: &[Retired] = &[
         pattern: r#"No custom GPU code is needed for the core product"#,
         version: "v0.19",
         was: r#"- **Primary: CUDA** through candle-mi, on an RTX 4070 Ti (Ada architecture, supports bf16). No custom GPU code is needed for the core product."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-11",
+        pattern: r#"Development runs on a single consumer GPU"#,
+        version: "v0.19",
+        was: r#"Rust is chosen for fast, memory-safe processing of very large activation datasets and single-binary distribution. Development runs on a single consumer GPU, where the full core pipeline runs on small models; the same code is meant to run the target models of §3 on rented GPUs."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-11",
+        pattern: r#"contributors without NVIDIA GPUs can run tests"#,
+        version: "v0.19",
+        was: r#"- **Fallback: CPU.** Always works, so CI and contributors without NVIDIA GPUs can run tests. Fine for truth-set models and small fixtures; too slow for real capture on 2B models."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-11",
+        pattern: r#"jobs that exceed 12 GB VRAM"#,
+        version: "v0.19",
+        was: r#"- **Cloud NVIDIA GPUs** for the target models (§3) and for jobs that exceed 12 GB VRAM or take too long locally (8B models, full screens, large replicate sets). Same binary and configs. Running a model whose weights, at the dtype a job needs, don't fit on one GPU isn't specified yet."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-11",
+        pattern: r#"on both CUDA and CPU"#,
+        version: "v0.19",
+        was: r#"**Phase 0 benchmark task:** a SmolLM2-135M forward pass with hooks and one SAE training step at 16k width, on both CUDA and CPU, plus a Gemma-2-2B bf16 forward pass on CUDA to confirm it fits in VRAM. Record results in `docs/backend-benchmarks.md`."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-11",
+        pattern: r#"two models into VRAM at once"#,
+        version: "v0.19",
+        was: r#"- **Paired stores for diffing:** diff methods that need both models' activations on the same tokens (`diff-sae`, `crosscoder`, KL recovery) read from two stores captured separately on the same corpus with the same tokenization and sampling. Stores record a corpus/sampling hash, and paired reads are joined on `(doc_id, token_pos)`; mismatched stores are rejected. This avoids loading two models into VRAM at once."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-11",
+        pattern: r#"On a 12 GB GPU, local models"#,
+        version: "v0.19",
+        was: r#"- **LLM backend is pluggable:** the Claude API or a local model served through an OpenAI-compatible endpoint (e.g. llama.cpp or vLLM). On a 12 GB GPU, local models are limited to roughly 7–8B quantized, which is fine for a scorer but weak as an explainer. Default: Claude API as explainer; a small local model or the API as scorer. Don't run a local LLM on the same GPU during capture or training jobs."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-11",
+        pattern: r#"on CUDA and CPU with logits matching"#,
+        version: "v0.19",
+        was: r#"- **Phase 0:** candle-mi runs SmolLM2-135M (or the documented substitute) on CUDA and CPU with logits matching the reference. If not, evaluate using candle-transformers directly for the model layer before going further."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-11",
+        pattern: r#"Backend benchmarks on CUDA and CPU"#,
+        version: "v0.19",
+        was: r#"- Backend benchmarks on CUDA and CPU (§5.2), including **TopK and BatchTopK** training steps (BatchTopK needs a top-k over the whole batch × width on the GPU)."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-11",
+        pattern: r#"forward pass fits in VRAM"#,
+        version: "v0.19",
+        was: r#"- Gemma-2-2B access: `HF_TOKEN` read from the environment (§7.4), model loads, and a bf16 forward pass fits in VRAM."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-11",
+        pattern: r#"within tolerance on CUDA and CPU"#,
+        version: "v0.19",
+        was: r#"- Acceptance: `brightfield-formats` passes its test vectors and builds without candle; every checklist item is confirmed or has a documented workaround; SmolLM2-135M logits match the reference fixtures within tolerance on CUDA and CPU; tests prove secrets never reach logs or provenance; re-saving an identical dictionary reproduces its ID, and changing any weight, encoder setting, or normalization setting changes the weights hash (checked with test vectors)."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-11",
+        pattern: r#"if VRAM requires"#,
+        version: "v0.19",
+        was: r#"- Acceptance: imported Gemma Scope features reproduce published activation behavior on sample features; a full screen of one 16k-feature map on Gemma-2-2B completes (locally, or on a cloud GPU if VRAM requires) with a reported false-negative bound; reports follow the active / annotated / causal language of §10.7."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-11",
+        pattern: r#"\*\*VRAM:\*\*"#,
+        version: "v0.19",
+        was: r#"- **VRAM:**"#,
     },
 ];
 

@@ -50,12 +50,11 @@ This section is copied from SPEC.md §12. When §12 changes, change this section
 - Interventions always modify the real activation as specified in §6.6 (raw decoder rows, input normalization undone), never the dictionary reconstruction. Every new intervention gets a test proving the error term is preserved.
 - Format changes start in Appendix B: update the spec text and its changelog, bump the format version per §B.2, update schemas and test vectors in `formats/`, then implement in `brightfield-formats`. Never read or write a format outside `brightfield-formats`.
 - `brightfield-formats` must never depend on candle, candle-mi, CUDA, or other Brightfield crates.
-- Every numerical kernel Brightfield owns has a base version in `brightfield-kernels`: plain Rust on the CPU, at f64 and f32, sharing no code with its fast versions and with no candle, candle-mi or GPU dependency (§5.2). Fast versions pass the per-phase conformance tests against it after every change; never remove a base version.
 - **From Phase 1 onward** (once `brightfield bench` exists), any change to dictionary training or matching must be re-run against `brightfield bench`; **from Phase 3 onward** (once it scores diffs on truth sets), so must any change to diffing or scoring. Put before/after results in the commit message. Don't merge changes that reduce benchmark precision or recall without an explanation.
 - Follow §10.7 wording in all generated reports: never call a feature causal without flag `K`.
 - Secrets come only from environment variables. Never add a CLI flag or config field for an API key, and never print or persist one.
 - Don't add a dependency without noting why in the commit message; prefer pure-Rust crates.
-- GPU-dependent tests are gated behind the `metal` and `cuda` features and skipped in CI. Load models in bf16 on GPU by default; use fp32 where a test needs it and for difference-store captures (§6.1).
+- Each GPU-dependent test is gated behind its backend's feature, `metal` or `cuda`, and skipped in CI. Load models in bf16 on GPU by default; use fp32 where a test needs it and for difference-store captures (§6.1).
 - Diff statistics follow §6.5.3 exactly: resample documents, never tokens; apply the minimum count and effect floor; never report a variant as `PASS` on significance alone.
 - Large artifacts (`runs/`, `maps/`, model weights, activation stores) are gitignored.
 - When a spec detail is ambiguous, write the question into `docs/open-questions.md` and choose the simplest option rather than guessing silently.

@@ -108,7 +108,7 @@ Where everything else lives:
   - `brightfield-model`: wraps candle-mi, with `default-features = false`.
   - Each C-item becomes a test or a benchmark in `docs/backend-benchmarks.md`.
   - Reference fixtures are cross-checked against candle-transformers.
-  - Repeatability is measured on each backend (SPEC §7.4).
+  - Repeatability is measured on each backend (SPEC §7.4). The result can reopen N9, decided in L4 (open questions, Expected revisits).
 - **Where things run:** Metal and CPU items on the Apple M4 Pro, the primary development machine (SPEC v0.20, §5.2); CUDA items on the 4070 Ti machine; the Quality Gate on GitHub's ubuntu-24.04 runner. Phase 0 also measures how much of the M4 Pro's unified memory its GPU may use.
 - **Reopening:** if a runtime fact contradicts an L2 or L3 decision (for example, hook tensors or normalization), that layer is reopened.
 - **Ends with** the Phase 0 go/no-go and milestone report.
@@ -129,8 +129,8 @@ Where everything else lives:
   - Findings: P1-2b, P1-3b, P1-1, P1-17, P1-16, P1-20, P1-8, P1-12, P1-11's "sensible" loss recovered and "low" dead-feature fraction (its "within tolerance" is L7's), and I-7.
   - For P1-2b: generator samplers specified bit by bit, golden samples, and ChaCha8 keystream vectors.
   - For P1-8: a matched-L0 sweep.
-  - `brightfield-kernels` first: Phase 1's base versions and their per-phase conformance tests (SPEC §5.2), with S23's floors pre-registered.
-  - Questions: S22 (for `toy-v0`), S23.
+  - `brightfield-kernels` first: K1 decided at the start, then Phase 1's base versions and the tests that grade their candle versions against them (SPEC §5.2), with K1's numbers pre-registered.
+  - Questions: S22 (for `toy-v0`), S23, K1.
   - Before any run, a pre-registration file is committed, with its hash.
   - Then review checkpoint 1 (before Phase 2a).
 - **L10 — Phase 2a statistics.**
