@@ -1,6 +1,6 @@
 # Brightfield — Genome-Style Mapping for Neural Networks
 
-**Status:** Draft v0.18 (see §17 changelog)
+**Status:** Draft v0.19 (see §17 changelog)
 **Formats:** normative definitions live in Appendix B, versioned separately (§5.5)
 **Language:** Rust, edition 2024, for everything users run. Python only in `scripts/`, where Rust has no reasonable equivalent (§5.4). Toolchain pinned in `rust-toolchain.toml` (candle-mi currently needs Rust 1.95+)
 **Primary dev workflow:** Claude Code
@@ -101,6 +101,7 @@ brightfield/
 │   ├── brightfield-pan/       # pan-dictionary assembly (§10.4)
 │   ├── brightfield-bench/     # truth sets, planted-difference pairs, scoring (§10.3)
 │   ├── brightfield-graph/     # attribution graphs (Phase 5)
+│   ├── goodhart-gate/         # the one channel between an optimizer and its evaluations; its own spec and version (§5.5)
 │   └── brightfield-cli/       # `brightfield` binary
 ├── xtask/                     # repository checks of this file (`cargo xtask check`; xtask/src/main.rs lists them)
 ├── formats/                   # JSON schemas (formats/schemas/), conformance vectors (formats/testdata/), invalid vector files (formats/invalid-vectors/), rules still without vectors (formats/pending.json)
@@ -184,6 +185,7 @@ The formats, quality fields, and truth sets are meant to outlive any one tool, a
 - **All other crates use `brightfield-formats`** for every file they read or write; no crate writes a format by hand.
 - **Truth sets are released as standalone data packages** (§B.12): versioned, with their own licenses and a documented scoring protocol, so any tool can be scored against them, not just Brightfield.
 - **Conformance:** `formats/` holds the conformance vectors and the JSON Schemas (§B.13). `brightfield validate <path>` checks any output against the schemas.
+- **`goodhart-gate` stands apart too** (owner, 2026-12-11). An agent that changes models and keeps the changes that score better learns how a model scores only through this gate. The gate answers with coarse decisions, counts and caps the submissions, and logs everything for people. It has its own spec and version, `crates/goodhart-gate/SPEC.md`, and depends on no Brightfield crate, so it can move to its own repository unchanged. It has no code yet.
 
 ## 6. Pipeline stages
 
@@ -721,6 +723,10 @@ Brightfield builds on or interoperates with:
 | Ripple-65B Preview (Ricursive Intelligence, Dec 2026; huggingface.co/ricursiveAI/Ripple-65B-Preview; ricursive.com/ripple) | Open-weight dense 65B model with a 1,048,576-token context, released in BF16 and NVFP4, with a BF16 base model | Example target model (§3) |
 
 ## 17. Changelog
+
+**v0.19**
+- §5 and §5.5: `goodhart-gate`, a separate component with its own spec, `crates/goodhart-gate/SPEC.md` at v0.1 (owner, 2026-12-11). It comes before L3 in `docs/plan-spec-fixes.md`. It has no code yet.
+- No format changes.
 
 **v0.18**
 - Brightfield is built for large open-weight models: tens of billions of total parameters and more, including mixture-of-experts models, mixed attention, long contexts, quantized releases, and models built largely by automated AI research (owner, 2026-12-10). Flint and Ripple-65B Preview are examples (§16). §3 separates the models Brightfield is built for from the small ones it is developed on, and the header and §2 say the 12 GB GPU is for development. §5.2 and §13 add the target models to cloud GPUs; running weights that don't fit on one GPU isn't specified yet. §15: the VRAM ceiling limits development, and a new risk covers candle-mi's support for the target models. §10.5 and §11's Phase 4 say "the Phase 4 models" where they said "the target models", a term §3 now defines. No rule or format changes. `docs/plan-spec-fixes.md` says which layer carries what, and `cargo xtask lint-claims` retires the old wording that made the 12 GB GPU the target.

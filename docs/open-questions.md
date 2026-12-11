@@ -7,6 +7,8 @@ Each entry gives:
 
 When an entry is settled, record the outcome and its referent (vector, test, measurement) under it, and keep the entry.
 
+The open questions of `goodhart-gate` (GQ-numbered) are in `crates/goodhart-gate/SPEC.md` §10, not here.
+
 ## Decided
 
 - **N1. Who computes the expected values in conformance vectors?**
