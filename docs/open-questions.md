@@ -2,7 +2,7 @@
 
 Each entry gives:
 - the question;
-- where it came from: review finding IDs from `docs/reviews/spec-v0.14/REVIEW.md`, or the N and Cy items defined in `docs/reviews/spec-v0.14/dependency-analysis.md`;
+- where it came from: review finding IDs from `docs/reviews/spec-v0.14/REVIEW.md`, or the N and Cy items defined in `docs/reviews/spec-v0.14/dependency-analysis.md`, or the owner, with a date;
 - what settles it, and when.
 
 When an entry is settled, record the outcome and its referent (vector, test, measurement) under it, and keep the entry.
@@ -11,6 +11,7 @@ When an entry is settled, record the outcome and its referent (vector, test, mea
 
 - **N1. Who computes the expected values in conformance vectors?**
   Decided 2026-12-09: `brightfield-formats` and an independent Python reference in `scripts/conformance/`. A vector counts only when both agree. Recorded in CLAUDE.md (decision 2) and SPEC.md §5.4; the first vectors arrived in L1 (`formats/testdata/`).
+  Amended 2026-12-10: from L3, a fresh subagent writes the Python reference for new and changed rules from the spec text and the vectors' inputs, without the Rust code or the `expected` values. Recorded in CLAUDE.md (decision 6).
 - **N3. May dictionary and feature IDs change before formats 1.0?**
   Decided 2026-12-09: yes. IDs record a hash-scheme version, and a pre-1.0 formats bump may change them, with vectors updated in the same PR. Stable from 1.0. Recorded in CLAUDE.md (decision 5). L1 records the scheme version in every manifest (`hash_scheme`, rule `version.hash-scheme-recorded`); the ID strings record it from L5. L2's dictionary-ID grammar (§B.4.2) doesn't hold it yet; L5 adds it, under a new rule ID (§B.13). The owner confirmed on 2026-12-09 that decision 5 means the ID strings.
 - **N2. How are rules named, so a script can link every normative rule to its vectors?**
@@ -138,6 +139,17 @@ The reviewers' simulations used their own stated assumptions. They show that a m
 - **S21 (A-15).** What is the largest model whose fp32 captures and diff-SAE training fit on a 12 GB GPU?
   - Settled by: peak GPU memory measured during Phase 2b's first fp32 captures and diff-SAE training, then on Gemma-2-2B.
   - When: Phase 2b (L11).
+- **S22 (owner, 2026-12-10).** Brightfield builds the benchmark packages its go/no-go criteria score: `toy-v0` (Phase 1) from its own seeded generators (§B.12.4), and `planted-v1` (Phase 3) from tiny transformers that `brightfield-bench` trains (§10.3). From Phase 1, every change to dictionary training or matching is re-run against `brightfield bench` (§12). Phase 1 also picks its provisional default architecture partly on `toy-v0` recall (§6.2), and its go/no-go is `toy-v0` recall. Should each package hold back cases that are never run during development and are scored only at a go/no-go or a release? If so, how many, and how is each run of them recorded?
+  - Settled by: the owner's decision, asked with a recommendation when the layer is planned in detail. Once cases are held back, each go/no-go reports scores on the development cases and the held-back cases side by side, and the gap between them is the measurement.
+  - When: Phase 1 (L9) for `toy-v0`; Phase 3 (L12) for `planted-v1`.
+- **S23 (P1-11 in part; owner, 2026-12-10).** Each go/no-go and acceptance bar in §11 is to be a number written down before the run that judges it, as Phase 1's minimum frequency and Phase 2a's bound already are. These aren't numbers yet:
+  - Phase 0: logits that "match the reference fixtures within tolerance" (L7);
+  - Phase 1 acceptance: a "sensible" loss-recovered level and a "low" dead-feature fraction (L9);
+  - Phase 2b: KL recovery "clearly above the random-feature baseline", and P1-11's note that the gate passes on a single `PASS` variant (L11);
+  - Phase 3: whether the gate uses point estimates or interval bounds (S14, L12);
+  - Phase 4 acceptance: Gemma Scope features that "reproduce published activation behavior" (L13).
+  - Settled by: the layer that owns each gate writes its number into SPEC.md §11, or into the pre-registration file (L9) or `docs/milestones/` (Phase 2a), before the run.
+  - When: L7, L9, L11, L12 and L13, as listed.
 
 ## Expected revisits
 

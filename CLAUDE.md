@@ -10,8 +10,11 @@ Questions that are not settled yet, and the experiment or decision that settles 
 
 A layer is finished when all of the following hold. It is never finished just because a review found nothing more.
 
+These criteria measure the goal, a spec that two independent people would implement the same way; they are not the goal (Goodhart's law). In L2 every behaviour-changing mutation of the identifier code was caught and both runners agreed on every vector, yet fresh reviewers found four readings of its rules that no vector decided (PR #4).
+
 - Each review finding assigned to the layer is closed by a referent: a test vector, test, script or measurement. If it can't be closed yet, it moves to `docs/open-questions.md` with the experiment and phase that settle it.
 - Each normative rule in the layer has a rule ID and at least one conformance vector.
+- For each new or changed rule, the PR lists the readings its words allow (what a "character" is, which side of a boundary is included, which input it starts from) and the vector that tells each pair of readings apart.
 - `brightfield-formats` and the Python reference in `scripts/conformance/` agree on every vector.
 - The Quality Gate passes.
 - One fresh-reviewer pass has run over the layer's diff, using the review's method for that class. The PR records two numbers: findings, and findings that the layer's own edits created. Don't loop until a pass finds nothing. If the second number is above zero, cut prose instead of adding it.
@@ -33,6 +36,10 @@ A layer is finished when all of the following hold. It is never finished just be
 3. **One PR per layer.** Each PR bumps the spec version, and the formats version when a format changes, with a changelog entry.
 4. **Statistics by experiment.** For statistics and truth-set design questions, fix contradictions and undefined terms in the text. Settle design questions by experiment, and change the spec when the result is in.
 5. **IDs unstable until formats 1.0.** Dictionary and feature IDs record a hash-scheme version. A pre-1.0 formats bump may change them, with the vectors updated in the same PR.
+
+## Decisions (2026-12-10)
+
+6. **The Python reference is written from the text.** From L3, a fresh subagent writes the Python reference for each new or changed rule from SPEC.md and the vectors' inputs. It doesn't read the Rust code, the vectors' `expected` values or Claude's notes, and its tool calls are checked for such reads afterwards. Claude then runs the comparison, and the PR says whether each disagreement was a text ambiguity or a bug, and in which runner. Through L2, Claude wrote both runners.
 
 ## From SPEC.md §12
 
