@@ -67,11 +67,15 @@ The plan points here. With the Decided section above, this table holds every "Ow
 | P1-19 | Is BOS prepended by default? | L6 |
 | P1-10a | How a corpus is identified | L6 |
 | C-7 | Allow or block the Hugging Face token stored on disk by `hf auth login`, which candle-mi's downloader reads | L6 |
+| U2 | Does provenance record every run, so that repeated attempts can be counted? | L6 |
 | C-6 | Keep InterpBench with a custom backend, or drop it | L7 |
 | C-9 | Is the arm64 Mac a supported development target? | L7 |
 | S22 | Should `toy-v0` and `planted-v1` hold back cases that development never runs? | L9 (`toy-v0`), L12 (`planted-v1`) |
+| U3 | What must a report state when a diff makes no calls, and must it give no verdict or single score? | L10, with detection rates from L12 |
+| U4 | What do Brightfield's documentation and interfaces say about using knockout to remove a behaviour, and does an agent interface expose steering? | L10, the interface's part with U1 at L13 |
 | N12 | The evidence-flag criteria (P, K, R, C) arrive in Phase 4. `.bfmap` could reach 1.0 at the end of Phase 3. Fix the criteria first, or keep those fields provisional? | L12 |
 | N13 | Is a call one feature per FVF row, or a set of features? Depends on S9. | L12 |
+| U1 | Is there an agent interface (a skill, then `brightfield mcp`) that returns flags and §10.7's wording, not bare numbers? | L13 |
 
 ## Statistics and truth-set design: settled by experiment (decision 4)
 
@@ -146,6 +150,27 @@ The reviewers' simulations used their own stated assumptions. They show that a m
 - **S23 (from P1-11 and S14; owner, 2026-12-10).** These §11 bars have no number yet: Phase 0's logit tolerance (L7); Phase 1's "sensible" loss recovered and "low" dead-feature fraction (L9); the tolerance of Phase 2a's KL-recovery sanity test (§6.5.4, L10); and Phase 4's "reproduce published activation behavior" (L13). Phase 3's gate has no rule yet for point estimates or interval bounds (S14, L12). Nor does §11 say how often a failed go/no-go may be re-run "after a reasonable effort", or how the failed runs are reported.
   - Settled by: each layer that owns a go/no-go commits a pre-registration file, with its hash, before any run, as L9 already plans. The file holds the numbers, the rule for estimates and how many runs the gate allows.
   - When: L7, L9, L10, L11, L12 and L13.
+
+## Agent interface and community use (owner, 2026-12-10)
+
+The proposals behind these are in `docs/agent-interface.md`.
+
+- **U1.** Is there an agent interface? The proposal is a skill (a SKILL.md that drives the CLI) first, then an MCP server, `brightfield mcp`. Goose, DeepSeek Harness and Claude Code all load SKILL.md files and MCP servers, but no default skills folder is scanned by all three, so the SKILL.md is installed in each harness's folder. Its results carry their flags and §10.7's wording, not bare numbers.
+  - Settled by: the owner's decision, after testing the skill in each harness in the note's table, starting with Goose and then DSH.
+  - When: L13.
+- **U2.** Does provenance record every run, including runs whose outputs are discarded, so that repeated attempts at a diff or a go/no-go can be counted? Open within it: who counts, what a count is keyed on, and where the record lives, since provenance belongs to each output (§B.7). Counting repeated go/no-go runs overlaps S23.
+  - Settled by: the owner's decision, then provenance vectors.
+  - When: L6.
+- **U3.** A report that a diff made no calls could be read as "safe". What must such a report state, and must it give no verdict or single score? Open within it:
+  - Which rate goes next to "no calls". One candidate: recall per variant type the mode can call, measured on held-back `planted-v1` cases (S22), with §10.2's note that real-model error rates may differ, and naming the types the mode can't call (`same-dict` can't call `INS`, §6.5).
+  - Which unexplained part: a map's residual (§10.8), `same-dict`'s validity value (§6.5.1), or what the `PASS` variants leave of the KL divergence (§6.5.4).
+  - What "no calls" means (no rows, or no `FILTER=PASS` rows), and what the rule forbids: a pass/fail statement about a model only, or also the per-row `FILTER` and the per-mode KL recovery SPEC already reports.
+  - What a report says before any rate is measured, between L10 and L12.
+  - Settled by: the owner's decision on the wording rule; the rates come from `planted-v1`. Depends on S22.
+  - When: L10 for the rule, before Phase 2a reports its first calls; L12 for the rates.
+- **U4.** Knockout ablates and steers features (§6.6) and is built in Phase 2a. A search of SPEC.md found none of the terms listed in the note's Dual use section. What do Brightfield's documentation and interfaces say about using knockout to remove a behaviour such as refusal, and does an agent interface expose steering?
+  - Settled by: the owner's decision.
+  - When: L10, before knockout is built; the agent interface's part with U1 at L13.
 
 ## Expected revisits
 

@@ -4,7 +4,7 @@ When the plan changes, this file changes in the same PR as the work that changed
 
 Where everything else lives:
 - **`CLAUDE.md`:** the decisions behind this plan, when a layer counts as finished, and the working method.
-- **`docs/open-questions.md`:** the owner decisions each layer starts with, the statistics and truth-set questions (S-numbered), and the places where a later layer can reopen an earlier one.
+- **`docs/open-questions.md`:** the owner decisions each layer starts with, the statistics and truth-set questions (S-numbered), the agent-interface questions (U-numbered), and the places where a later layer can reopen an earlier one.
 - **`docs/reviews/spec-v0.14/REVIEW.md`:** the 122 findings. Of these, 2 are Critical, 68 Major and 32 Minor, and 20 carry no severity (facts and editorial).
 - **`docs/reviews/spec-v0.14/dependency-analysis.md`:** how the findings depend on each other, which sets the order below. It also defines the N, Cy and a/b IDs. Its header maps its layer numbers to this file's.
 
@@ -86,6 +86,8 @@ Where everything else lives:
   - Comparability vectors: (key A, key B, operation) → accept, warn or refuse.
   - Per-document gate vectors.
   - The secrets-redaction test from Phase 0's acceptance criteria.
+- **Open items:** I-14.
+- **Questions:** U2.
 
 ### L7 — Phase 0 remainder: core, model wrapper, candle-mi facts
 - **Spec first:**
@@ -123,7 +125,7 @@ Where everything else lives:
 - **L10 — Phase 2a statistics.**
   - Findings: P1-6b, P2a-2, P2a-3, P2a-4, P2a-15, P2a-20, P2a-21, P2a-10b, P2a-7b.
   - A rule L1 changed, which gets its ID and vectors here: flag `A` uses ≥ (P2a-18).
-  - Questions: S1–S3, S23.
+  - Questions: S1–S3, S23, U3, U4.
   - Then review checkpoint 2 (before Phase 2b).
 - **L11 — Phase 2b statistics.**
   - Findings: P2b-3…P2b-10, P2b-13, P2a-6b, I-1, I-5, and P1-11's note that the Phase 2b gate passes on a single `PASS` variant.
@@ -132,15 +134,15 @@ Where everything else lives:
 - **L12 — Truth sets (Phase 3).**
   - Findings: P3-1 first (question S9), then P3-2…P3-6, P3-8…P3-10, P3-11b and P3-12b.
   - Open items: N12, N13, I-8, I-12.
-  - Questions: S4, S9–S14, S22 (for `planted-v1`), S23.
+  - Questions: S4, S9–S14, S22 (for `planted-v1`), S23, U3 (its detection rates).
 - **L13 — Extensions (Phase 4–5).**
   - Findings: A-5…A-12, A-16, A-17b, A-18, P3-7, I-2, and P1-11's "reproduce published activation behavior".
   - A rule L1 changed, which gets its ID and vectors here: flag `P` uses ≥ (P2a-18).
-  - Questions: S15–S20, S23.
+  - Questions: S15–S20, S23, U1, U4 (the agent interface's part).
 
 ## Found after the review
 
-L1's inventory of values the spec states in more than one place found I-1 to I-6, L1's fresh review found I-7 and I-8, and L2's fresh review found I-9 to I-13. No review finding names them. Each is fixed by the layer shown.
+L1's inventory of values the spec states in more than one place found I-1 to I-6, L1's fresh review found I-7 and I-8, L2's fresh review found I-9 to I-13, and the fresh review of the agent-interface note found I-14. No review finding names them. Each is fixed by the layer shown.
 
 | ID | Disagreement | Layer |
 |---|---|---|
@@ -157,6 +159,7 @@ L1's inventory of values the spec states in more than one place found I-1 to I-6
 | I-11 | §6.5.4 patches residual-stream hooks or the tensors components add to the residual stream; `mlp_in`, the MLP's input after its norm (§B.4.4), is neither | L8 |
 | I-12 | §5, §8 and §11 name the toy package's directory `bench/toy-v0`; §B.12.1 names a package's directory `planted-v1.bench/` | L12 |
 | I-13 | §B.6.2 names store tensors `L<layer>.<hook>` without saying the layer is written as a §B.4 number | L8 |
+| I-14 | §7.6 warns when compared outputs differ in quantization; §13 says quantized results are never mixed with unquantized ones; §B.9 says outputs with different quantization are not merged into one aggregate without being marked | L6 |
 
 ## Verification (each layer)
 
