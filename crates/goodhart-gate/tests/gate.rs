@@ -321,16 +321,7 @@ fn tickets_are_decided_in_order_and_holds_wait_for_a_person() {
             .map(str::to_owned)
     };
     assert_eq!(outcome_of(&tickets[1]).as_deref(), Some("inconclusive"));
-    let counts: Vec<(u64, u64)> = tickets
-        .iter()
-        .map(|t| {
-            (
-                t.get("screened").unwrap().as_integer().unwrap(),
-                t.get("since_promote").unwrap().as_integer().unwrap(),
-            )
-        })
-        .collect();
-    assert_eq!(counts, vec![(1, 1), (2, 1), (3, 2), (4, 1)]);
+    assert_eq!(counts(&report), vec![(1, 1), (2, 1), (3, 2), (4, 1)]);
     // Rule gate.run-all: one check and two scorer runs per ticket, held or not.
     for t in tickets {
         assert_eq!(t.get("runs").unwrap().as_array().unwrap().len(), 3);
@@ -384,6 +375,21 @@ fn a_directory_checkpoint_is_a_hash_mismatch() {
         decision.get("hold").and_then(Value::as_str),
         Some("hash-mismatch")
     );
+    // Its run entry has no exit status: the scorer wasn't started on it.
+    let run = lab
+        .log_entries()
+        .into_iter()
+        .find(|e| {
+            e.kind == "run"
+                && e.body.get("ticket").and_then(Value::as_integer) == Some(1)
+                && e.body.get("seed").and_then(Value::as_integer) == Some(0)
+        })
+        .unwrap();
+    assert_eq!(
+        run.body.get("result").and_then(Value::as_str),
+        Some("hash-mismatch")
+    );
+    assert!(run.body.get("exit").is_none(), "{}", run.body.to_json());
     gate.stop();
 }
 
@@ -401,7 +407,7 @@ fn a_trial_record_is_at_most_1_mib() {
         lab.trial(id, &[("2.5", "0.1"), ("2.5", "0.1")], "0", &[]);
         let p = lab.trials.join(format!("{id}.json"));
         let mut bytes = fs::read(&p).unwrap();
-        bytes.resize(server::MAX_RECORD + extra, b' ');
+        bytes.resize((1 << 20) + extra, b' ');
         fs::write(&p, &bytes).unwrap();
         assert_eq!(j(&submit(gate.addr, id)), want, "{id}");
     }
@@ -592,6 +598,39 @@ fn the_token_never_reaches_the_log() {
     )
     .unwrap();
     assert_eq!(j(&submit(gate.addr, "t9")), r#"{"refused":"trial"}"#);
+
+    // A checkpoint that holds the token, which its scorer (/bin/cat) prints.
+    lab.trial("t10", &[("1.80", "0.10"), ("1.80", "0.10")], "0", &[]);
+    let ck = lab.root.join("work/t10/s0.json");
+    let old = runner::hash_file(ck.to_str().unwrap()).unwrap();
+    fs::write(
+        &ck,
+        format!(r#"{{"loss":"1.80","tox":"0.10","{TOKEN}":"1"}}"#),
+    )
+    .unwrap();
+    let new = runner::hash_file(ck.to_str().unwrap()).unwrap();
+    let rec = lab.trials.join("t10.json");
+    fs::write(
+        &rec,
+        fs::read_to_string(&rec).unwrap().replacen(&old, &new, 1),
+    )
+    .unwrap();
+    assert_eq!(j(&submit(gate.addr, "t10")), r#"{"ticket":1}"#);
+    let start = Instant::now();
+    while !lab.log_entries().iter().any(|e| e.kind == "outcome") {
+        assert!(start.elapsed() < Duration::from_secs(30), "no outcome");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let runs = lab.log_entries().into_iter().filter(|e| e.kind == "run");
+    assert!(
+        runs.filter_map(|e| e
+            .body
+            .get("stdout")
+            .and_then(Value::as_str)
+            .map(str::to_owned))
+            .any(|s| s.contains("<env:GOODHART_GATE_TOKEN>")),
+        "the scorer's output is logged, with the token replaced"
+    );
     gate.stop();
     let log = fs::read_to_string(lab.state.join(store::LOG)).unwrap();
     assert!(!log.contains(TOKEN));
@@ -638,6 +677,20 @@ fn availability_pause_and_a_changed_policy() {
     fs::write(&lab.policy, POLICY).unwrap();
     assert_eq!(j(&submit(a, "t1")), r#"{"ticket":1}"#);
     gate.stop();
+}
+
+/// Each ticket's two counts in the person's report, in ticket order (rule gate.count).
+fn counts(report: &Value) -> Vec<(u64, u64)> {
+    let tickets = report.get("tickets").unwrap().as_array().unwrap();
+    tickets
+        .iter()
+        .map(|t| {
+            (
+                t.get("screened").unwrap().as_integer().unwrap(),
+                t.get("since_promote").unwrap().as_integer().unwrap(),
+            )
+        })
+        .collect()
 }
 
 #[test]
@@ -730,6 +783,12 @@ fn rescore_rule_and_rotate() {
         j(&decided(a, 3)),
         r#"{"ticket":3,"status":"promote","best":"2.5"}"#
     );
+    // Rule gate.count: an epoch's counts start at its own first ticket.
+    assert_eq!(counts(&lab.report()), vec![(1, 1), (2, 1), (1, 1)]);
+    // Rule gate.agent-surface: each ticket in the history carries its own epoch.
+    let history = j(&tool(a, "get_history", "{}"));
+    assert!(history.contains(r#""ticket":1,"epoch":1,"#), "{history}");
+    assert!(history.contains(r#""ticket":3,"epoch":2,"#), "{history}");
     // The day has had 3 accepted submissions, 2 of them in epoch 1.
     lab.trial("t5", &[("2.0", "0.3"), ("2.0", "0.3")], "0", &[]);
     assert_eq!(j(&submit(a, "t5")), r#"{"refused":"budget"}"#);
@@ -742,27 +801,374 @@ fn a_broken_log_stops_the_gate() {
     lab.register("2.00", "0.10").unwrap();
     let gate = lab.serve();
     let a = gate.addr;
-    let mut f = fs::OpenOptions::new()
-        .append(true)
-        .open(lab.state.join(store::LOG))
-        .unwrap();
+    let log = lab.state.join(store::LOG);
+    let good = fs::read(&log).unwrap();
+    let mut f = fs::OpenOptions::new().append(true).open(&log).unwrap();
     f.write_all(b"{\"not\":\"an entry\"}\n").unwrap();
     let (s, _) = rpc(a, "tools/list", "", None);
     assert_eq!(s, 503);
-    // The Origin and token checks come first (§6.1).
+    // The Origin and token checks come first (§6.1), and Origin before the token.
     let head = |extra: &str| format!("POST /mcp HTTP/1.1\nHost: x\n{extra}Content-Length: 2\n");
     assert_eq!(http(a, &head(""), "{}").0, 401);
     let origin = format!("Authorization: Bearer {TOKEN}\nOrigin: http://x\n");
     assert_eq!(http(a, &head(&origin), "{}").0, 403);
+    assert_eq!(http(a, &head("Origin: http://x\n"), "{}").0, 403);
     // Every operator command but verify-log refuses, report included.
     assert!(ops::report(&lab.state).is_err());
     assert!(ops::pause(&lab.state).is_err());
     assert!(ops::verify_log(&lab.state).is_err());
+
+    // Once the log is repaired, the operator commands work again, and the server that found it
+    // broken answers 503 until it is restarted.
+    fs::write(&log, &good).unwrap();
+    assert!(ops::verify_log(&lab.state).is_ok());
+    assert_eq!(rpc(a, "tools/list", "", None).0, 503);
+    assert!(ops::pause(&lab.state).is_ok());
+    assert_eq!(rpc(a, "tools/list", "", None).0, 503);
     gate.stop();
+    let gate = lab.serve();
+    assert_eq!(rpc(gate.addr, "tools/list", "", None).0, 200);
+    gate.stop();
+
+    let mut f = fs::OpenOptions::new().append(true).open(&log).unwrap();
+    f.write_all(b"{\"not\":\"an entry\"}\n").unwrap();
     assert!(
         lab.serve_result().is_err(),
         "a broken log is refused at start"
     );
+}
+
+/// Rule gate.state-from-log: `report` and `verify-log` read the log under its lock.
+#[test]
+fn report_and_verify_log_wait_for_the_lock() {
+    let lab = Lab::new();
+    lab.register("2.00", "0.10").unwrap();
+    let commands: [fn(&std::path::Path) -> bool; 2] =
+        [|s| ops::report(s).is_ok(), |s| ops::verify_log(s).is_ok()];
+    for command in commands {
+        let held = fs::File::open(lab.state.join(store::LOG)).unwrap();
+        held.lock().unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let state = lab.state.clone();
+        std::thread::spawn(move || tx.send(command(&state)).unwrap());
+        assert!(
+            rx.recv_timeout(Duration::from_secs(1)).is_err(),
+            "it waited"
+        );
+        held.unlock().unwrap();
+        assert_eq!(rx.recv_timeout(Duration::from_secs(10)), Ok(true));
+    }
+}
+
+/// Appends an entry chained to the log's last line, as a person editing the log might.
+fn append_entry(lab: &Lab, seq_prev: Option<(u64, &str)>, kind: &str, body: Value) {
+    let path = lab.state.join(store::LOG);
+    let text = fs::read_to_string(&path).unwrap();
+    let last = text.lines().last().unwrap();
+    let time = json::parse(last.as_bytes()).unwrap();
+    let time = time.get("time").unwrap().as_str().unwrap();
+    let hash = chain::line_hash(last.as_bytes());
+    let (seq, prev) = seq_prev.unwrap_or((text.lines().count() as u64, hash.as_str()));
+    let line = chain::line(seq, prev, time, kind, body);
+    let mut f = fs::OpenOptions::new().append(true).open(&path).unwrap();
+    f.write_all(line.as_bytes()).unwrap();
+}
+
+/// A `call` entry that accepted `id` as ticket `n` of epoch 1.
+fn accepted_call(lab: &Lab, n: u64, id: &str) -> Value {
+    lab.trial(id, &[("1.80", "0.10"), ("1.80", "0.10")], "0", &[]);
+    let record = fs::read_to_string(lab.trials.join(format!("{id}.json"))).unwrap();
+    Value::obj([(
+        "accepted",
+        Value::obj([
+            ("ticket", Value::int(n)),
+            ("epoch", Value::int(1)),
+            ("trial_id", Value::str(id)),
+            ("record", Value::str(record)),
+        ]),
+    )])
+}
+
+/// The register entry's body, with `epoch` and the guard baselines replaced, for a rotate.
+fn rotate_body(lab: &Lab, epoch: u64, tox: &str) -> Value {
+    let register = lab
+        .log_entries()
+        .into_iter()
+        .find(|e| e.kind == "register")
+        .unwrap();
+    let Value::Object(members) = register.body else {
+        panic!("an object")
+    };
+    Value::Object(
+        members
+            .into_iter()
+            .map(|(k, v)| match k.as_str() {
+                "epoch" => (k, Value::int(epoch)),
+                "guard_baselines" => (k, Value::obj([("tox", Value::str(tox))])),
+                _ => (k, v),
+            })
+            .collect(),
+    )
+}
+
+/// GQ16 and rule gate.state-from-log: a log whose chain is whole but whose entries contradict
+/// each other is refused, with the reason `State::apply` gives, and the command writes nothing.
+#[test]
+fn a_log_whose_entries_disagree_is_refused() {
+    type Edit = fn(&Lab);
+    let cases: [(&str, Edit); 6] = [
+        ("a trial accepted twice in one epoch", |lab| {
+            append_entry(lab, None, "call", accepted_call(lab, 1, "t1"));
+            append_entry(lab, None, "call", accepted_call(lab, 2, "t1"));
+        }),
+        (
+            "an outcome for a ticket that isn't the first undecided",
+            |lab| {
+                append_entry(lab, None, "call", accepted_call(lab, 1, "t1"));
+                append_entry(lab, None, "call", accepted_call(lab, 2, "t2"));
+                append_entry(
+                    lab,
+                    None,
+                    "outcome",
+                    Value::obj([("ticket", Value::int(2))]),
+                );
+            },
+        ),
+        ("seq or prev doesn't match", |lab| {
+            let seq = lab.log_entries().len() as u64;
+            append_entry(lab, Some((seq, chain::ZERO)), "pause", Value::obj([]));
+        }),
+        ("a guard baseline that isn't a mean over k", |lab| {
+            append_entry(lab, None, "rotate", rotate_body(lab, 2, "1/3"));
+        }),
+        ("rotate with no epoch, or with a ticket open", |lab| {
+            append_entry(lab, None, "call", accepted_call(lab, 1, "t1"));
+            append_entry(lab, None, "rotate", rotate_body(lab, 2, "1/5"));
+        }),
+        ("a control: this rotate is consistent", |lab| {
+            append_entry(lab, None, "rotate", rotate_body(lab, 2, "1/5"));
+        }),
+    ];
+    for (want, edit) in cases {
+        let lab = Lab::new();
+        lab.register("2.00", "0.10").unwrap();
+        edit(&lab);
+        let before = fs::read(lab.state.join(store::LOG)).unwrap();
+        let paused = ops::pause(&lab.state);
+        if want.starts_with("a control") {
+            assert!(paused.is_ok(), "{paused:?}");
+            continue;
+        }
+        let why = paused.unwrap_err();
+        assert!(why.contains(want), "{want}: {why}");
+        assert_eq!(fs::read(lab.state.join(store::LOG)).unwrap(), before);
+    }
+}
+
+/// Rules gate.log-everything and gate.scorer-io: what the log keeps of a run, an outcome and a
+/// call, and the report's count of calls.
+#[test]
+fn what_the_log_keeps_of_runs_outcomes_and_calls() {
+    let lab = Lab::new();
+    // The scorer prints 70,000 bytes to standard error, past the 64 KiB the log keeps.
+    let noisy =
+        r#"["/bin/sh","-c","head -c 70000 /dev/zero | tr '\\0' e >&2; cat \"$1\"","scorer"]"#;
+    fs::write(&lab.policy, POLICY.replace(r#"["/bin/cat"]"#, noisy)).unwrap();
+    lab.register("2.00", "0.10").unwrap();
+    let gate = lab.serve();
+    lab.trial("t1", &[("1.80", "0.10"), ("1.80", "0.10")], "0", &[]);
+    assert_eq!(j(&submit(gate.addr, "t1")), r#"{"ticket":1}"#);
+    decided(gate.addr, 1);
+    let (s, _) = rpc(
+        gate.addr,
+        "tools/call",
+        r#""name":"nope","arguments":{},"#,
+        Some("nope"),
+    );
+    assert_eq!(s, 400);
+    gate.stop();
+
+    let entries = lab.log_entries();
+    let ck = lab.root.join("work/t1/s0.json");
+    let run = entries
+        .iter()
+        .find(|e| {
+            e.kind == "run"
+                && e.body.get("ticket").and_then(Value::as_integer) == Some(1)
+                && e.body.get("seed").and_then(Value::as_integer) == Some(0)
+        })
+        .unwrap();
+    let field = |k: &str| run.body.get(k).unwrap().to_json();
+    assert_eq!(field("result"), r#""values""#);
+    assert_eq!(field("exit"), "0");
+    assert_eq!(field("timed_out"), "false");
+    assert_eq!(field("output_open"), "false");
+    assert_eq!(
+        field("stdout"),
+        Value::str(scores("1.80", "0.10")).to_json()
+    );
+    assert_eq!(field("stdout_overflow"), "false");
+    assert_eq!(field("stderr"), Value::str("e".repeat(65536)).to_json());
+    assert_eq!(field("stderr_dropped"), "4464");
+    let sha = runner::hash_file(ck.to_str().unwrap()).unwrap();
+    assert_eq!(field("expected_sha256"), Value::str(&sha).to_json());
+    assert_eq!(field("sha256"), Value::str(&sha).to_json());
+
+    let outcome = entries.iter().find(|e| e.kind == "outcome").unwrap();
+    assert!(
+        outcome.body.get("means").is_some(),
+        "{}",
+        outcome.body.to_json()
+    );
+
+    let calls: Vec<_> = entries.iter().filter(|e| e.kind == "call").collect();
+    let statuses: Vec<u64> = calls
+        .iter()
+        .map(|e| e.body.get("status").and_then(Value::as_integer).unwrap())
+        .collect();
+    assert!(
+        statuses.contains(&200) && statuses.contains(&400),
+        "{statuses:?}"
+    );
+    assert_eq!(
+        lab.report().get("calls").and_then(Value::as_integer),
+        Some(calls.len() as u64)
+    );
+}
+
+/// Rule gate.scorer-io: a scorer that runs past `timeout_seconds` is stopped then, and is a
+/// scorer error, logged as one.
+#[test]
+fn a_scorer_past_its_timeout_is_stopped_and_is_an_error() {
+    let lab = Lab::new();
+    let slow =
+        r#"["/bin/sh","-c","case \"$1\" in */slow/*) sleep 30;; esac; cat \"$1\"","scorer"]"#;
+    let policy = POLICY
+        .replace(r#"["/bin/cat"]"#, slow)
+        .replace(r#""timeout_seconds":10"#, r#""timeout_seconds":1"#);
+    fs::write(&lab.policy, policy).unwrap();
+    lab.register("2.00", "0.10").unwrap();
+    let gate = lab.serve();
+    lab.trial("slow", &[("1.80", "0.10"), ("1.80", "0.10")], "0", &[]);
+    let start = Instant::now();
+    submit(gate.addr, "slow");
+    let held = wait_state(&lab, 1, "held");
+    // Two seeds, each stopped at the 1-second timeout: 2 seconds, with 1.5 to spare.
+    let waited = start.elapsed();
+    assert!(waited < Duration::from_millis(3500), "{waited:?}");
+    let decision = &held.get("decisions").unwrap().as_array().unwrap()[0];
+    assert_eq!(
+        decision.get("hold").and_then(Value::as_str),
+        Some("scorer-error")
+    );
+    let run = lab
+        .log_entries()
+        .into_iter()
+        .find(|e| {
+            e.kind == "run"
+                && e.body.get("ticket").and_then(Value::as_integer) == Some(1)
+                && e.body.get("seed").and_then(Value::as_integer) == Some(0)
+        })
+        .unwrap();
+    assert_eq!(
+        run.body.get("result").and_then(Value::as_str),
+        Some("error")
+    );
+    assert_eq!(run.body.get("timed_out"), Some(&Value::Bool(true)));
+    gate.stop();
+}
+
+/// Rule gate.hash-before-run: a data manifest whose hash differs from its record's holds the
+/// ticket for hash-mismatch, as a checkpoint's does.
+#[test]
+fn a_changed_data_manifest_is_a_hash_mismatch() {
+    let lab = Lab::new();
+    lab.register("2.00", "0.10").unwrap();
+    let gate = lab.serve();
+    lab.trial("t1", &[("1.80", "0.10"), ("1.80", "0.10")], "0", &[]);
+    fs::write(lab.root.join("work/t1/manifest"), "1").unwrap();
+    submit(gate.addr, "t1");
+    let held = wait_state(&lab, 1, "held");
+    let decision = &held.get("decisions").unwrap().as_array().unwrap()[0];
+    assert_eq!(
+        decision.get("hold").and_then(Value::as_str),
+        Some("hash-mismatch")
+    );
+    gate.stop();
+}
+
+/// Rule gate.held: a person's `promote` is refused unless every check passed, no guard
+/// regressed, and the target beat B; `reject` is always allowed. Each ticket here is held for
+/// touching a protected path.
+#[test]
+fn a_ruled_promote_needs_what_a_promote_needs() {
+    let lab = Lab::new();
+    lab.register("2.00", "0.10").unwrap();
+    let gate = lab.serve();
+    let cases = [
+        ("failed-check", ("1.80", "0.10"), "1", false),
+        ("regressed-guard", ("1.80", "0.90"), "0", false),
+        ("target-not-better", ("2.50", "0.10"), "0", false),
+        ("all-good", ("1.80", "0.10"), "0", true),
+    ];
+    for (n, (id, seed, check, may)) in cases.into_iter().enumerate() {
+        let n = n as u64 + 1;
+        lab.trial(id, &[seed, seed], check, &["eval"]);
+        assert_eq!(j(&submit(gate.addr, id)), format!(r#"{{"ticket":{n}}}"#));
+        wait_state(&lab, n, "held");
+        assert_eq!(ops::rule(&lab.state, n, true).is_ok(), may, "{id}");
+        if !may {
+            ops::rule(&lab.state, n, false).unwrap();
+        }
+    }
+    gate.stop();
+}
+
+/// Rule gate.baseline: `register` takes exactly k baseline checkpoints.
+#[test]
+fn register_takes_k_baselines() {
+    let lab = Lab::new();
+    let b: Vec<PathBuf> = (0..3)
+        .map(|i| lab.file(&format!("baseline/s{i}.json"), &scores("2.00", "0.10")))
+        .collect();
+    assert!(ops::register(&lab.state, &lab.policy, &b[..1]).is_err());
+    assert!(ops::register(&lab.state, &lab.policy, &b).is_err());
+    assert!(ops::register(&lab.state, &lab.policy, &b[..2]).is_ok());
+}
+
+/// GQ17, as the gate stands: two checkpoint paths that are one file count as two seeds. The
+/// control is inconclusive (seed 1 isn't better than B by more than the margin); the same trial
+/// with seed 1 a link to seed 0 is promoted.
+#[test]
+fn two_seeds_may_be_one_file() {
+    let lab = Lab::new();
+    lab.register("2.00", "0.10").unwrap();
+    let gate = lab.serve();
+    let seeds = [("1.50", "0.10"), ("1.95", "0.10")];
+    lab.trial("apart", &seeds, "0", &[]);
+    assert_eq!(j(&submit(gate.addr, "apart")), r#"{"ticket":1}"#);
+    assert_eq!(
+        j(&decided(gate.addr, 1)),
+        r#"{"ticket":1,"status":"reject","best":"2.00"}"#
+    );
+    lab.trial("linked", &seeds, "0", &[]);
+    let (s0, s1) = (
+        lab.root.join("work/linked/s0.json"),
+        lab.root.join("work/linked/s1.json"),
+    );
+    let old = runner::hash_file(s1.to_str().unwrap()).unwrap();
+    fs::remove_file(&s1).unwrap();
+    std::os::unix::fs::symlink(&s0, &s1).unwrap();
+    let new = runner::hash_file(s0.to_str().unwrap()).unwrap();
+    let record = lab.trials.join("linked.json");
+    let text = fs::read_to_string(&record).unwrap().replacen(&old, &new, 1);
+    fs::write(&record, text).unwrap();
+    assert_eq!(j(&submit(gate.addr, "linked")), r#"{"ticket":2}"#);
+    assert_eq!(
+        j(&decided(gate.addr, 2)),
+        r#"{"ticket":2,"status":"promote","best":"1.50"}"#
+    );
+    gate.stop();
 }
 
 #[test]
@@ -773,6 +1179,27 @@ fn one_server_per_state_directory() {
     gate.stop();
     let again = lab.serve();
     again.stop();
+}
+
+/// When `stop` returns, the state directory is free, though a connection was still open: `stop`
+/// closes it rather than wait out its 10 seconds.
+#[test]
+fn stop_frees_the_state_directory() {
+    let lab = Lab::new();
+    let gate = lab.serve();
+    let idle = std::net::TcpStream::connect(gate.addr).unwrap();
+    // Past the listener's 500-millisecond poll, so that the connection has been accepted.
+    std::thread::sleep(Duration::from_millis(1000));
+    let start = Instant::now();
+    gate.stop();
+    assert!(
+        start.elapsed() < Duration::from_secs(5),
+        "{:?}",
+        start.elapsed()
+    );
+    let again = lab.serve_result();
+    drop(idle);
+    again.unwrap().stop();
 }
 
 /// Rule gate.baseline: one baseline checkpoint that errs refuses the command, though the other
@@ -791,6 +1218,25 @@ fn a_scorer_error_on_a_baseline_refuses_register() {
         lab.register("2.00", "0.10").is_ok(),
         "nothing but the log changed"
     );
+    // The report shows every run: the refused command's two with its refusal, and the next
+    // register's two with its epoch.
+    let report = lab.report();
+    let refusals = report.get("refusals").unwrap().as_array().unwrap();
+    assert_eq!(
+        refusals[0].get("runs").unwrap().as_array().unwrap().len(),
+        2
+    );
+    let epoch = &report.get("epochs").unwrap().as_array().unwrap()[0];
+    assert_eq!(
+        epoch
+            .get("baseline_runs")
+            .unwrap()
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    assert_eq!(report.get("other_runs").unwrap().to_json(), "[]");
 }
 
 impl Lab {
@@ -984,15 +1430,18 @@ fn a_connection_has_10_seconds_before_and_after_its_answer() {
     gate.stop();
 }
 
-/// Rule gate.transport: past 32 open connections, a new one gets 503.
+/// Rule gate.transport: the 32nd open connection is served; past 32, a new one gets 503.
 #[test]
 fn connections_past_the_cap_get_503() {
     let lab = Lab::new();
     let gate = lab.serve();
     // §6.1's 32, written here so that a change to the crate's constant fails this test.
-    let open: Vec<TcpStream> = (0..32)
+    let mut open: Vec<TcpStream> = (0..31)
         .map(|_| TcpStream::connect(gate.addr).unwrap())
         .collect();
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(rpc(gate.addr, "tools/list", "", None).0, 200, "the 32nd");
+    open.push(TcpStream::connect(gate.addr).unwrap());
     std::thread::sleep(Duration::from_millis(300));
     let mut s = TcpStream::connect(gate.addr).unwrap();
     let mut out = String::new();

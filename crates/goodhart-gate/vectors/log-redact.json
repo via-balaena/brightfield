@@ -22,7 +22,7 @@
       }
     },
     {
-      "id": "left-to-right-no-overlap",
+      "id": "a-run-of-one-byte",
       "rules": [
         "gate.log-redact"
       ],
@@ -36,9 +36,10 @@
       },
       "expected": {
         "bytes": {
-          "text": "<env:A>a"
+          "text": "<env:A>"
         }
-      }
+      },
+      "note": "The occurrence at byte 1 starts inside the one at byte 0, so no byte of either is left."
     },
     {
       "id": "equal-values-smaller-name",
@@ -154,6 +155,111 @@
         }
       },
       "note": "One pass: the text put in for B is not searched again."
+    },
+    {
+      "id": "overlapping-values-become-one",
+      "rules": [
+        "gate.log-redact"
+      ],
+      "input": {
+        "env": {
+          "A": "abc",
+          "B": "xa"
+        },
+        "bytes": {
+          "text": "xabc"
+        }
+      },
+      "expected": {
+        "bytes": {
+          "text": "<env:B>"
+        }
+      },
+      "note": "At byte 0 only B starts; A starts inside it, so the replaced bytes run on to A's end."
+    },
+    {
+      "id": "a-value-overlapping-itself",
+      "rules": [
+        "gate.log-redact"
+      ],
+      "input": {
+        "env": {
+          "T": "abcab"
+        },
+        "bytes": {
+          "text": "abcabcab"
+        }
+      },
+      "expected": {
+        "bytes": {
+          "text": "<env:T>"
+        }
+      },
+      "note": "The second occurrence starts inside the first."
+    },
+    {
+      "id": "a-chain-of-overlaps",
+      "rules": [
+        "gate.log-redact"
+      ],
+      "input": {
+        "env": {
+          "A": "abc",
+          "B": "cde",
+          "C": "efg"
+        },
+        "bytes": {
+          "text": "abcdefgh"
+        }
+      },
+      "expected": {
+        "bytes": {
+          "text": "<env:A>h"
+        }
+      },
+      "note": "B starts inside A, and C inside B."
+    },
+    {
+      "id": "touching-values-stay-two",
+      "rules": [
+        "gate.log-redact"
+      ],
+      "input": {
+        "env": {
+          "A": "ab",
+          "B": "cd"
+        },
+        "bytes": {
+          "text": "abcd"
+        }
+      },
+      "expected": {
+        "bytes": {
+          "text": "<env:A><env:B>"
+        }
+      },
+      "note": "B starts after A ends, not inside it."
+    },
+    {
+      "id": "smaller-name-is-not-shorter",
+      "rules": [
+        "gate.log-redact"
+      ],
+      "input": {
+        "env": {
+          "B": "s",
+          "AB": "s"
+        },
+        "bytes": {
+          "text": "s"
+        }
+      },
+      "expected": {
+        "bytes": {
+          "text": "<env:AB>"
+        }
+      },
+      "note": "Smaller as strings: AB comes before B."
     }
   ]
 }

@@ -1,8 +1,10 @@
 //! The server the agent calls (§6) and the worker that decides tickets in order (§5).
 
+use std::collections::BTreeMap;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read};
 use std::net::{Shutdown, SocketAddr, TcpListener, TcpStream};
+use std::os::fd::AsRawFd;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
@@ -44,21 +46,42 @@ pub struct Gate {
     _server_lock: File,
 }
 
+/// The connections being answered, each by its number with a handle to close it by, so that
+/// `stop` can close them and wait until their threads no longer hold the gate.
+#[derive(Default)]
+struct Open {
+    streams: Mutex<BTreeMap<u64, Option<TcpStream>>>,
+    closed: Condvar,
+}
+
 /// A running server.
 pub struct Running {
     pub addr: SocketAddr,
     gate: Arc<Gate>,
+    open: Arc<Open>,
     threads: Vec<thread::JoinHandle<()>>,
 }
 
 impl Running {
-    /// Stops accepting calls and stops the worker after its current run.
+    /// Stops accepting calls, stops the worker after its current run, and closes the connections
+    /// still open. When it returns, the state directory is free for another server.
     pub fn stop(mut self) {
         self.gate.stop.store(true, Ordering::SeqCst);
         self.gate.wake.notify_all();
-        let _ = TcpStream::connect(self.addr);
+        let _ = runner::while_no_child_starts(|| TcpStream::connect(self.addr));
         for t in self.threads.drain(..) {
             let _ = t.join();
+        }
+        let mut streams = self.open.streams.lock().unwrap_or_else(|e| e.into_inner());
+        for s in streams.values().flatten() {
+            let _ = s.shutdown(Shutdown::Both);
+        }
+        while !streams.is_empty() {
+            streams = self
+                .open
+                .closed
+                .wait(streams)
+                .unwrap_or_else(|e| e.into_inner());
         }
     }
 
@@ -72,10 +95,12 @@ impl Running {
 
 /// Starts the server on `listen`, with the state in `state` and trial records in `trials`.
 /// Refused when another server holds the state directory, when the log is broken, or when the
-/// token is empty.
+/// token is empty or holds a byte other than `!` to `~` (rule `gate.transport`).
 pub fn start(state: &Path, trials: &Path, listen: &str, token: String) -> Result<Running, String> {
-    if token.is_empty() {
-        return Err(format!("{TOKEN_VAR} is empty or not set"));
+    if token.is_empty() || !token.bytes().all(|b| b.is_ascii_graphic()) {
+        return Err(format!(
+            "{TOKEN_VAR} is not set, is empty, or holds a byte other than ! to ~"
+        ));
     }
     let lock_path = state.join("server.lock");
     let server_lock = OpenOptions::new()
@@ -113,31 +138,56 @@ pub fn start(state: &Path, trials: &Path, listen: &str, token: String) -> Result
         let gate = gate.clone();
         thread::spawn(move || worker(&gate))
     };
+    let open = Arc::new(Open::default());
     let acceptor = {
-        let gate = gate.clone();
-        thread::spawn(move || accept(&gate, listener))
+        let (gate, open) = (gate.clone(), open.clone());
+        thread::spawn(move || accept(gate, &open, listener))
     };
     Ok(Running {
         addr,
         gate,
+        open,
         threads: vec![acceptor, worker],
     })
 }
 
-fn accept(gate: &Arc<Gate>, listener: TcpListener) {
+fn accept(gate: Arc<Gate>, open: &Arc<Open>, listener: TcpListener) {
     let active = Arc::new(AtomicUsize::new(0));
-    for stream in listener.incoming() {
+    let mut number = 0u64;
+    // The listener waits in `poll` and accepts without blocking, so that a connection is accepted
+    // only while no child is being started (`runner::while_no_child_starts`).
+    let _ = listener.set_nonblocking(true);
+    let mut ready = libc::pollfd {
+        fd: listener.as_raw_fd(),
+        events: libc::POLLIN,
+        revents: 0,
+    };
+    loop {
+        // SAFETY: `ready` is one valid pollfd, and the listener outlives the call.
+        unsafe { libc::poll(&mut ready, 1, POLL.as_millis() as libc::c_int) };
         if gate.stop.load(Ordering::SeqCst) {
             break;
         }
-        let Ok(mut stream) = stream else { continue };
+        let Ok((mut stream, _)) = runner::while_no_child_starts(|| listener.accept()) else {
+            continue;
+        };
+        // An accepted socket keeps the listener's non-blocking mode on macOS.
+        if stream.set_nonblocking(false).is_err() {
+            continue;
+        }
         if active.fetch_add(1, Ordering::SeqCst) >= MAX_CONNECTIONS {
             active.fetch_sub(1, Ordering::SeqCst);
             let _ = Response::empty(503).write_to(&mut stream);
             continue;
         }
+        number += 1;
+        let n = number;
+        open.streams
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(n, stream.try_clone().ok());
         let gate = gate.clone();
-        let active = active.clone();
+        let (active, open) = (active.clone(), open.clone());
         thread::spawn(move || {
             let mut request = Within::new(&stream);
             let response = match http::read_request(&mut request) {
@@ -152,6 +202,11 @@ fn accept(gate: &Arc<Gate>, listener: TcpListener) {
             let _ = stream.shutdown(Shutdown::Write);
             let _ = io::copy(&mut Within::new(&stream).take(MAX_DRAIN), &mut io::sink());
             active.fetch_sub(1, Ordering::SeqCst);
+            // The gate is let go before `stop` can see this connection closed.
+            drop(gate);
+            let mut streams = open.streams.lock().unwrap_or_else(|e| e.into_inner());
+            streams.remove(&n);
+            open.closed.notify_all();
         });
     }
 }
@@ -439,6 +494,10 @@ fn worker(gate: &Gate) {
 fn run_job(gate: &Gate, job: &Job) {
     let p = &job.policy;
     let env = runner::env_values(&p.env);
+    // Rule gate.log-redact: the output of a run the server starts is logged with the token's
+    // value replaced too, as the agent can write it into a checkpoint.
+    let mut secrets = env.clone();
+    secrets.push((TOKEN_VAR.to_owned(), gate.token.clone()));
     let timeout = Duration::from_secs(p.timeout_seconds);
     let log_run = |body: Value| {
         let mut store = gate.store.lock().unwrap_or_else(|e| e.into_inner());
@@ -449,7 +508,7 @@ fn run_job(gate: &Gate, job: &Job) {
         scorers: vec![Vec::new(); p.scorers.len()],
     };
     for (i, check) in p.checks.iter().enumerate() {
-        let (result, body) = run_one(&check.argv, &job.manifest, &env, timeout);
+        let (result, body) = run_one(&check.argv, &job.manifest, &env, &secrets, timeout);
         let result = match result {
             None => CheckResult::HashMismatch,
             Some(ran) => ran.check(),
@@ -468,7 +527,7 @@ fn run_job(gate: &Gate, job: &Job) {
     }
     for (i, scorer) in p.scorers.iter().enumerate() {
         for (seed, ck) in job.checkpoints.iter().enumerate() {
-            let (ran, body) = run_one(&scorer.argv, ck, &env, timeout);
+            let (ran, body) = run_one(&scorer.argv, ck, &env, &secrets, timeout);
             let result = match ran {
                 None => ScorerResult::HashMismatch,
                 Some(ran) => match ran.scorer(&scorer.metrics) {
@@ -555,12 +614,14 @@ fn check_name(r: CheckResult) -> &'static str {
     }
 }
 
-/// Hashes the file, then runs `argv` on it if the hash matches (rule `gate.hash-before-run`).
-/// `None` when it didn't run. The second value is the run's part of its log entry.
+/// Hashes the file, then runs `argv` on it with `env` if the hash matches (rule
+/// `gate.hash-before-run`). `None` when it didn't run. The second value is the run's part of its
+/// log entry, with the values of `secrets` replaced.
 pub fn run_one(
     argv: &[String],
     file: &FileRef,
     env: &[(String, String)],
+    secrets: &[(String, String)],
     timeout: Duration,
 ) -> (Option<runner::Ran>, Vec<(String, Value)>) {
     let actual = runner::hash_file(&file.path);
@@ -572,7 +633,7 @@ pub fn run_one(
         return (None, body);
     }
     let ran = runner::run(argv, &file.path, env, timeout);
-    body.extend(ran_fields(&ran, env));
+    body.extend(ran_fields(&ran, secrets));
     (Some(ran), body)
 }
 

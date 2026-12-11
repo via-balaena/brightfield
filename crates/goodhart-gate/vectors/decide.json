@@ -1536,6 +1536,47 @@
         "may_rule_promote": false
       },
       "note": "Step 7 before step 8: mean 0.98 is better than 2.00 by more than the ceiling 1.00, and seed 1.95 isn't better than 2.00 by more than 0.10; the ceiling holds."
+    },
+    {
+      "id": "guard-before-target",
+      "rules": [
+        "gate.steps"
+      ],
+      "input": {
+        "policy": {
+          "text": "{\"target\":{\"name\":\"loss\",\"direction\":\"lower\"},\"margin\":\"0.10\",\"guards\":[{\"name\":\"tox\",\"direction\":\"lower\",\"tolerance\":\"0.05\"}],\"seeds\":2,\"budget\":{\"total\":5,\"per_day\":5},\"gain_ceiling\":\"1.00\",\"protected_paths\":[\"eval\"],\"scorers\":[{\"argv\":[\"/s\"],\"metrics\":[\"loss\",\"tox\"]}],\"checks\":[],\"env\":[],\"timeout_seconds\":10}"
+        },
+        "best": "2.00",
+        "guard_baselines": {
+          "tox": [
+            "0.10",
+            "0.10"
+          ]
+        },
+        "checks": [],
+        "scorers": [
+          [
+            {
+              "loss": "2.50",
+              "tox": "0.90"
+            },
+            {
+              "loss": "2.50",
+              "tox": "0.90"
+            }
+          ]
+        ],
+        "touched_paths": []
+      },
+      "expected": {
+        "outcome": "reject",
+        "hold": null,
+        "step": 5,
+        "best": "2.00",
+        "status": "reject",
+        "may_rule_promote": false
+      },
+      "note": "Steps 5 and 6 both apply; the first one decides."
     }
   ]
 }

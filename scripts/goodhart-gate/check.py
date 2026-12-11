@@ -547,16 +547,26 @@ def op_log_redact(inp):
     data = from_bytes(inp["bytes"])
     env = sorted(((n, v.encode("utf-8")) for n, v in inp["env"].items() if v),
                  key=lambda nv: (-len(nv[1]), nv[0]))
+
+    def starting(at):
+        """The longest value that starts at byte `at`, the smaller name first among equal ones."""
+        return next(((n, v) for n, v in env if data.startswith(v, at)), None)
+
     out, i = bytearray(), 0
     while i < len(data):
-        for name, value in env:
-            if data.startswith(value, i):
-                out += f"<env:{name}>".encode()
-                i += len(value)
-                break
-        else:
+        found = starting(i)
+        if found is None:
             out.append(data[i])
             i += 1
+            continue
+        end, j = i + len(found[1]), i + 1
+        while j < end:  # the replaced bytes run on to the end of any value that starts inside them
+            inner = starting(j)
+            if inner is not None:
+                end = max(end, j + len(inner[1]))
+            j += 1
+        out += f"<env:{found[0]}>".encode()
+        i = end
     return {"bytes": to_bytes(bytes(out))}
 
 

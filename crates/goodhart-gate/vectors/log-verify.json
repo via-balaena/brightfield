@@ -483,6 +483,54 @@
         "reason": "entry"
       },
       "note": "A member name that escapes an unpaired surrogate."
+    },
+    {
+      "id": "first-broken-line-before-unterminated-tail",
+      "rules": [
+        "gate.log-verify"
+      ],
+      "input": {
+        "bytes": {
+          "text": "{\"seq\":0,\"prev\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"time\":\"2026-12-11T00:00:00.000Z\",\"kind\":\"pause\",\"body\":{}}\n{\"seq\":1,\"prev\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"time\":\"2026-12-11T00:00:00.000Z\",\"kind\":\"pause\",\"body\":{}}\nx"
+        }
+      },
+      "expected": {
+        "outcome": "broken",
+        "line": 2,
+        "reason": "prev"
+      }
+    },
+    {
+      "id": "form-feed-before-newline",
+      "rules": [
+        "gate.log-verify"
+      ],
+      "input": {
+        "bytes": {
+          "text": "{\"seq\":0,\"prev\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"time\":\"2026-12-11T00:00:00.000Z\",\"kind\":\"pause\",\"body\":{}}\f\n"
+        }
+      },
+      "expected": {
+        "outcome": "broken",
+        "line": 1,
+        "reason": "entry"
+      }
+    },
+    {
+      "id": "vertical-tab-before-line",
+      "rules": [
+        "gate.log-verify"
+      ],
+      "input": {
+        "bytes": {
+          "text": "\u000b{\"seq\":0,\"prev\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"time\":\"2026-12-11T00:00:00.000Z\",\"kind\":\"pause\",\"body\":{}}\n"
+        }
+      },
+      "expected": {
+        "outcome": "broken",
+        "line": 1,
+        "reason": "entry"
+      }
     }
   ]
 }

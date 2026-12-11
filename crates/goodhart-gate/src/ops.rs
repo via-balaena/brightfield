@@ -289,7 +289,7 @@ pub fn rescore(state_dir: &Path, ticket: u64) -> Result<Value, String> {
 /// `verify-log` (rule `gate.log-verify`): `Ok` with the head, or `Err` with the first broken
 /// line.
 pub fn verify_log(state_dir: &Path) -> Result<Value, Value> {
-    let bytes = fs::read(state_dir.join(store::LOG))
+    let bytes = store::read_log(state_dir)
         .map_err(|e| Value::obj([("error", Value::str(e.to_string()))]))?;
     match chain::verify(&bytes) {
         Ok(v) => Ok(Value::obj([
@@ -314,27 +314,31 @@ fn head(h: Option<(u64, String)>) -> Value {
 
 /// `report`: everything the log holds, for people (§7).
 pub fn report(state_dir: &Path) -> Result<Value, String> {
-    let bytes = fs::read(state_dir.join(store::LOG)).map_err(|e| e.to_string())?;
+    let bytes = store::read_log(state_dir).map_err(|e| e.to_string())?;
     let v = chain::verify(&bytes).map_err(|b| format!("log line {}: {}", b.line, b.reason))?;
     let mut state = State::default();
     let mut runs: BTreeMap<Option<u64>, Vec<Value>> = BTreeMap::new();
     let mut baseline_runs: BTreeMap<u64, Vec<Value>> = BTreeMap::new();
+    // Baseline runs belong to the `register` or `rotate` logged after them or, when that command
+    // was refused, to its refusal.
+    let mut pending: Vec<Value> = Vec::new();
     let mut decisions: BTreeMap<u64, Vec<Value>> = BTreeMap::new();
     let mut refusals = Vec::new();
     let mut calls = 0u64;
     for e in &v.entries {
         state
             .apply(e)
-            .map_err(|why| format!("log entry {}: {why}", e.seq))?;
+            .map_err(|why| format!("log line {}: {why}", e.seq + 1))?;
         let ticket = e.body.get("ticket").and_then(Value::as_integer);
         match e.kind.as_str() {
             "run" => match ticket {
                 Some(_) => runs.entry(ticket).or_default().push(e.body.clone()),
-                None => {
-                    let epoch = e.body.get("epoch").and_then(Value::as_integer).unwrap_or(0);
-                    baseline_runs.entry(epoch).or_default().push(e.body.clone());
-                }
+                None => pending.push(e.body.clone()),
             },
+            "register" | "rotate" => {
+                let epoch = e.body.get("epoch").and_then(Value::as_integer).unwrap_or(0);
+                baseline_runs.insert(epoch, std::mem::take(&mut pending));
+            }
             "outcome" | "ruling" | "rescore" => {
                 let mut b = e.body.clone();
                 if let Value::Object(m) = &mut b {
@@ -343,7 +347,19 @@ pub fn report(state_dir: &Path) -> Result<Value, String> {
                 }
                 decisions.entry(ticket.unwrap_or(0)).or_default().push(b);
             }
-            "refusal" => refusals.push(e.body.clone()),
+            "refusal" => {
+                let mut b = e.body.clone();
+                let command = b.get("command").and_then(Value::as_str);
+                if matches!(command, Some("register" | "rotate"))
+                    && let Value::Object(m) = &mut b
+                {
+                    m.push((
+                        "runs".to_owned(),
+                        Value::Array(std::mem::take(&mut pending)),
+                    ));
+                }
+                refusals.push(b);
+            }
             "call" => calls += 1,
             _ => {}
         }
@@ -452,5 +468,7 @@ pub fn report(state_dir: &Path) -> Result<Value, String> {
         ("epochs", Value::Array(epochs)),
         ("tickets", Value::Array(tickets)),
         ("refusals", Value::Array(refusals)),
+        // Baseline runs that no command logged after them, as when it stopped before the end.
+        ("other_runs", Value::Array(pending)),
     ]))
 }

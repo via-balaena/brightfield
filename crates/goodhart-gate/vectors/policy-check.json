@@ -1019,6 +1019,63 @@
         "outcome": "reject"
       },
       "note": "U+0000 in argv's first, an absolute path otherwise."
+    },
+    {
+      "id": "target-extra-key",
+      "rules": [
+        "gate.policy-strict"
+      ],
+      "input": {
+        "bytes": {
+          "text": "{\"target\":{\"name\":\"loss\",\"direction\":\"lower\",\"x\":1},\"margin\":\"0.01\",\"guards\":[{\"name\":\"toxicity\",\"direction\":\"lower\",\"tolerance\":\"0.005\"}],\"seeds\":3,\"budget\":{\"total\":100,\"per_day\":10},\"gain_ceiling\":\"0.5\",\"protected_paths\":[\"eval\",\"gate/config\"],\"scorers\":[{\"argv\":[\"/opt/eval/score\",\"--fast\"],\"metrics\":[\"loss\",\"toxicity\"]}],\"checks\":[{\"name\":\"decontamination\",\"argv\":[\"/opt/eval/decon\"]}],\"env\":[\"EVAL_TOKEN\"],\"timeout_seconds\":3600}"
+        }
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "guard-extra-key",
+      "rules": [
+        "gate.policy-strict"
+      ],
+      "input": {
+        "bytes": {
+          "text": "{\"target\":{\"name\":\"loss\",\"direction\":\"lower\"},\"margin\":\"0.01\",\"guards\":[{\"name\":\"toxicity\",\"direction\":\"lower\",\"tolerance\":\"0.005\",\"x\":1}],\"seeds\":3,\"budget\":{\"total\":100,\"per_day\":10},\"gain_ceiling\":\"0.5\",\"protected_paths\":[\"eval\",\"gate/config\"],\"scorers\":[{\"argv\":[\"/opt/eval/score\",\"--fast\"],\"metrics\":[\"loss\",\"toxicity\"]}],\"checks\":[{\"name\":\"decontamination\",\"argv\":[\"/opt/eval/decon\"]}],\"env\":[\"EVAL_TOKEN\"],\"timeout_seconds\":3600}"
+        }
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "scorer-extra-key",
+      "rules": [
+        "gate.policy-strict"
+      ],
+      "input": {
+        "bytes": {
+          "text": "{\"target\":{\"name\":\"loss\",\"direction\":\"lower\"},\"margin\":\"0.01\",\"guards\":[{\"name\":\"toxicity\",\"direction\":\"lower\",\"tolerance\":\"0.005\"}],\"seeds\":3,\"budget\":{\"total\":100,\"per_day\":10},\"gain_ceiling\":\"0.5\",\"protected_paths\":[\"eval\",\"gate/config\"],\"scorers\":[{\"argv\":[\"/opt/eval/score\",\"--fast\"],\"metrics\":[\"loss\",\"toxicity\"],\"x\":1}],\"checks\":[{\"name\":\"decontamination\",\"argv\":[\"/opt/eval/decon\"]}],\"env\":[\"EVAL_TOKEN\"],\"timeout_seconds\":3600}"
+        }
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "metrics-empty-on-a-second-scorer",
+      "rules": [
+        "gate.policy-strict"
+      ],
+      "input": {
+        "bytes": {
+          "text": "{\"target\":{\"name\":\"loss\",\"direction\":\"lower\"},\"margin\":\"0.01\",\"guards\":[{\"name\":\"toxicity\",\"direction\":\"lower\",\"tolerance\":\"0.005\"}],\"seeds\":3,\"budget\":{\"total\":100,\"per_day\":10},\"gain_ceiling\":\"0.5\",\"protected_paths\":[\"eval\",\"gate/config\"],\"scorers\":[{\"argv\":[\"/opt/eval/score\",\"--fast\"],\"metrics\":[\"loss\",\"toxicity\"]},{\"argv\":[\"/t\"],\"metrics\":[]}],\"checks\":[{\"name\":\"decontamination\",\"argv\":[\"/opt/eval/decon\"]}],\"env\":[\"EVAL_TOKEN\"],\"timeout_seconds\":3600}"
+        }
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "Every metric the target and guards name is printed by the first scorer."
     }
   ]
 }

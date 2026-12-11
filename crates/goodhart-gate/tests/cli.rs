@@ -2,7 +2,8 @@
 
 use std::fs;
 use std::path::PathBuf;
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
+use std::time::{Duration, Instant};
 
 use goodhart_gate::{chain, json, store};
 
@@ -113,22 +114,51 @@ fn report_and_verify_log_only_read() {
     fs::remove_dir_all(&d).unwrap();
 }
 
-/// Rule gate.transport: the server refuses to start when the token is empty or unset.
+/// Rule gate.transport: the server refuses to start when the token is unset, empty, or holds a
+/// byte other than `!` to `~`. A server that starts anyway is stopped after 10 seconds and the
+/// test fails.
 #[test]
 fn serve_needs_the_token() {
     let d = dir("serve");
     let s = d.to_str().unwrap();
-    let out = gate(&[
-        "serve",
-        "--state",
-        s,
-        "--trials",
-        s,
-        "--listen",
-        "127.0.0.1:0",
-    ]);
-    assert_eq!(out.status.code(), Some(1));
-    assert!(String::from_utf8_lossy(&out.stderr).starts_with("goodhart-gate serve: refused: "));
+    for token in [None, Some(""), Some("tok "), Some("t\tok"), Some("tök")] {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_goodhart-gate"));
+        cmd.args([
+            "serve",
+            "--state",
+            s,
+            "--trials",
+            s,
+            "--listen",
+            "127.0.0.1:0",
+        ]);
+        match token {
+            None => cmd.env_remove("GOODHART_GATE_TOKEN"),
+            Some(t) => cmd.env("GOODHART_GATE_TOKEN", t),
+        };
+        let mut child = cmd
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let start = Instant::now();
+        while child.try_wait().unwrap().is_none() {
+            if start.elapsed() > Duration::from_secs(10) {
+                child.kill().unwrap();
+                child.wait().unwrap();
+                panic!("{token:?}: the server started");
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let out = child.wait_with_output().unwrap();
+        assert_eq!(out.status.code(), Some(1), "{token:?}");
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            err.starts_with("goodhart-gate serve: refused: "),
+            "{token:?}: {err}"
+        );
+    }
     fs::remove_dir_all(&d).unwrap();
 }
 

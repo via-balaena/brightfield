@@ -57,7 +57,7 @@ pub struct Broken {
     pub reason: &'static str,
 }
 
-/// Recomputes every `seq` and `prev` (rule `gate.log-verify`).
+/// `verify-log`'s checks of a log's bytes (rule `gate.log-verify`).
 pub fn verify(bytes: &[u8]) -> Result<Verified, Broken> {
     let mut entries = Vec::new();
     let mut prev = ZERO.to_owned();
@@ -123,27 +123,40 @@ pub fn read_entry(text: &[u8]) -> Option<(Entry, String)> {
 
 /// Replaces every occurrence of each variable's value with `<env:NAME>` (rule
 /// `gate.log-redact`). One pass from the start: at each byte, the longest value that starts
-/// there is replaced, the smaller name first among equal values, and the pass goes on after
-/// it. Empty values are skipped.
+/// there is replaced, the smaller name first among equal values. The replaced bytes run on to
+/// the end of any value that starts inside them, and the pass goes on after them. Empty values
+/// are skipped.
 pub fn redact(bytes: &[u8], env: &[(String, String)]) -> Vec<u8> {
     redact_until(bytes, env, usize::MAX).0
 }
 
-/// `redact`, with the pass stopped at the first byte at or past `limit`: a value that starts
-/// before it is replaced whole. Returns the output and how many input bytes the pass read.
+/// `redact`, with no value that starts at or past `limit` replaced, and the pass stopped at the
+/// first byte at or past it: a value that starts before it is replaced whole. Returns the output
+/// and how many input bytes the pass read.
 pub fn redact_until(bytes: &[u8], env: &[(String, String)], limit: usize) -> (Vec<u8>, usize) {
     let mut vars: Vec<&(String, String)> = env.iter().filter(|(_, v)| !v.is_empty()).collect();
     vars.sort_by(|a, b| b.1.len().cmp(&a.1.len()).then_with(|| a.0.cmp(&b.0)));
+    // The longest value that starts at byte `at`, the smaller name first among equal values.
+    let starting = |at: usize| {
+        vars.iter()
+            .find(|(_, v)| bytes[at..].starts_with(v.as_bytes()))
+    };
     let mut out = Vec::with_capacity(bytes.len().min(limit));
     let mut i = 0;
     while i < bytes.len() && i < limit {
-        match vars
-            .iter()
-            .find(|(_, v)| bytes[i..].starts_with(v.as_bytes()))
-        {
+        match starting(i) {
             Some((name, value)) => {
+                // The replaced bytes run on to the end of any value that starts inside them.
+                let mut end = i + value.len();
+                let mut j = i + 1;
+                while j < end && j < limit {
+                    if let Some((_, inner)) = starting(j) {
+                        end = end.max(j + inner.len());
+                    }
+                    j += 1;
+                }
                 out.extend_from_slice(format!("<env:{name}>").as_bytes());
-                i += value.len();
+                i = end;
             }
             None => {
                 out.push(bytes[i]);

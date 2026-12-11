@@ -15,5 +15,7 @@ sha2 = "0.11"
 # The HTTP/1.1 request line and headers of the agent's calls (§6, GQ1). Pure Rust, no
 # dependencies, no async runtime.
 httparse = "1"
-# killpg, to stop a scorer or check and every process it started (rule gate.check-io).
+# killpg, to stop a scorer or check and every process it started (rule gate.check-io), and
+# O_NONBLOCK, so that a named pipe the gate opens to read can't make it wait; and poll, so
+# that the listener waits for a connection without holding the lock that starts children.
 libc = "0.2"

@@ -4,8 +4,8 @@
 //!
 //! Every writer takes an exclusive lock on the log file, reads and checks any lines appended
 //! since it last read, applies them, appends its own, and lets go. A log whose chain is broken,
-//! or whose entries contradict each other, leaves the store broken: it answers nothing more
-//! until a person repairs the log.
+//! or whose entries contradict each other, leaves the store broken: it answers nothing more,
+//! even once a person repairs the log. A store opened after the repair reads it again.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{File, OpenOptions};
@@ -356,6 +356,17 @@ pub struct Store {
     next_seq: u64,
     pub state: State,
     broken: Option<String>,
+}
+
+/// The log's bytes, read under its lock (rule `gate.state-from-log`), for `report` and
+/// `verify-log`, which only read it.
+pub fn read_log(dir: &Path) -> std::io::Result<Vec<u8>> {
+    let mut file = File::open(dir.join(LOG))?;
+    file.lock()?;
+    let mut bytes = Vec::new();
+    let read = file.read_to_end(&mut bytes);
+    let _ = file.unlock();
+    read.map(|_| bytes)
 }
 
 impl Store {

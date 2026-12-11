@@ -152,6 +152,22 @@
         "entry_valid": true,
         "under": null
       }
+    },
+    {
+      "id": "not-normalized",
+      "rules": [
+        "gate.path"
+      ],
+      "input": {
+        "path": "café/x",
+        "entry": "café"
+      },
+      "expected": {
+        "path_valid": true,
+        "entry_valid": true,
+        "under": false
+      },
+      "note": "Compared byte for byte: e and U+0301 isn't U+00E9."
     }
   ]
 }

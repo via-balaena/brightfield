@@ -73,13 +73,47 @@ fn discover_offers_only_tools_and_the_one_version() {
     ));
     assert_eq!(status, 200);
     let r = body.get("result").unwrap();
-    assert_eq!(r.to_json(), mcp::discover().to_json());
+    // §6.1's values, written here rather than read from the crate.
+    assert!(
+        r.has_exactly(&[
+            "resultType",
+            "supportedVersions",
+            "capabilities",
+            "_meta",
+            "ttlMs",
+            "cacheScope"
+        ]),
+        "no instructions: {}",
+        r.to_json()
+    );
+    assert_eq!(r.get("resultType").unwrap().as_str(), Some("complete"));
+    assert_eq!(
+        r.get("supportedVersions").unwrap().to_json(),
+        r#"["2026-07-28"]"#
+    );
     assert_eq!(
         r.get("capabilities").unwrap().to_json(),
         r#"{"tools":{}}"#,
         "no resources, prompts, logging or completions"
     );
-    assert!(r.get("instructions").is_none());
+    let info = r
+        .get("_meta")
+        .unwrap()
+        .get("io.modelcontextprotocol/serverInfo")
+        .unwrap();
+    assert!(
+        r.get("_meta")
+            .unwrap()
+            .has_exactly(&["io.modelcontextprotocol/serverInfo"])
+    );
+    assert!(info.has_exactly(&["name", "version"]));
+    assert_eq!(info.get("name").unwrap().as_str(), Some("goodhart-gate"));
+    assert_eq!(
+        info.get("version").unwrap().as_str(),
+        Some(env!("CARGO_PKG_VERSION"))
+    );
+    assert_eq!(r.get("ttlMs").unwrap().to_json(), "0");
+    assert_eq!(r.get("cacheScope").unwrap().as_str(), Some("private"));
 }
 
 #[test]
@@ -90,13 +124,12 @@ fn the_tool_list_is_exactly_the_four_tools() {
         &std_headers("tools/list", None),
     ));
     assert_eq!(status, 200);
-    let tools = body
-        .get("result")
-        .unwrap()
-        .get("tools")
-        .unwrap()
-        .as_array()
-        .unwrap();
+    let r = body.get("result").unwrap();
+    assert!(r.has_exactly(&["resultType", "tools", "ttlMs", "cacheScope"]));
+    assert_eq!(r.get("resultType").unwrap().as_str(), Some("complete"));
+    assert_eq!(r.get("ttlMs").unwrap().to_json(), "0");
+    assert_eq!(r.get("cacheScope").unwrap().as_str(), Some("private"));
+    let tools = r.get("tools").unwrap().as_array().unwrap();
     assert_eq!(tools.len(), 4);
     for (tool, (name, description, schema)) in tools.iter().zip(TOOLS) {
         assert!(tool.has_exactly(&["name", "description", "inputSchema"]));
@@ -146,6 +179,7 @@ fn a_tool_call_carries_the_object_as_structured_content_and_as_text() {
         r#"[{"type":"text","text":"{\"ticket\":7}"}]"#
     );
     assert_eq!(r.get("isError"), Some(&Value::Bool(false)));
+    assert_eq!(r.get("resultType").unwrap().as_str(), Some("complete"));
     assert_eq!(rec.calls.len(), 1);
 }
 

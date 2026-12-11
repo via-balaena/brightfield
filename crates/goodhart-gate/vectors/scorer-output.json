@@ -407,6 +407,25 @@
         "outcome": "error"
       },
       "note": "More than 1 MiB on standard output is a scorer error."
+    },
+    {
+      "id": "exit-0-but-timed-out",
+      "rules": [
+        "gate.scorer-io"
+      ],
+      "input": {
+        "metrics": [
+          "loss"
+        ],
+        "exit": 0,
+        "timed_out": true,
+        "stdout": {
+          "text": "{\"loss\":\"1\"}"
+        }
+      },
+      "expected": {
+        "outcome": "error"
+      }
     }
   ]
 }

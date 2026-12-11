@@ -78,6 +78,19 @@
       "expected": {
         "result": "error"
       }
+    },
+    {
+      "id": "exit-0-but-timed-out-errs",
+      "rules": [
+        "gate.check-io"
+      ],
+      "input": {
+        "exit": 0,
+        "timed_out": true
+      },
+      "expected": {
+        "result": "error"
+      }
     }
   ]
 }

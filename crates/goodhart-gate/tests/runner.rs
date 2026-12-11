@@ -106,8 +106,10 @@ fn standard_error_held_open_is_a_scorer_error() {
 }
 
 /// Standard output held open: a scorer error, and what was printed before is kept for the log.
+/// The run ends 5 seconds after the scorer exits (`gate.scorer-io`'s grace).
 #[test]
 fn output_held_open_keeps_what_was_read() {
+    let start = Instant::now();
     let ran = runner::run(
         &leaves_the_group("stdout", 8, r#"{"loss":"1.50"}"#),
         "x",
@@ -115,6 +117,11 @@ fn output_held_open_keeps_what_was_read() {
         Duration::from_secs(30),
     );
     assert!(ran.output_open);
+    let waited = start.elapsed();
+    assert!(
+        waited >= Duration::from_millis(4500) && waited < Duration::from_millis(6500),
+        "{waited:?}"
+    );
     assert_eq!(ran.stdout, br#"{"loss":"1.50"}"#);
     assert_eq!(
         ran.logged_stdout(&[]).0.as_str(),
@@ -123,19 +130,20 @@ fn output_held_open_keeps_what_was_read() {
     assert_eq!(ran.scorer(&["loss".into()]), None);
 }
 
-/// Output that closes within the 5-second grace isn't held open.
+/// Output that closes 4 seconds after the scorer exits, within the 5-second grace, isn't held
+/// open.
 #[test]
 fn output_closed_within_the_grace_is_not_open() {
     let start = Instant::now();
     let ran = runner::run(
-        &leaves_the_group("stdout", 2, r#"{"loss":"1"}"#),
+        &leaves_the_group("stdout", 4, r#"{"loss":"1"}"#),
         "x",
         &[],
         Duration::from_secs(30),
     );
     assert!(!ran.output_open, "{:?}", start.elapsed());
     assert!(ran.scorer(&["loss".into()]).is_some());
-    assert!(start.elapsed() < runner::OUTPUT_GRACE);
+    assert!(start.elapsed() < Duration::from_secs(5));
 }
 
 #[test]
@@ -153,10 +161,11 @@ fn a_timeout_kills_the_process_and_everything_it_started() {
         !ran.output_open,
         "the backgrounded sleep was killed with its group"
     );
+    // Stopped at the 1-second timeout, and its output closed with its group.
+    let waited = start.elapsed();
     assert!(
-        start.elapsed() < Duration::from_secs(8),
-        "{:?}",
-        start.elapsed()
+        waited >= Duration::from_secs(1) && waited < Duration::from_millis(1900),
+        "{waited:?}"
     );
     assert_eq!(ran.check(), CheckResult::Error);
     assert_eq!(ran.scorer(&["loss".into()]), None);
@@ -344,6 +353,18 @@ fn hashes_are_of_files_only() {
         .status()
         .unwrap();
     assert!(made.success());
+    // After 5 seconds, open the pipe for writing and close it: a hash blocked opening it for
+    // reading then reads nothing, so this test fails on the time rather than hanging. With no
+    // reader, the open fails at once.
+    let writer = fifo.clone();
+    std::thread::spawn(move || {
+        use std::os::unix::fs::OpenOptionsExt;
+        std::thread::sleep(Duration::from_secs(5));
+        let _ = std::fs::OpenOptions::new()
+            .write(true)
+            .custom_flags(libc::O_NONBLOCK)
+            .open(writer);
+    });
     let start = Instant::now();
     assert_eq!(
         runner::hash_file(fifo.to_str().unwrap()),
@@ -352,4 +373,39 @@ fn hashes_are_of_files_only() {
     );
     assert!(start.elapsed() < Duration::from_secs(2));
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn no_byte_of_an_overlapping_value_is_logged() {
+    let e = env(&[("A_SECRET", "s3cr3t-value"), ("B", "xs")]);
+    // B starts first; A starts inside it, so the replaced bytes run on to A's end.
+    let out = b"token=xs3cr3t-value\n";
+    let (text, dropped) = runner::logged(out, out.len(), STDOUT_CAP, &e);
+    assert_eq!(text.as_str(), Some("token=<env:B>\n"));
+    assert_eq!(dropped, 0);
+    // With a cap of 4 bytes, B starts before the cap and A at it, so A doesn't extend B's
+    // replacement: the pass stops where B ends, and the 11 bytes after it are dropped.
+    let out = b"aaaxs3cr3t-value";
+    let (text, dropped) = runner::logged(out, out.len(), 4, &e);
+    assert_eq!(text.as_str(), Some("aaa<env:B>"));
+    assert_eq!(dropped, 11);
+}
+
+#[test]
+fn the_count_of_u_fffd_for_bytes_that_are_not_utf8() {
+    // One U+FFFD for each longest run of bytes that starts a character's UTF-8 encoding but
+    // isn't all of it, and one for each other byte that isn't part of a character.
+    for (bytes, n) in [
+        (&b"a\xe2\x82b"[..], 1),
+        (b"a\xff\xfeb", 2),
+        (b"a\xf0\x9f\x98b", 1),
+        (b"\xed\xa0\x80", 3),
+        (b"\xe0\x80", 2),
+        (b"\xc0\x80", 2),
+        (b"\xf4\x90\x80\x80", 4),
+    ] {
+        let (text, _) = runner::logged(bytes, bytes.len(), STDOUT_CAP, &[]);
+        let text = text.as_str().unwrap().to_owned();
+        assert_eq!(text.matches('\u{FFFD}').count(), n, "{bytes:x?}");
+    }
 }

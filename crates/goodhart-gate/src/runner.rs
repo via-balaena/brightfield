@@ -80,11 +80,18 @@ pub struct Ran {
 /// How long the gate waits, after a run ends, for its output to close.
 pub const OUTPUT_GRACE: Duration = Duration::from_secs(5);
 
-/// Held while a child is started. On macOS, Rust's standard library creates a child's pipes with
-/// `pipe` and sets close-on-exec in a later step (`library/std/src/sys/pipe/unix.rs` in Rust
-/// 1.96), so a child started on another thread in between keeps them open after it execs. The
-/// gate starts its children from one thread at a time; tests run several gates in one process.
+/// Held while a child is started, and while the server accepts a connection or makes one. On
+/// macOS, Rust's standard library creates a child's pipes with `pipe`, and a socket with `accept`
+/// or `socket`, and sets close-on-exec on each in a later step (`library/std/src/sys/pipe/unix.rs`
+/// and `sys/net/connection/socket/unix.rs` in Rust 1.96), so a child started on another thread
+/// in between keeps them open after it execs.
 static SPAWN: Mutex<()> = Mutex::new(());
+
+/// Runs `f` while no child is being started (see `SPAWN`).
+pub fn while_no_child_starts<T>(f: impl FnOnce() -> T) -> T {
+    let _held = SPAWN.lock().unwrap_or_else(|e| e.into_inner());
+    f()
+}
 
 impl Ran {
     /// It printed more than `MAX_STDOUT` bytes.
@@ -134,10 +141,7 @@ pub fn run(argv: &[String], file: &str, env: &[(String, String)], timeout: Durat
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .process_group(0);
-    let spawned = {
-        let _held = SPAWN.lock().unwrap_or_else(|e| e.into_inner());
-        cmd.spawn()
-    };
+    let spawned = while_no_child_starts(|| cmd.spawn());
     let mut child = match spawned {
         Ok(c) => c,
         Err(e) => {
@@ -286,9 +290,10 @@ pub fn check_result(exit: Option<i32>, timed_out: bool) -> CheckResult {
 }
 
 /// The text the log keeps of a run's output, and how many bytes it drops (rule
-/// `gate.log-redact`): secret values replaced in one pass that starts no replacement at or past
-/// `cap` bytes, so a value that starts before the cap is replaced whole; then bytes that aren't
-/// UTF-8 replaced by U+FFFD. `bytes` are the first bytes read and `total` how many there were.
+/// `gate.log-redact`): secret values replaced in one pass that replaces no value starting at or
+/// past `cap` bytes, so a value that starts before the cap is replaced whole; then bytes that
+/// aren't UTF-8 replaced by U+FFFD. `bytes` are the first bytes read and `total` how many there
+/// were.
 pub fn logged(bytes: &[u8], total: usize, cap: usize, env: &[(String, String)]) -> (Value, usize) {
     let (out, read) = chain::redact_until(bytes, env, cap);
     (

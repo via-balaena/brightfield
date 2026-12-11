@@ -73,7 +73,7 @@
       "input": {
         "tool": "get_decision",
         "arguments": {
-          "ticket": 100.0
+          "ticket": 1e2
         }
       },
       "expected": {
@@ -193,6 +193,19 @@
       },
       "expected": {
         "outcome": "accept"
+      }
+    },
+    {
+      "id": "budget-null",
+      "rules": [
+        "gate.agent-surface"
+      ],
+      "input": {
+        "tool": "get_budget",
+        "arguments": null
+      },
+      "expected": {
+        "refused": "input"
       }
     }
   ]
