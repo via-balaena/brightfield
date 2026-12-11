@@ -16,13 +16,15 @@ pub struct Default {
     pub patterns: &'static [&'static str],
 }
 
-/// A sentence a review found wrong and a layer removed. The pattern finds its old wording if
-/// that comes back; it doesn't find the same claim reworded.
+/// A sentence that a review finding or an owner decision removed. The pattern finds its old
+/// wording if that comes back; it doesn't find the same claim reworded.
 pub struct Retired {
+    /// The review finding, or the owner decision with its date, that removed the sentence.
     pub finding: &'static str,
     pub pattern: &'static str,
-    /// The v0.15 text the pattern was written from (`git show f5a11dd:SPEC.md`). A test checks
-    /// that the pattern matches it.
+    /// The spec version whose text `was` quotes.
+    pub version: &'static str,
+    /// The text the pattern was written from. A test checks that the pattern matches it.
     pub was: &'static str,
 }
 
@@ -139,142 +141,188 @@ pub const RETIRED: &[Retired] = &[
     Retired {
         finding: "P0-16",
         pattern: r#"\*\*Hashes:\*\* SHA-256"#,
+        version: "v0.15",
         was: r#"- **Hashes:** SHA-256, written as lowercase hex. Short forms use a prefix of the full hash"#,
     },
     Retired {
         finding: "P0-14",
         pattern: r#"any `?0\.x`? change may be breaking"#,
+        version: "v0.15",
         was: r#"all formats are `0.x`, and any `0.x` change may be breaking."#,
     },
     Retired {
         finding: "P0-14",
         pattern: r#"MUST accept any MINOR version of a MAJOR they support"#,
+        version: "v0.15",
         was: r#"treat as unknown). Readers MUST accept any MINOR version of a MAJOR they support."#,
     },
     Retired {
         finding: "P0-14",
         pattern: r#"fvf_version=0\.6\b"#,
+        version: "v0.15",
         was: r#"##fvf_version=0.6"#,
     },
     Retired {
         finding: "P0-20",
         pattern: r#"different weights always get different IDs"#,
+        version: "v0.15",
         was: r#"the dictionary weights, so different weights always get different IDs (§B.4). Local models without"#,
     },
     Retired {
         finding: "P0-20",
         pattern: r#"canonical hash of the dictionary weights, so"#,
+        version: "v0.15",
         was: r#"and `hash12` comes from a canonical hash of the dictionary weights, so different weights always"#,
     },
     Retired {
         finding: "P2a-1",
         pattern: r#"0–2a don't depend on the variant statistics"#,
+        version: "v0.15",
         was: r#"before Phase 2b.** Phases 0–2a don't depend on the variant statistics, but Phase 2b and Phase 3"#,
     },
     Retired {
         finding: "P2a-1",
         pattern: r#"Stop after Phase 2a"#,
+        version: "v0.15",
         was: r#"- **Stop after Phase 2a.** Don't start Phase 2b until"#,
     },
     Retired {
         finding: "P2a-5",
         pattern: r#"(?i)coverage on the evaluation corpus"#,
+        version: "v0.15",
         was: r#"| `COV_A`, `COV_B` | Coverage on the evaluation corpus; comma-separated in the same"#,
     },
     Retired {
         finding: "P2a-5",
         pattern: r#"evaluation stores\*\* \(§6\.1\) for statistics and KL recovery"#,
+        version: "v0.15",
         was: r#"dictionaries, and paired **evaluation stores** (§6.1) for statistics and KL recovery."#,
     },
     Retired {
         finding: "P2a-18",
         pattern: r#"(detection score|AUROC) above threshold"#,
+        version: "v0.15",
         was: r#"annotation holds up (held-out detection score above threshold)."#,
     },
     Retired {
         finding: "P2b-11",
         pattern: r#"at least (3|three) (seed )?replicates"#,
+        version: "v0.15",
         was: r#"to it. `match` mode needs at least 3 replicates for its null (§6.5.3), and"#,
     },
     Retired {
         finding: "P2b-11",
         pattern: r#"3–5×"#,
+        version: "v0.15",
         was: r#"model and layer by roughly 3–5×. Budget for it, and reuse"#,
     },
     Retired {
         finding: "P2b-12",
         pattern: r#"random directions for `diff-sae`"#,
+        version: "v0.15",
         was: r#"dictionary seeds for `match`, random directions for `diff-sae`."#,
     },
     Retired {
         finding: "P2b-12",
         pattern: r#"bootstrap:1000|matched_random_directions"#,
+        version: "v0.15",
         was: r#"used and its size (e.g. `bootstrap:1000`, `matched_random_directions:5120`)"#,
     },
     Retired {
         finding: "P3-13",
         pattern: r#"training, matching, diffing, or scoring must be re-run"#,
+        version: "v0.15",
         was: r#"any change to dictionary training, matching, diffing, or scoring must be re-run against `brightfield bench`,"#,
     },
     Retired {
         finding: "A-1",
         pattern: r#"the pretrained model the CellGemma model card names"#,
+        version: "v0.15",
         was: r#"`google/gemma-4-E4B` (A), the pretrained model the CellGemma model card names. Don't use the instruction-tuned"#,
     },
     Retired {
         finding: "A-1",
         pattern: r#"Don't use the instruction-tuned"#,
+        version: "v0.15",
         was: r#"CellGemma model card names. Don't use the instruction-tuned `google/gemma-4-E4B-it`:"#,
     },
     Retired {
         finding: "A-2",
         pattern: r#"about 1,000 gene tokens the base model"#,
+        version: "v0.15",
         was: r#"genes?** Every prompt contains about 1,000 gene tokens the base model never learned, and in a causal"#,
     },
     Retired {
         finding: "A-2",
         pattern: r#"\*\*before the first (gene|added) token\*\*"#,
+        version: "v0.15",
         was: r#"`--shared-prefix`, only the positions **before the first added token** in each document, reporting"#,
     },
     Retired {
         finding: "A-3",
         pattern: r#"(?i)use unified keys and values"#,
+        version: "v0.15",
         was: r#"its global attention layers use unified keys and values. Confirm where residual-stream"#,
     },
     Retired {
         finding: "A-14",
         pattern: r#"crosscoder null is deliberately left open"#,
+        version: "v0.15",
         was: r#"may change as a result. The crosscoder null is deliberately left open until then."#,
     },
     Retired {
         finding: "A-15",
         pattern: r#"larger than ~1B"#,
+        version: "v0.15",
         was: r#"diffs:** diff-SAEs on models larger than ~1B need fp32 captures that don't"#,
     },
     Retired {
         finding: "E-1",
         pattern: r#"safety-research/circuit-tracer"#,
+        version: "v0.15",
         was: r#"tracing (Anthropic; github.com/safety-research/circuit-tracer) | Attribution graphs on"#,
     },
     Retired {
         finding: "E-2",
         pattern: r#"model \"diff\" tool"#,
+        version: "v0.15",
         was: r#"| Anthropic model "diff" tool / dedicated feature crosscoders"#,
     },
     Retired {
         finding: "E-3",
         pattern: r#"and follow-up diff-SAE results"#,
+        version: "v0.15",
         was: r#"artifacts (arXiv 2504.02922) and follow-up diff-SAE results | BatchTopK crosscoders;"#,
     },
     Retired {
         finding: "E-4",
         pattern: r#"about 3 significant digits"#,
+        version: "v0.15",
         was: r#"size, and bf16 keeps only about 3 significant digits. Storing in fp32 isn't enough"#,
     },
     Retired {
         finding: "E-6",
         pattern: r#"with a full example\)"#,
+        version: "v0.15",
         was: r#"comparability keys (§B.11, with a full example)."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-10",
+        pattern: r#"Cloud GPUs for occasional large jobs"#,
+        version: "v0.17",
+        was: r#"**Target hardware:** NVIDIA RTX 4070 Ti (12 GB VRAM; the Ti Super has 16 GB) via CUDA, with CPU fallback. Cloud GPUs for occasional large jobs; ROCm and other backends optional later (§5.2)."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-10",
+        pattern: r#"design targets a single consumer GPU"#,
+        version: "v0.17",
+        was: r#"The design targets a single consumer GPU, so the full core pipeline runs on a desktop."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-10",
+        pattern: r#"Runs on a single 12 GB consumer GPU for models up to"#,
+        version: "v0.17",
+        was: r#"- Runs on a single 12 GB consumer GPU for models up to ~2–3B parameters at bf16 (MVP: SmolLM2-135M and truth-set models). Larger models (e.g. 8B) run on rented cloud GPUs with the same code."#,
     },
 ];
 
@@ -435,9 +483,10 @@ pub fn check(spec: &Spec, defaults: &[Default], retired_claims: &[Retired]) -> V
             if let Some(m) = re.find(text) {
                 retired_present += 1;
                 errors.push(format!(
-                    "SPEC.md:{line}: retired wording ({}) is back: {:?}, from v0.15's {:?}",
+                    "SPEC.md:{line}: retired wording ({}) is back: {:?}, from {}'s {:?}",
                     retired.finding,
                     m.as_str(),
+                    retired.version,
                     retired.was
                 ));
             }

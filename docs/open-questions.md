@@ -56,10 +56,12 @@ The plan points here. With the Decided section above, this table holds every "Ow
 | N8 | Where `token_pos` starts, and whether BOS and other special tokens count in the tokenizer hash and in the per-document token-ID gate (review P0-6, A-4, P1-19) | L3, applied in L6 |
 | N14 | Should the weights hash include dtype? With it, re-saving a dictionary from F32 to BF16 changes its ID. | L3 |
 | N1, revisited | How is the Python reference made independent of Claude's reading, and are L1–L2's rules redone that way? (see Expected revisits) | L3 |
+| T1 | Which hooks does a mixture-of-experts layer get? | L3 |
 | P0-7 | Which files define a local model's identity | L4 |
 | P0-8 | Does the synthetic `rev7` hash raw bytes with an allowlist, or canonical content? | L4 |
 | N9 | Is a planted tiny model identified by its shipped weights or by its recipe, and what is its `model_repo`? | L4 |
 | N10 | How directory inputs (stores, corpora) are hashed, given that manifests contain `created` | L4 |
+| T2 | Does provenance record a model's lineage? | L6 |
 | P0-11 | The manifest `kind` values, and the name of the hub-alias field | L6 |
 | P1-9 | The maximum sequence length, and how longer texts are chunked | L6 |
 | N7 | When long texts are split into chunks, is a chunk a "document" for bootstraps and for joining paired stores? | L6 |
@@ -76,6 +78,17 @@ The plan points here. With the Decided section above, this table holds every "Ow
 | N12 | The evidence-flag criteria (P, K, R, C) arrive in Phase 4. `.bfmap` could reach 1.0 at the end of Phase 3. Fix the criteria first, or keep those fields provisional? | L12 |
 | N13 | Is a call one feature per FVF row, or a set of features? Depends on S9. | L12 |
 | U1 | Is there an agent interface (a skill, then `brightfield mcp`) that returns flags and §10.7's wording, not bare numbers? | L13 |
+
+## Target models (owner, 2026-12-10)
+
+Spec v0.18 (§3) says Brightfield is built for open-weight models such as Flint and Ripple-65B.
+
+- **T1.** §B.4.4 defines hooks for layers that apply attention and then an MLP. A mixture-of-experts layer has a router and several experts, sometimes with a shared expert, where that definition expects one MLP. Do `mlp_in` and `mlp_out` apply to it, and do one expert's output and the router's choices get hooks of their own?
+  - Settled by: the owner's decision, then vectors for the hook rules, which leave `formats/pending.json` when they get them.
+  - When: L3, through L2's version bump.
+- **T2.** A release can be a base model, a post-training of one, a quantization of either, or the next generation of an earlier model. Does provenance record that lineage, and from what source (a model card's metadata, or the user)?
+  - Settled by: the owner's decision, then provenance vectors.
+  - When: L6.
 
 ## Statistics and truth-set design: settled by experiment (decision 4)
 

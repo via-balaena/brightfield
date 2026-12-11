@@ -8,6 +8,8 @@ Where everything else lives:
 - **`docs/reviews/spec-v0.14/REVIEW.md`:** the 122 findings. Of these, 2 are Critical, 68 Major and 32 Minor, and 20 carry no severity (facts and editorial).
 - **`docs/reviews/spec-v0.14/dependency-analysis.md`:** how the findings depend on each other, which sets the order below. It also defines the N, Cy and a/b IDs. Its header maps its layer numbers to this file's.
 
+**Target models.** Spec v0.18 (§3) says Brightfield is built for open-weight models such as Flint and Ripple-65B, from the formats up: mixture-of-experts layers, mixed attention, long contexts, quantized releases and third-party mirrors, weights larger than one GPU, and comparisons across a model's generations. From L3 on, each layer checks its rules against these models, and its **Target models** line says what that adds. Development and tests still run on small models, including tiny ones `brightfield-bench` trains with the same structure.
+
 ## Phase 0 layers
 
 ### L0 — Setup (closes no findings)
@@ -52,6 +54,7 @@ Where everything else lives:
 - **Findings:** P0-1, P1-6a, P0-5, P1-7, P0-4a, N4, N14, P1-2a, P1-3a, P0-6a with N8, and I-6.
 - **A rule L1 changed:** §7.2's `hash12` covers the encoder and normalization settings (P0-20). It gets its ID and vectors here.
 - **From L2:** Matryoshka's prefix sizes are recorded in the manifest, outside the hashed `encoder` (P0-9). A hashed setting whose value is an array is stored as a tensor, not in JSON, and the schemas say which settings are f32 (N5). Whether JSON Schema's `integer` accepts `1.0`, which rule `json.integer` rejects, hasn't been checked.
+- **Target models:** §B.4.4 defines hooks for layers that apply attention and then an MLP. It doesn't say whether a mixture-of-experts layer, with a router and several experts, is one, and no hook names one expert's output or the router's choices (question T1). The hook rules are L2's text, so they change through L2's version bump inside this layer's PR. N14's dtype covers the formats target models ship in, such as NVFP4 and FP8.
 - **Referents:**
   - JSON Schemas, with valid and invalid instances.
   - Equivalence vectors: the same dictionary written differently gives the same hash.
@@ -60,6 +63,7 @@ Where everything else lives:
 
 ### L4 — Hash rules
 - **Findings:** P0-3, P0-4b, P0-7, P0-8, P0-6b, P0-12a with N10, P3-12a with N9.
+- **Target models:** vectors decide what a model's identity is across mirrors, re-uploads and re-quantizations (P0-7). The time to hash a directory input is measured on one the size of a target model: Flint's 39.8B parameters at bf16 are about 80 GB (N10).
 - **Referents:**
   - Computed-value vectors over:
     - fixture directory trees containing a `.DS_Store`, a nested directory, a symlink, an NFD file name and a pretty-printed `generator.json`;
@@ -81,6 +85,7 @@ Where everything else lives:
 
 ### L6 — Manifest, provenance, comparability, corpus/document/position semantics
 - **Findings:** P2a-17, P1-9 with N7, P1-19, P1-10a, P1-13a, N8 applied, P0-13b, P2a-9, A-4, P0-11 (bench kinds stay provisional until L12), P0-12b, P1-21, C-7's secrets policy, and what a reader does with a `hash_scheme` it doesn't implement (decided with P2a-9). The `--shared-prefix` boundary that L1 changed in §6.5.1 (after A-2's measurement) gets its vectors here, with the per-document gate.
+- **Target models:** P1-9 and N7 are decided for contexts of up to 1M tokens. Whether provenance records a model's lineage is question T2.
 - **Referents:**
   - Manifest JSON Schemas.
   - Comparability vectors: (key A, key B, operation) → accept, warn or refuse.
@@ -94,6 +99,7 @@ Where everything else lives:
   - Rewrite the Phase 0 checklist with C-1…C-9, I-3 and I-4, including C-4's Brightfield-owned TransformerLens name map. For C-4 and C-7, L7 closes the candle-mi facts. L2 wrote C-4's hook rules, which get their referents here (I-9); L6 closes C-7's spec rules.
   - Give P1-11's "within tolerance" a number, from CPU vs CUDA logits measured on inputs other than the reference fixtures it judges (S23).
   - Settle I-9, and give §B.4.4's five model hook rules the referents it chooses.
+  - **Target models:** the candle-mi checklist adds mixture-of-experts layers, mixed sliding-window and full attention, and weights larger than one GPU. What candle-mi lacks is noted for upstreaming (§12).
 - **Then code:**
   - `brightfield-core`: config, errors, provenance capture with secret redaction.
   - `brightfield-model`: wraps candle-mi, with `default-features = false`.
@@ -133,6 +139,7 @@ Where everything else lives:
   - Questions: S5–S8, S21, S23.
 - **L12 — Truth sets (Phase 3).**
   - Findings: P3-1 first (question S9), then P3-2…P3-6, P3-8…P3-10, P3-11b and P3-12b.
+  - Target models: `planted-v1` includes tiny mixture-of-experts models. A detection rate is reported only for the architectures it was measured on.
   - Open items: N12, N13, I-8, I-12.
   - Questions: S4, S9–S14, S22 (for `planted-v1`), S23, U3 (its detection rates).
 - **L13 — Extensions (Phase 4–5).**

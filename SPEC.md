@@ -1,10 +1,11 @@
 # Brightfield — Genome-Style Mapping for Neural Networks
 
-**Status:** Draft v0.17 (see §17 changelog)
+**Status:** Draft v0.18 (see §17 changelog)
 **Formats:** normative definitions live in Appendix B, versioned separately (§5.5)
 **Language:** Rust, edition 2024, for everything users run. Python only in `scripts/`, where Rust has no reasonable equivalent (§5.4). Toolchain pinned in `rust-toolchain.toml` (candle-mi currently needs Rust 1.95+)
 **Primary dev workflow:** Claude Code
-**Target hardware:** NVIDIA RTX 4070 Ti (12 GB VRAM; the Ti Super has 16 GB) via CUDA, with CPU fallback. Cloud GPUs for occasional large jobs; ROCm and other backends optional later (§5.2).
+**Target models:** open-weight models of tens of billions of parameters and more, including mixture-of-experts models and models built largely by automated AI research (§3)
+**Development hardware:** NVIDIA RTX 4070 Ti (12 GB VRAM; the Ti Super has 16 GB) via CUDA, with CPU fallback. Cloud GPUs for the target models and for jobs that don't fit; ROCm and other backends optional later (§5.2).
 
 ---
 
@@ -28,14 +29,15 @@ Interpretability today resembles genomics before the genetic code was cracked: f
 
 Most of Brightfield's individual methods already exist as research code, mostly in Python (§16). What's missing is the genomics-style layer on top: standard formats, calibrated quality scores, evidence tiers, truth sets for model diffing, and one integrated pipeline. That layer is Brightfield's contribution. Where a good implementation already exists, Brightfield builds on it or interoperates with it rather than duplicating it.
 
-Rust is chosen for fast, memory-safe processing of very large activation datasets and single-binary distribution. The design targets a single consumer GPU, so the full core pipeline runs on a desktop.
+Rust is chosen for fast, memory-safe processing of very large activation datasets and single-binary distribution. Development runs on a single consumer GPU, where the full core pipeline runs on small models; the same code is meant to run the target models of §3 on rented GPUs.
 
 ## 3. Goals and non-goals
 
 ### Goals
 - A reproducible, end-to-end pipeline from model weights to an annotated, diffable feature map.
 - Stable, documented file formats for feature maps and feature variants.
-- Runs on a single 12 GB consumer GPU for models up to ~2–3B parameters at bf16 (MVP: SmolLM2-135M and truth-set models). Larger models (e.g. 8B) run on rented cloud GPUs with the same code.
+- Built for the models that most need studying: open-weight models of tens of billions of parameters and more, with mixture-of-experts layers, mixed sliding-window and full attention, long contexts and quantized releases, including models built largely by automated AI research, compared across their generations. Flint and Ripple-65B, both released in 2026, are examples. Every format and rule is written for these models from the start. A model is supported once its hooks are defined (§B.4.4).
+- Developed on small models: development, tests and CI run on one 12 GB consumer GPU or on CPU, with models up to ~2–3B parameters at bf16 (MVP: SmolLM2-135M) and the tiny models Brightfield trains for its truth sets (§10.3), which are given the target models' structure. The target models run on rented cloud GPUs with the same code.
 - Interop with existing open work: Hugging Face safetensors models; pretrained dictionaries (Gemma Scope, SAELens format); InterpBench truth-set models; export to SAELens format so maps can be evaluated with SAEBench.
 - Every stage scriptable from a CLI; every result traceable to the inputs and config that produced it.
 
@@ -134,7 +136,7 @@ brightfield/
 
 - **Primary: CUDA** through candle-mi, on an RTX 4070 Ti (Ada architecture, supports bf16). No custom GPU code is needed for the core product.
 - **Fallback: CPU.** Always works, so CI and contributors without NVIDIA GPUs can run tests. Fine for truth-set models and small fixtures; too slow for real capture on 2B models.
-- **Burst: cloud NVIDIA GPUs** for jobs that exceed 12 GB VRAM or take too long locally (8B models, full screens, large replicate sets). Same binary and configs; only paths and the `--device` setting change.
+- **Cloud NVIDIA GPUs** for the target models (§3) and for jobs that exceed 12 GB VRAM or take too long locally (8B models, full screens, large replicate sets). Same binary and configs. For a model that fits on one GPU, only paths and the `--device` setting change. Weights larger than one GPU's memory need several GPUs or offloading, which isn't specified yet (the candle-mi capability checklist, §11).
 - **Later, optional:** ROCm (e.g. an AMD Ryzen AI Halo box) or Apple Metal. candle-mi has Metal support but no ROCm path, so ROCm would mean contributing upstream. Not part of Phases 0–3.
 
 **MVP model:** SmolLM2-135M (`HuggingFaceTB/SmolLM2-135M`), a Llama-architecture model small enough for fast CPU tests, supported by candle-mi's generic transformer backend (verify in Phase 0). Its instruction-tuned sibling (`HuggingFaceTB/SmolLM2-135M-Instruct`) is the base-vs-fine-tune pair for Phases 2a and 2b, so Brightfield never has to fine-tune a real model itself (it trains only tiny truth-set models, §10.3). GPT-2 is avoided because candle-mi only covers GPT-2-style models through a specialized research backbone. If SmolLM2 turns out to be unsupported, use the smallest supported Llama- or Qwen-architecture model with a public base/instruct pair, and record the substitution.
@@ -716,6 +718,9 @@ Brightfield builds on or interoperates with:
 | Ouyang, "CellGemma isn't mechanistic" (LessWrong, Dec 2026) | Early critique using equivalent-SMILES tests and mechanism-of-action comparisons | Invariance tests (§10.10); hypotheses for Appendix A |
 
 ## 17. Changelog
+
+**v0.18**
+- Brightfield is built for open-weight models such as Flint and Ripple-65B: tens of billions of parameters and more, mixture-of-experts layers, mixed attention, long contexts, quantized releases, and models built largely by automated AI research (owner, 2026-12-10). §3 separates the models Brightfield is built for from the small ones it is developed on; the header, §2 and §5.2 say the 12 GB GPU is for development. §5.2: weights larger than one GPU's memory need several GPUs or offloading, which isn't specified yet. No rule or format changes. `docs/plan-spec-fixes.md` says which layer carries what, and `cargo xtask lint-claims` retires the three sentences that made the 12 GB GPU the target.
 
 **v0.17**
 - Layer L2 of `docs/plan-spec-fixes.md`: encodings, grammars, and names. Appendix B goes to formats 0.5 (§B.14).

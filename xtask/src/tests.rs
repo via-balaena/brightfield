@@ -85,6 +85,7 @@ const DEFAULTS: &[Default] = &[Default {
 const RETIRED: &[Retired] = &[Retired {
     finding: "X-1",
     pattern: r"bad old claim",
+    version: "v0.1",
     was: "the bad old claim",
 }];
 
@@ -254,7 +255,7 @@ fn lint_catches_a_retired_claim_outside_the_changelogs() {
             "A retired claim would be bad.",
             "The bad old claim is back.",
         )],
-        "retired wording (X-1) is back",
+        "retired wording (X-1) is back: \"bad old claim\", from v0.1's \"the bad old claim\"",
     );
 }
 
