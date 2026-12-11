@@ -91,6 +91,7 @@ brightfield/
 ├── crates/
 │   ├── brightfield-formats/   # readers, writers, validators for Appendix B; no model or GPU dependencies
 │   ├── brightfield-core/      # shared types, config, errors, provenance capture, secrets handling
+│   ├── brightfield-kernels/   # base versions of the numerical kernels, plain Rust on the CPU, and the executor trait (§5.2); no model or GPU dependencies
 │   ├── brightfield-model/     # model loading + hooked forward passes (wraps candle-mi)
 │   ├── brightfield-reads/     # activation capture: sharded store and streaming mode
 │   ├── brightfield-dict/      # dictionary training (SAE variants, diff-SAE, transcoder, crosscoder)
@@ -135,11 +136,18 @@ brightfield/
 
 ### 5.2 Compute backend
 
-- **Primary: Apple Metal** through candle-mi's `metal` feature, on an Apple M4 Pro whose 24 GiB of unified memory the CPU and GPU share (owner, 2026-12-11). Performance work targets Metal first. No custom GPU code is needed for the core product. candle-mi 0.2.3's `from_pretrained` chooses its device with `Device::cuda_if_available(0)` (in candle-mi's `backend.rs`), so it never chooses Metal. Not yet checked, and checked in Phase 0 (§11): whether a model can be built on a Metal device through candle-mi's public API, otherwise upstreamed (§12); whether candle-mi's hooks and operations all run on Metal; whether bf16 works on its Metal path; and how much of the 24 GiB the GPU may use.
+- **Primary: Apple Metal** through candle-mi's `metal` feature, on an Apple M4 Pro whose 24 GiB of unified memory the CPU and GPU share (owner, 2026-12-11). Performance work targets Metal first. The core product needs no custom GPU code; hand-tuned Metal kernels may come later, as fast versions (below). candle-mi 0.2.3's `from_pretrained` chooses its device with `Device::cuda_if_available(0)` (in candle-mi's `backend.rs`), so it never chooses Metal. Not yet checked, and checked in Phase 0 (§11): whether a model can be built on a Metal device through candle-mi's public API, otherwise upstreamed (§12); whether candle-mi's hooks and operations all run on Metal; whether bf16 works on its Metal path; and how much of the 24 GiB the GPU may use.
 - **Second: CUDA** through candle-mi, on an RTX 4070 Ti (Ada architecture, supports bf16), so results can be compared across two GPU backends.
 - **Fallback: CPU.** Always works, so CI and contributors without a supported GPU can run tests. Fine for truth-set models and small fixtures; too slow for real capture on 2B models.
 - **Cloud NVIDIA GPUs** for the target models (§3) and for jobs that don't fit on the local GPUs or take too long there (8B models, full screens, large replicate sets). Same binary and configs. Running a model whose weights, at the dtype a job needs, don't fit on one GPU isn't specified yet.
 - **Later, optional:** ROCm (e.g. an AMD Ryzen AI Halo box). candle-mi has no ROCm path, so ROCm would mean contributing upstream. Not part of Phases 0–3.
+
+**Base and fast versions** (owner, 2026-12-11):
+- **Base version.** Every numerical kernel Brightfield owns has one: dictionary encoding, activation functions and decoding, training steps and their gradients, map and diff statistics, and interventions. It is plain Rust on the CPU, in `brightfield-kernels`, written to be checked by reading, and generic over its float type so that it runs at both f64 and f32. It shares no code with its fast versions, and it is never removed. A base version has nothing to do with a base model.
+- **Fast version.** It computes the same function as the base version on a backend: first through candle on Metal, CUDA or CPU; later as hand-tuned Metal kernels, where measurements show the time goes. A kernel that computes a different function to save time, such as an approximate top-k, is not a fast version but a different method, graded by `brightfield bench` (§12).
+- **One executor trait** in `brightfield-kernels`, with one method per phase of a step, so that a step's phase order is written once and runs on every backend. Phase 1 names the phases of a training step.
+- **Conformance.** On fixtures the fast version wasn't tuned on, each output of each phase, at f32, is held to the larger of a floor and twice the base version's own distance between f32 and f64. The distance is the largest absolute difference over the output's elements. Each kernel's floor is fixed before its first run. The bars for outputs that are indices or counts, and for fast versions below f32 such as bf16, aren't set yet (S23). Every change to a fast version reruns its conformance tests.
+- **The model's forward pass** is candle-mi's, not Brightfield's. Its reference is the logits fixtures (§11, Phase 0), and making it faster is upstream work (§12).
 
 **MVP model:** SmolLM2-135M (`HuggingFaceTB/SmolLM2-135M`), a Llama-architecture model small enough for fast CPU tests, supported by candle-mi's generic transformer backend (verify in Phase 0). Its instruction-tuned sibling (`HuggingFaceTB/SmolLM2-135M-Instruct`) is the base-vs-fine-tune pair for Phases 2a and 2b, so Brightfield never has to fine-tune a real model itself (it trains only tiny truth-set models, §10.3). GPT-2 is avoided because candle-mi only covers GPT-2-style models through a specialized research backbone. If SmolLM2 turns out to be unsupported, use the smallest supported Llama- or Qwen-architecture model with a public base/instruct pair, and record the substitution.
 
@@ -349,7 +357,7 @@ Tab-separated variant calls with a `##` header, modeled on VCF: variant type, fe
 ### 7.4 Provenance, secrets, and reproducibility
 Provenance fields are defined in §B.7. Tool behavior:
 - **Secrets:** API keys and tokens are read only from environment variables (e.g. `ANTHROPIC_API_KEY` for annotation, `HF_TOKEN` for gated Hugging Face models such as Gemma-2-2B), never accepted as CLI flags or config values, never logged, and never written to provenance. Provenance stores environment variable *names*, never values.
-- **Reproducibility:** GPU kernels are not bit-for-bit deterministic, so reruns are expected to match within documented numerical tolerances, not exactly. CPU runs with fixed seeds should be deterministic, in which case an identical retrain produces identical weights and therefore the same dictionary ID, which is correct.
+- **Reproducibility:** whether a backend repeats a run bit for bit is measured on each backend in Phase 0 (§11), not assumed, and so is whether a CPU run's result depends on its thread count. Where a backend doesn't repeat a run, reruns are expected to match within documented numerical tolerances, not exactly. Where a CPU run with fixed seeds does, an identical retrain produces identical weights and therefore the same dictionary ID, which is correct.
 
 ### 7.5 Licensing and redistribution
 Every manifest records input licenses, whether the output can be shared (`yes`, `no`, or `unknown`), and the output's license (§B.8). `brightfield export` and any publishing command refuse outputs marked `no` and warn on `unknown`, so a future shared database (§14) knows what it may republish.
@@ -571,6 +579,7 @@ Each milestone ends with tests passing on CPU and a short report in `docs/milest
   - loading SAELens-format safetensors dictionaries (documented support may be NPZ only); otherwise, an importer in `brightfield-dict`;
   - hook points matching the §5.1 table.
 - Backend benchmarks on Metal, CUDA and CPU (§5.2), including **TopK and BatchTopK** training steps (BatchTopK needs a top-k over the whole batch × width on the GPU).
+- Repeatability on each backend (§7.4): whether a forward pass and a training step repeat bit for bit on Metal and on CUDA, and whether a CPU run's result depends on its thread count.
 - Gemma-2-2B access: `HF_TOKEN` read from the environment (§7.4), model loads, and a bf16 forward pass fits in GPU memory on Metal and on CUDA.
 - InterpBench test load: one model loaded, via a conversion script if needed (§5.4, §10.3); the result decides whether InterpBench stays in the plan.
 - Reference fixtures: first cross-check candle-mi against candle-transformers' own implementation of the same model (two independent Rust code paths) and hand-computed tiny models. If an external reference is still needed, generate it once with a script in `scripts/` (§5.4) and commit the outputs, so tests never need Python.
@@ -581,8 +590,9 @@ Each milestone ends with tests passing on CPU and a short report in `docs/milest
 - `.bfmap`, dictionary (`.bfdict`), and activation-store formats implemented in `brightfield-formats` per §B.6, with schemas and test vectors; `brightfield validate`.
 - `bench/toy-v0` (toy superposition generators, §B.12.4), packaged per §B.12, and a minimal `brightfield bench` (feature recovery).
 - Basic matching for the seed-replicate match rate and `toy-v0` recall: decoder cosine, one-to-one (Hungarian or greedy), fixed threshold 0.7 (§6.2).
+- `brightfield-kernels`: the base versions of Phase 1's kernels and the executor trait (§5.2); the candle versions checked against them phase by phase; and a CI check that `brightfield-kernels` has no model or GPU dependencies.
 - **Provisional** default architecture chosen from loss recovered, dead fraction, `toy-v0` recall, and the seed-replicate match rate (§6.2).
-- Acceptance: the Phase 1 go/no-go passes; an SAE on one SmolLM2-135M residual layer reaches a sensible loss-recovered level with a low dead-feature fraction; the provisional default and its evidence are documented; every map, dictionary, and store passes `brightfield validate`.
+- Acceptance: the Phase 1 go/no-go passes; each fast version passes its conformance tests on Metal and CPU (§5.2); an SAE on one SmolLM2-135M residual layer reaches a sensible loss-recovered level with a low dead-feature fraction; the provisional default and its evidence are documented; every map, dictionary, and store passes `brightfield validate`.
 
 **Phase 2a — Annotation, same-dict diffing, and knockouts (weeks 8–11)**
 - `annotate` with caching, detection scoring, fuzzing scoring, and pluggable explainer/scorer backends; flag `A` populated.
@@ -636,6 +646,7 @@ Put the following in `CLAUDE.md` at the repo root:
 - Interventions always modify the real activation as specified in §6.6 (raw decoder rows, input normalization undone), never the dictionary reconstruction. Every new intervention gets a test proving the error term is preserved.
 - Format changes start in Appendix B: update the spec text and its changelog, bump the format version per §B.2, update schemas and test vectors in `formats/`, then implement in `brightfield-formats`. Never read or write a format outside `brightfield-formats`.
 - `brightfield-formats` must never depend on candle, candle-mi, CUDA, or other Brightfield crates.
+- Every numerical kernel Brightfield owns has a base version in `brightfield-kernels`: plain Rust on the CPU, at f64 and f32, sharing no code with its fast versions and with no candle, candle-mi or GPU dependency (§5.2). Fast versions pass the per-phase conformance tests against it after every change; never remove a base version.
 - **From Phase 1 onward** (once `brightfield bench` exists), any change to dictionary training or matching must be re-run against `brightfield bench`; **from Phase 3 onward** (once it scores diffs on truth sets), so must any change to diffing or scoring. Put before/after results in the commit message. Don't merge changes that reduce benchmark precision or recall without an explanation.
 - Follow §10.7 wording in all generated reports: never call a feature causal without flag `K`.
 - Secrets come only from environment variables. Never add a CLI flag or config field for an API key, and never print or persist one.
@@ -727,6 +738,7 @@ Brightfield builds on or interoperates with:
 ## 17. Changelog
 
 **v0.20**
+- Base and fast versions (§5.2), the owner's adaptation of CortenForge's soft-body solver, whose CPU reference grades its GPU path. Every numerical kernel Brightfield owns gets a base version in a new crate, `brightfield-kernels` (§5): plain Rust on the CPU, at f64 and f32, never removed. Fast versions (candle now, hand-tuned Metal kernels later) implement one executor trait and are held, phase by phase, to the larger of a floor and twice the base version's own distance between f32 and f64. §7.4: repeatability is measured on each backend in Phase 0, not assumed. §11: Phase 0's repeatability item, and Phase 1's `brightfield-kernels` deliverable and acceptance. §12: a new line.
 - Apple Metal is the primary development backend, on an Apple M4 Pro with 24 GiB of unified memory, and performance work targets it first (owner, 2026-12-11). CUDA on the RTX 4070 Ti is the second backend, the CPU the fallback, and cloud NVIDIA GPUs run the target models. Header, §3, §5.1's build flags (`metal` and `cuda` features), §5.2, §6.4, §11 (Phase 0's go/no-go, checklist, benchmarks and acceptance on Metal, CUDA and CPU), §12, §13 and §15. candle-mi 0.2.3's `from_pretrained` never chooses Metal. Not yet checked, and checked in Phase 0: building a model on a Metal device, whether candle-mi's hooks and operations all run on Metal, bf16 on its Metal path, and how much of the unified memory the GPU may use. Open question C-9 is decided.
 - No format changes.
 

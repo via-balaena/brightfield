@@ -390,6 +390,18 @@ pub const RETIRED: &[Retired] = &[
         version: "v0.19",
         was: r#"- **Single backend:** relying on CUDA via candle-mi keeps Phase 0–3 simple, but ROCm support would require upstream work if AMD hardware is adopted later."#,
     },
+    Retired {
+        finding: "owner, 2026-12-11",
+        pattern: r#"not bit-for-bit deterministic"#,
+        version: "v0.19",
+        was: r#"- **Reproducibility:** GPU kernels are not bit-for-bit deterministic, so reruns are expected to match within documented numerical tolerances, not exactly. CPU runs with fixed seeds should be deterministic, in which case an identical retrain produces identical weights and therefore the same dictionary ID, which is correct."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-11",
+        pattern: r#"No custom GPU code is needed for the core product"#,
+        version: "v0.19",
+        was: r#"- **Primary: CUDA** through candle-mi, on an RTX 4070 Ti (Ada architecture, supports bf16). No custom GPU code is needed for the core product."#,
+    },
 ];
 
 /// Values compare as written, except that a comma between digits is a thousands separator
