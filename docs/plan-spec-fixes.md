@@ -86,6 +86,7 @@ Where everything else lives:
   - Comparability vectors: (key A, key B, operation) → accept, warn or refuse.
   - Per-document gate vectors.
   - The secrets-redaction test from Phase 0's acceptance criteria.
+- **Questions:** U2.
 
 ### L7 — Phase 0 remainder: core, model wrapper, candle-mi facts
 - **Spec first:**
@@ -123,7 +124,7 @@ Where everything else lives:
 - **L10 — Phase 2a statistics.**
   - Findings: P1-6b, P2a-2, P2a-3, P2a-4, P2a-15, P2a-20, P2a-21, P2a-10b, P2a-7b.
   - A rule L1 changed, which gets its ID and vectors here: flag `A` uses ≥ (P2a-18).
-  - Questions: S1–S3, S23.
+  - Questions: S1–S3, S23, U3, U4.
   - Then review checkpoint 2 (before Phase 2b).
 - **L11 — Phase 2b statistics.**
   - Findings: P2b-3…P2b-10, P2b-13, P2a-6b, I-1, I-5, and P1-11's note that the Phase 2b gate passes on a single `PASS` variant.
@@ -132,11 +133,11 @@ Where everything else lives:
 - **L12 — Truth sets (Phase 3).**
   - Findings: P3-1 first (question S9), then P3-2…P3-6, P3-8…P3-10, P3-11b and P3-12b.
   - Open items: N12, N13, I-8, I-12.
-  - Questions: S4, S9–S14, S22 (for `planted-v1`), S23.
+  - Questions: S4, S9–S14, S22 (for `planted-v1`), S23, U3 (its detection rates).
 - **L13 — Extensions (Phase 4–5).**
   - Findings: A-5…A-12, A-16, A-17b, A-18, P3-7, I-2, and P1-11's "reproduce published activation behavior".
   - A rule L1 changed, which gets its ID and vectors here: flag `P` uses ≥ (P2a-18).
-  - Questions: S15–S20, S23.
+  - Questions: S15–S20, S23, U1, U4 (the agent interface's part).
 
 ## Found after the review
 
