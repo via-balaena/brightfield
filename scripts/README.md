@@ -7,6 +7,7 @@ work without Python.
 | Script | Produces | What Rust lacks | §5.4 row |
 |---|---|---|---|
 | `conformance/check.py` | Nothing on disk. Given `formats/testdata`, exit status 0 when every file is valid and every recomputed vector matches its `expected` value. Given `--invalid formats/invalid-vectors`, exit status 0 when it rejects every file there for the reason its name gives. Otherwise 1, or 2 for wrong arguments. | A second implementation of the formats in another language, so that the conformance suite doesn't share one implementation's library defaults (§B.13). | Independent reference for conformance test vectors |
+| `goodhart-gate/check.py` | Nothing on disk. Given `crates/goodhart-gate/vectors`, exit status 0 when every file is a valid vector file and every recomputed vector matches its `expected` value. Otherwise 1, or 2 for wrong arguments. | A second implementation of `goodhart-gate`'s pure parts in another language, so that its vectors don't share one implementation's library defaults (`crates/goodhart-gate/SPEC.md`, GQ8). | Independent reference for `goodhart-gate`'s conformance vectors |
 
 Run Python scripts with `python3 -I`, so they never import modules from the working directory.
 Each folder pins its dependencies in `requirements.txt`.

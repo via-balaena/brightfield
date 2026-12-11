@@ -1,0 +1,159 @@
+{
+  "op": "log.redact",
+  "vectors": [
+    {
+      "id": "longest-first",
+      "rules": [
+        "gate.log-redact"
+      ],
+      "input": {
+        "env": {
+          "A": "ab",
+          "B": "abc"
+        },
+        "bytes": {
+          "text": "xabcab"
+        }
+      },
+      "expected": {
+        "bytes": {
+          "text": "x<env:B><env:A>"
+        }
+      }
+    },
+    {
+      "id": "left-to-right-no-overlap",
+      "rules": [
+        "gate.log-redact"
+      ],
+      "input": {
+        "env": {
+          "A": "aa"
+        },
+        "bytes": {
+          "text": "aaa"
+        }
+      },
+      "expected": {
+        "bytes": {
+          "text": "<env:A>a"
+        }
+      }
+    },
+    {
+      "id": "equal-values-smaller-name",
+      "rules": [
+        "gate.log-redact"
+      ],
+      "input": {
+        "env": {
+          "B": "s",
+          "A": "s"
+        },
+        "bytes": {
+          "text": "s"
+        }
+      },
+      "expected": {
+        "bytes": {
+          "text": "<env:A>"
+        }
+      }
+    },
+    {
+      "id": "empty-value-skipped",
+      "rules": [
+        "gate.log-redact"
+      ],
+      "input": {
+        "env": {
+          "A": ""
+        },
+        "bytes": {
+          "text": "x"
+        }
+      },
+      "expected": {
+        "bytes": {
+          "text": "x"
+        }
+      }
+    },
+    {
+      "id": "no-env",
+      "rules": [
+        "gate.log-redact"
+      ],
+      "input": {
+        "env": {},
+        "bytes": {
+          "text": "secret"
+        }
+      },
+      "expected": {
+        "bytes": {
+          "text": "secret"
+        }
+      }
+    },
+    {
+      "id": "utf8-value",
+      "rules": [
+        "gate.log-redact"
+      ],
+      "input": {
+        "env": {
+          "A": "é"
+        },
+        "bytes": {
+          "text": "café"
+        }
+      },
+      "expected": {
+        "bytes": {
+          "text": "caf<env:A>"
+        }
+      }
+    },
+    {
+      "id": "around-invalid-bytes",
+      "rules": [
+        "gate.log-redact"
+      ],
+      "input": {
+        "env": {
+          "S": "secret"
+        },
+        "bytes": {
+          "hex": "ff736563726574ff"
+        }
+      },
+      "expected": {
+        "bytes": {
+          "hex": "ff3c656e763a533eff"
+        }
+      }
+    },
+    {
+      "id": "replacement-not-rescanned",
+      "rules": [
+        "gate.log-redact"
+      ],
+      "input": {
+        "env": {
+          "A": "<env:B>",
+          "B": "x"
+        },
+        "bytes": {
+          "text": "x <env:B>"
+        }
+      },
+      "expected": {
+        "bytes": {
+          "text": "<env:B> <env:A>"
+        }
+      },
+      "note": "One pass: the text put in for B is not searched again."
+    }
+  ]
+}
