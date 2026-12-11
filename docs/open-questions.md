@@ -56,10 +56,13 @@ The plan points here. With the Decided section above, this table holds every "Ow
 | N8 | Where `token_pos` starts, and whether BOS and other special tokens count in the tokenizer hash and in the per-document token-ID gate (review P0-6, A-4, P1-19) | L3, applied in L6 |
 | N14 | Should the weights hash include dtype? With it, re-saving a dictionary from F32 to BF16 changes its ID. | L3 |
 | N1, revisited | How is the Python reference made independent of Claude's reading, and are L1–L2's rules redone that way? (see Expected revisits) | L3 |
+| T1 | Which hooks does a mixture-of-experts layer get? | L3 (vectors with I-9 at L7) |
 | P0-7 | Which files define a local model's identity | L4 |
 | P0-8 | Does the synthetic `rev7` hash raw bytes with an allowlist, or canonical content? | L4 |
 | N9 | Is a planted tiny model identified by its shipped weights or by its recipe, and what is its `model_repo`? | L4 |
 | N10 | How directory inputs (stores, corpora) are hashed, given that manifests contain `created` | L4 |
+| T2 | Does provenance record a model's ancestry? | L6 |
+| T3 | Is a model run at the quantized precision it was released in its own model, or a quantized capture of its 16-bit version? | L6 (dtype names at L3) |
 | P0-11 | The manifest `kind` values, and the name of the hub-alias field | L6 |
 | P1-9 | The maximum sequence length, and how longer texts are chunked | L6 |
 | N7 | When long texts are split into chunks, is a chunk a "document" for bootstraps and for joining paired stores? | L6 |
@@ -76,6 +79,20 @@ The plan points here. With the Decided section above, this table holds every "Ow
 | N12 | The evidence-flag criteria (P, K, R, C) arrive in Phase 4. `.bfmap` could reach 1.0 at the end of Phase 3. Fix the criteria first, or keep those fields provisional? | L12 |
 | N13 | Is a call one feature per FVF row, or a set of features? Depends on S9. | L12 |
 | U1 | Is there an agent interface (a skill, then `brightfield mcp`) that returns flags and §10.7's wording, not bare numbers? | L13 |
+
+## Target models (owner, 2026-12-10)
+
+Spec v0.18 (§3) says Brightfield is built for large open-weight models such as Flint and Ripple-65B Preview.
+
+- **T1.** §B.4.4 defines hooks for layers that apply attention and then an MLP. A mixture-of-experts layer has a router and several experts, sometimes with a shared expert, where that definition expects one MLP. Do `mlp_in` and `mlp_out` apply to it, and do one expert's output and the router's choices get hooks of their own? A router's choice of experts isn't a tensor of `d_model` values per position, and one expert's output exists only at the positions routed to it, so hooks for either would change §B.4.4's definition of a hook and §B.6.2's store shape.
+  - Settled by: the owner's decision. The hook rules get vectors once I-9 decides how, and leave `formats/pending.json` then.
+  - When: L3 for the decision, through L2's version bump; the vectors at L7 with I-9.
+- **T2.** A release can be a base model, a post-training of one, a quantization of either, or the next generation of an earlier model, and one release can be several of these: Flint's NVFP4 model was trained with its 16-bit model as teacher. Does provenance record that ancestry, and from what source (a model card's metadata, or the user)? This is not §6.5.1's "fine-tune lineage", which is a structural requirement for diffing.
+  - Settled by: the owner's decision, then provenance vectors.
+  - When: L6.
+- **T3.** Flint and Ripple-65B Preview are released in NVFP4 as well as BF16. §13 says quantized capture changes activations and is never mixed with unquantized results, and §B.9 marks outputs whose `quantization` differs. Is a model run at the precision it was released in its own model, with its own identity, or a quantized capture of its 16-bit version? Whether the schemas need a dtype name for NVFP4 follows.
+  - Settled by: the owner's decision, then comparability vectors.
+  - When: L6, with its effect on dtype names at L3.
 
 ## Statistics and truth-set design: settled by experiment (decision 4)
 
