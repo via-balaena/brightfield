@@ -90,7 +90,7 @@ Where everything else lives:
 ### L7 — Phase 0 remainder: core, model wrapper, candle-mi facts
 - **Spec first:**
   - Rewrite the Phase 0 checklist with C-1…C-9, I-3 and I-4, including C-4's Brightfield-owned TransformerLens name map. For C-4 and C-7, L7 closes the candle-mi facts. L2 wrote C-4's hook rules, which get their referents here (I-9); L6 closes C-7's spec rules.
-  - Give P1-11's "within tolerance" a number, from measured CPU vs CUDA logits, before the run that judges it (S23).
+  - Give P1-11's "within tolerance" a number, from CPU vs CUDA logits measured on inputs other than the reference fixtures it judges (S23).
   - Settle I-9, and give §B.4.4's five model hook rules the referents it chooses.
 - **Then code:**
   - `brightfield-core`: config, errors, provenance capture with secret redaction.
@@ -123,10 +123,10 @@ Where everything else lives:
 - **L10 — Phase 2a statistics.**
   - Findings: P1-6b, P2a-2, P2a-3, P2a-4, P2a-15, P2a-20, P2a-21, P2a-10b, P2a-7b.
   - A rule L1 changed, which gets its ID and vectors here: flag `A` uses ≥ (P2a-18).
-  - Questions: S1–S3.
+  - Questions: S1–S3, S23.
   - Then review checkpoint 2 (before Phase 2b).
 - **L11 — Phase 2b statistics.**
-  - Findings: P2b-3…P2b-10, P2b-13, P2a-6b, I-1, I-5, and P1-11's Phase 2b gate, with §11's "clearly above the random-feature baseline".
+  - Findings: P2b-3…P2b-10, P2b-13, P2a-6b, I-1, I-5, and P1-11's note that the Phase 2b gate passes on a single `PASS` variant.
   - Rules L1 changed, which get their IDs and vectors here: `match` needs at least 5 seed replicates of A (P2b-11), and §10.2's `diff-sae` null (P2b-12).
   - Questions: S5–S8, S21, S23.
 - **L12 — Truth sets (Phase 3).**
@@ -171,4 +171,5 @@ L1's inventory of values the spec states in more than one place found I-1 to I-6
   - `cargo test -p brightfield-formats` runs every vector and rejects every file in `formats/invalid-vectors/`.
   - `python3 -I scripts/conformance/check.py formats/testdata` recomputes every vector and fails on any mismatch; with `--invalid formats/invalid-vectors` it must reject every file there.
 - **Changed rules:** a grep for every phrasing of each changed rule, requiring zero hits.
+- **Readings:** the list of readings and separating vectors that CLAUDE.md's done criteria ask of each added or changed rule.
 - **Fresh review:** one fresh-reviewer pass over the layer's diff, with its two numbers in the PR.

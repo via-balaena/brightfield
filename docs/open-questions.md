@@ -11,7 +11,6 @@ When an entry is settled, record the outcome and its referent (vector, test, mea
 
 - **N1. Who computes the expected values in conformance vectors?**
   Decided 2026-12-09: `brightfield-formats` and an independent Python reference in `scripts/conformance/`. A vector counts only when both agree. Recorded in CLAUDE.md (decision 2) and SPEC.md §5.4; the first vectors arrived in L1 (`formats/testdata/`).
-  Amended 2026-12-10: from L3, a fresh subagent writes the Python reference for new and changed rules from the spec text and the vectors' inputs, without the Rust code or the `expected` values. Recorded in CLAUDE.md (decision 6).
 - **N3. May dictionary and feature IDs change before formats 1.0?**
   Decided 2026-12-09: yes. IDs record a hash-scheme version, and a pre-1.0 formats bump may change them, with vectors updated in the same PR. Stable from 1.0. Recorded in CLAUDE.md (decision 5). L1 records the scheme version in every manifest (`hash_scheme`, rule `version.hash-scheme-recorded`); the ID strings record it from L5. L2's dictionary-ID grammar (§B.4.2) doesn't hold it yet; L5 adds it, under a new rule ID (§B.13). The owner confirmed on 2026-12-09 that decision 5 means the ID strings.
 - **N2. How are rules named, so a script can link every normative rule to its vectors?**
@@ -56,6 +55,7 @@ The plan points here. With the Decided section above, this table holds every "Ow
 | N4 | In hashed JSON, are keys at their default value omitted or written out? If written out, every additive field changes every hash. | L3 |
 | N8 | Where `token_pos` starts, and whether BOS and other special tokens count in the tokenizer hash and in the per-document token-ID gate (review P0-6, A-4, P1-19) | L3, applied in L6 |
 | N14 | Should the weights hash include dtype? With it, re-saving a dictionary from F32 to BF16 changes its ID. | L3 |
+| N1, revisited | How is the Python reference made independent of Claude's reading, and are L1–L2's rules redone that way? (see Expected revisits) | L3 |
 | P0-7 | Which files define a local model's identity | L4 |
 | P0-8 | Does the synthetic `rev7` hash raw bytes with an allowlist, or canonical content? | L4 |
 | N9 | Is a planted tiny model identified by its shipped weights or by its recipe, and what is its `model_repo`? | L4 |
@@ -69,6 +69,7 @@ The plan points here. With the Decided section above, this table holds every "Ow
 | C-7 | Allow or block the Hugging Face token stored on disk by `hf auth login`, which candle-mi's downloader reads | L6 |
 | C-6 | Keep InterpBench with a custom backend, or drop it | L7 |
 | C-9 | Is the arm64 Mac a supported development target? | L7 |
+| S22 | Should `toy-v0` and `planted-v1` hold back cases that development never runs? | L9 (`toy-v0`), L12 (`planted-v1`) |
 | N12 | The evidence-flag criteria (P, K, R, C) arrive in Phase 4. `.bfmap` could reach 1.0 at the end of Phase 3. Fix the criteria first, or keep those fields provisional? | L12 |
 | N13 | Is a call one feature per FVF row, or a set of features? Depends on S9. | L12 |
 
@@ -139,17 +140,12 @@ The reviewers' simulations used their own stated assumptions. They show that a m
 - **S21 (A-15).** What is the largest model whose fp32 captures and diff-SAE training fit on a 12 GB GPU?
   - Settled by: peak GPU memory measured during Phase 2b's first fp32 captures and diff-SAE training, then on Gemma-2-2B.
   - When: Phase 2b (L11).
-- **S22 (owner, 2026-12-10).** Brightfield builds the benchmark packages its go/no-go criteria score: `toy-v0` (Phase 1) from its own seeded generators (§B.12.4), and `planted-v1` (Phase 3) from tiny transformers that `brightfield-bench` trains (§10.3). From Phase 1, every change to dictionary training or matching is re-run against `brightfield bench` (§12). Phase 1 also picks its provisional default architecture partly on `toy-v0` recall (§6.2), and its go/no-go is `toy-v0` recall. Should each package hold back cases that are never run during development and are scored only at a go/no-go or a release? If so, how many, and how is each run of them recorded?
-  - Settled by: the owner's decision, asked with a recommendation when the layer is planned in detail. Once cases are held back, each go/no-go reports scores on the development cases and the held-back cases side by side, and the gap between them is the measurement.
+- **S22 (owner, 2026-12-10).** Brightfield builds the benchmark packages its go/no-go criteria score: `toy-v0` (Phase 1) from its own seeded generators (§B.12.4), and `planted-v1` (Phase 3) from tiny transformers that `brightfield-bench` trains (§10.3). Phase 1 picks its provisional default architecture partly on `toy-v0` recall (§6.2), and its go/no-go is `toy-v0` recall. Should each package hold back cases that development never runs? If so: how many; whether the go/no-go is decided on the held-back cases, the development cases or both; whether held-back cases are retired once a failed go/no-go has seen them; and how §12's re-run of `brightfield bench` after every change leaves them out.
+  - Settled by: the owner's decision, asked at the start of the layer (see the owner table).
   - When: Phase 1 (L9) for `toy-v0`; Phase 3 (L12) for `planted-v1`.
-- **S23 (P1-11 in part; owner, 2026-12-10).** Each go/no-go and acceptance bar in §11 is to be a number written down before the run that judges it, as Phase 1's minimum frequency and Phase 2a's bound already are. These aren't numbers yet:
-  - Phase 0: logits that "match the reference fixtures within tolerance" (L7);
-  - Phase 1 acceptance: a "sensible" loss-recovered level and a "low" dead-feature fraction (L9);
-  - Phase 2b: KL recovery "clearly above the random-feature baseline", and P1-11's note that the gate passes on a single `PASS` variant (L11);
-  - Phase 3: whether the gate uses point estimates or interval bounds (S14, L12);
-  - Phase 4 acceptance: Gemma Scope features that "reproduce published activation behavior" (L13).
-  - Settled by: the layer that owns each gate writes its number into SPEC.md §11, or into the pre-registration file (L9) or `docs/milestones/` (Phase 2a), before the run.
-  - When: L7, L9, L11, L12 and L13, as listed.
+- **S23 (from P1-11 and S14; owner, 2026-12-10).** These §11 bars have no number yet: Phase 0's logit tolerance (L7); Phase 1's "sensible" loss recovered and "low" dead-feature fraction (L9); the tolerance of Phase 2a's KL-recovery sanity test (§6.5.4, L10); and Phase 4's "reproduce published activation behavior" (L13). Phase 3's gate has no rule yet for point estimates or interval bounds (S14, L12). Nor does §11 say how often a failed go/no-go may be re-run "after a reasonable effort", or how the failed runs are reported.
+  - Settled by: each layer that owns a go/no-go commits a pre-registration file, with its hash, before any run, as L9 already plans. The file holds the numbers, the rule for estimates and how many runs the gate allows.
+  - When: L7, L9, L10, L11, L12 and L13.
 
 ## Expected revisits
 
@@ -163,3 +159,7 @@ Places where a later layer can reopen an earlier one. When one happens, the chan
 - **Cy9.** Changing the `match` score (S5) reopens the evidence for Phase 1's default architecture and for FQ v0.
 - **Cy10.** The measured cost of a `B_rest` run (review C-2) may force a redesign of the null, which changes the FVF `null` key and S13.
 - **Cy11.** Whether the Phase 2b go/no-go is valid can only be checked at L12 (S4).
+- **N1, at the start of L3.** Through L2, Claude wrote both runners. How is the Python reference made independent of Claude's reading of the text, and are L1–L2's rules redone that way? Measured in PR #5's review:
+  - On the `id.model-short` vectors as they stood when PR #4's second review found L2's Major (`86a2b49`), no input holds a code point that joins a grapheme, so reading "character" as a grapheme agrees on all 23. That reviewer found the Major by running its own readings on inputs it generated.
+  - Each vector holds its input and `expected` in one object, and `check.py` requires `expected`. 82 of the 274 vectors have a `note`, and some state the expected value (`combining-accent`).
+  - `check.py` is organised by operation, not by rule. Where Appendix B hashes JSON, it hashes the canonical form (§B.3), which `check.py` computes with `canonical()`; the hash rules arrive in L4.
