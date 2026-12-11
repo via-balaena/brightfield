@@ -10,8 +10,11 @@ Questions that are not settled yet, and the experiment or decision that settles 
 
 A layer is finished when all of the following hold. It is never finished just because a review found nothing more.
 
+These criteria measure the goal, a spec that two independent people would implement the same way; they are not the goal (Goodhart's law). In L2 every behaviour-changing mutation of the identifier code was caught and both runners agreed on every vector, yet fresh reviewers found four readings of L2's rules that no vector decided (PR #4).
+
 - Each review finding assigned to the layer is closed by a referent: a test vector, test, script or measurement. If it can't be closed yet, it moves to `docs/open-questions.md` with the experiment and phase that settle it.
 - Each normative rule in the layer has a rule ID and at least one conformance vector.
+- For each rule whose text the layer's diff adds or changes, the PR lists the readings found (for example, what a "character" is, which side of a boundary is included, which input it starts from) and, for each pair, a vector on which implementations of the two disagree, or says that no vector does yet. A rule in `formats/pending.json` gets those vectors when it leaves that file.
 - `brightfield-formats` and the Python reference in `scripts/conformance/` agree on every vector.
 - The Quality Gate passes.
 - One fresh-reviewer pass has run over the layer's diff, using the review's method for that class. The PR records two numbers: findings, and findings that the layer's own edits created. Don't loop until a pass finds nothing. If the second number is above zero, cut prose instead of adding it.
@@ -33,7 +36,6 @@ A layer is finished when all of the following hold. It is never finished just be
 3. **One PR per layer.** Each PR bumps the spec version, and the formats version when a format changes, with a changelog entry.
 4. **Statistics by experiment.** For statistics and truth-set design questions, fix contradictions and undefined terms in the text. Settle design questions by experiment, and change the spec when the result is in.
 5. **IDs unstable until formats 1.0.** Dictionary and feature IDs record a hash-scheme version. A pre-1.0 formats bump may change them, with the vectors updated in the same PR.
-
 ## From SPEC.md §12
 
 This section is copied from SPEC.md §12. When §12 changes, change this section in the same commit; `cargo xtask claude-md` checks that they match.

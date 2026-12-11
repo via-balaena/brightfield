@@ -90,7 +90,7 @@ Where everything else lives:
 ### L7 — Phase 0 remainder: core, model wrapper, candle-mi facts
 - **Spec first:**
   - Rewrite the Phase 0 checklist with C-1…C-9, I-3 and I-4, including C-4's Brightfield-owned TransformerLens name map. For C-4 and C-7, L7 closes the candle-mi facts. L2 wrote C-4's hook rules, which get their referents here (I-9); L6 closes C-7's spec rules.
-  - Give P1-11's "within tolerance" a number, from measured CPU vs CUDA logits.
+  - Give P1-11's "within tolerance" a number, from CPU vs CUDA logits measured on inputs other than the reference fixtures it judges (S23).
   - Settle I-9, and give §B.4.4's five model hook rules the referents it chooses.
 - **Then code:**
   - `brightfield-core`: config, errors, provenance capture with secret redaction.
@@ -114,28 +114,29 @@ Where everything else lives:
     - a hand-computed loss-recovered value;
     - a check that the corpora are disjoint.
 - **L9 — Phase 1 measurement.**
-  - Findings: P1-2b, P1-3b, P1-1, P1-17, P1-16, P1-20, P1-8, P1-12, P1-11's "sensible" loss recovered (its tolerance is L7's), and I-7.
+  - Findings: P1-2b, P1-3b, P1-1, P1-17, P1-16, P1-20, P1-8, P1-12, P1-11's "sensible" loss recovered and "low" dead-feature fraction (its "within tolerance" is L7's), and I-7.
   - For P1-2b: generator samplers specified bit by bit, golden samples, and ChaCha8 keystream vectors.
   - For P1-8: a matched-L0 sweep.
+  - Questions: S22 (for `toy-v0`), S23.
   - Before any run, a pre-registration file is committed, with its hash.
   - Then review checkpoint 1 (before Phase 2a).
 - **L10 — Phase 2a statistics.**
   - Findings: P1-6b, P2a-2, P2a-3, P2a-4, P2a-15, P2a-20, P2a-21, P2a-10b, P2a-7b.
   - A rule L1 changed, which gets its ID and vectors here: flag `A` uses ≥ (P2a-18).
-  - Questions: S1–S3.
+  - Questions: S1–S3, S23.
   - Then review checkpoint 2 (before Phase 2b).
 - **L11 — Phase 2b statistics.**
-  - Findings: P2b-3…P2b-10, P2b-13, P2a-6b, I-1, I-5.
+  - Findings: P2b-3…P2b-10, P2b-13, P2a-6b, I-1, I-5, and P1-11's note that the Phase 2b gate passes on a single `PASS` variant.
   - Rules L1 changed, which get their IDs and vectors here: `match` needs at least 5 seed replicates of A (P2b-11), and §10.2's `diff-sae` null (P2b-12).
-  - Questions: S5–S8, S21.
+  - Questions: S5–S8, S21, S23.
 - **L12 — Truth sets (Phase 3).**
   - Findings: P3-1 first (question S9), then P3-2…P3-6, P3-8…P3-10, P3-11b and P3-12b.
   - Open items: N12, N13, I-8, I-12.
-  - Questions: S4, S9–S14.
+  - Questions: S4, S9–S14, S22 (for `planted-v1`), S23.
 - **L13 — Extensions (Phase 4–5).**
-  - Findings: A-5…A-12, A-16, A-17b, A-18, P3-7, I-2.
+  - Findings: A-5…A-12, A-16, A-17b, A-18, P3-7, I-2, and P1-11's "reproduce published activation behavior".
   - A rule L1 changed, which gets its ID and vectors here: flag `P` uses ≥ (P2a-18).
-  - Questions: S15–S20.
+  - Questions: S15–S20, S23.
 
 ## Found after the review
 
@@ -170,4 +171,5 @@ L1's inventory of values the spec states in more than one place found I-1 to I-6
   - `cargo test -p brightfield-formats` runs every vector and rejects every file in `formats/invalid-vectors/`.
   - `python3 -I scripts/conformance/check.py formats/testdata` recomputes every vector and fails on any mismatch; with `--invalid formats/invalid-vectors` it must reject every file there.
 - **Changed rules:** a grep for every phrasing of each changed rule, requiring zero hits.
+- **Readings:** the list of readings and separating vectors that CLAUDE.md's done criteria ask of each added or changed rule.
 - **Fresh review:** one fresh-reviewer pass over the layer's diff, with its two numbers in the PR.
