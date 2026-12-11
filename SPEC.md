@@ -1,6 +1,6 @@
 # Brightfield — Genome-Style Mapping for Neural Networks
 
-**Status:** Draft v0.20 (see §17 changelog)
+**Status:** Draft v0.21 (see §17 changelog)
 **Formats:** normative definitions live in Appendix B, versioned separately (§5.5)
 **Language:** Rust, edition 2024, for everything users run. Python only in `scripts/`, where Rust has no reasonable equivalent (§5.4). Toolchain pinned in `rust-toolchain.toml` (candle-mi currently needs Rust 1.95+)
 **Primary dev workflow:** Claude Code
@@ -177,6 +177,7 @@ brightfield/
 | Converting third-party model files candle can't read (if any, e.g. InterpBench) | Format conversion only; skipped if candle reads them directly | 0, 4 |
 | SMILES variants and chemical fingerprints (RDKit) | No mature Rust cheminformatics library | Appendix A |
 | Independent reference for conformance test vectors (§B.13): a vector counts only when this reference and `brightfield-formats` agree on it | Decided 2026-12-09: the reference is written in a second language, so it doesn't share the Rust implementation's library defaults. For example, serde_json writes `1e-7` and a raw `é` where Python's `json` writes `1e-07` and `\u00e9` by default | 0+ |
+| Independent reference for `goodhart-gate`'s conformance vectors (`crates/goodhart-gate/SPEC.md`, GQ8): a vector counts only when this reference and the crate agree on it | Decided 2026-12-11 (GQ8), for the reason of the row above. For example, Python's `json` accepts `NaN`, a repeated key and an unpaired surrogate by default, and the gate's contract refuses all three (its §3.2) | Before L3 |
 
 - **The boundary is files, never code:** Python reads and writes the same Parquet, safetensors, JSON, and text files Brightfield uses. Brightfield never calls Python, embeds it, or shells out to it. `cargo build`, `cargo test`, and the `brightfield` binary work on a machine with no Python installed; script outputs that tests need are committed as fixtures.
 - **Every script is justified:** `scripts/README.md` lists each script, what it produces, and what Rust lacks. When a Rust replacement becomes reasonable, the script is removed.
@@ -192,7 +193,7 @@ The formats, quality fields, and truth sets are meant to outlive any one tool, a
 - **All other `brightfield-*` crates use `brightfield-formats`** for every file they read or write; no `brightfield-*` crate writes a format by hand.
 - **Truth sets are released as standalone data packages** (§B.12): versioned, with their own licenses and a documented scoring protocol, so any tool can be scored against them, not just Brightfield.
 - **Conformance:** `formats/` holds the conformance vectors and the JSON Schemas (§B.13). `brightfield validate <path>` checks any output against the schemas.
-- **`goodhart-gate` stands apart too** (owner, 2026-12-11). It is meant to be the only way that an agent which changes models, and keeps the changes that score better, learns how they score on held-out evaluations. Whether it is depends on how it is deployed. It answers with coarse decisions, counts and caps the submissions, and logs everything for people. It has its own spec and version, `crates/goodhart-gate/SPEC.md`, and depends on no Brightfield crate, so that it can move to its own repository. It has no code yet.
+- **`goodhart-gate` stands apart too** (owner, 2026-12-11). It is meant to be the only way that an agent which changes models, and keeps the changes that score better, learns how they score on held-out evaluations. Whether it is depends on how it is deployed. It answers with coarse decisions, counts and caps the submissions, and logs everything for people. It has its own spec and version, `crates/goodhart-gate/SPEC.md`, and depends on no Brightfield crate, so that it can move to its own repository. Its code is in the same crate, and an independent Python reference, `scripts/goodhart-gate/check.py` (§5.4), checks its conformance vectors.
 
 ## 6. Pipeline stages
 
@@ -733,6 +734,10 @@ Brightfield builds on or interoperates with:
 | Ripple-65B Preview (Ricursive Intelligence, Dec 2026; huggingface.co/ricursiveAI/Ripple-65B-Preview; ricursive.com/ripple) | Open-weight dense 65B model with a 1,048,576-token context, released in BF16 and NVFP4, with a BF16 base model | Example target model (§3) |
 
 ## 17. Changelog
+
+**v0.21**
+- §5.4: a row for `scripts/goodhart-gate/check.py`, the independent reference for `goodhart-gate`'s conformance vectors (GQ8, owner, 2026-12-11). §5.5: `goodhart-gate` has code, with its contract at v0.2; that version's changes are in `crates/goodhart-gate/SPEC.md` §11.
+- No format changes.
 
 **v0.20**
 - Apple Metal is the primary development backend, on an Apple M4 Pro with 24 GiB of unified memory; if heavy optimization comes, it targets Metal first (owner, 2026-12-11). CUDA on the RTX 4070 Ti is the second backend, the CPU the fallback, and cloud NVIDIA GPUs run the target models. Header, §2, §3, §5.1's build flags (`metal` and `cuda` features), §5.2, §6.1, §6.4, §11 (Phase 0's go/no-go, checklist, benchmarks and acceptance; Phase 4's acceptance), §12, §13 and §15. Phase 0's go/no-go needs CPU and at least one GPU backend; a GPU backend candle-mi fails on gets a documented workaround. candle-mi 0.2.3's `from_pretrained` never chooses Metal and loads every model in F32. Not yet checked, and checked in Phase 0: building a model on a Metal device, whether the hooks, interventions and training steps Brightfield uses run on Metal, bf16 on its Metal path, and how much of the unified memory the GPU may use. Open question C-9 is decided.
