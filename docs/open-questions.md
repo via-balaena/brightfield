@@ -37,6 +37,8 @@ The open questions of `goodhart-gate` (GQ-numbered) are in `crates/goodhart-gate
   Decided 2026-12-10: layer `0` and hook `synthetic`, which only synthetic stores and their dictionaries use. Recorded in SPEC.md §B.4.3 (rule `id.site`), §B.4.4, §B.6.2 and §B.12.4.
 - **A-17a. Reserve an ID form for dictionaries that read one hook and write another, before core 1.0?**
   Decided 2026-12-10: yes, broadly. A non-empty site segment that isn't `<layer>.<hook>` but uses only `[a-z0-9._-]` is reserved: readers reject it as unsupported, not malformed. Phase 5 chooses the form for transcoders and cross-layer transcoders. Recorded in SPEC.md §B.4.3 (rule `id.site-reserved`).
+- **C-9. Is the arm64 Mac a supported development target?**
+  Decided 2026-12-11 by the owner: yes, and the primary one. Apple Metal on an Apple M4 Pro is the primary backend, CUDA on the RTX 4070 Ti the second, and performance work targets Metal first. Recorded in SPEC.md v0.20, §5.2. The review's note on C-9 still holds for candle-mi 0.2.3: `from_pretrained` chooses its device with `Device::cuda_if_available(0)` (`src/backend.rs`), so it never chooses Metal. L7's checklist settles how Brightfield builds a model on a Metal device.
 - **Cy1–Cy4**, four of the dependency analysis's cycles, are resolved by the order of `docs/plan-spec-fixes.md`, not yet by referents:
   - Cy1 by stating the short-form rule abstractly in L5 and binding it to FVF fields in L10 (P2a-7b);
   - Cy2 by N3 above together with N4 (L3);
@@ -74,7 +76,6 @@ The plan points here. With the Decided section above, this table holds every "Ow
 | C-7 | Allow or block the Hugging Face token stored on disk by `hf auth login`, which candle-mi's downloader reads | L6 |
 | U2 | Does provenance record every run, so that repeated attempts can be counted? | L6 |
 | C-6 | Keep InterpBench with a custom backend, or drop it | L7 |
-| C-9 | Is the arm64 Mac a supported development target? | L7 |
 | S22 | Should `toy-v0` and `planted-v1` hold back cases that development never runs? | L9 (`toy-v0`), L12 (`planted-v1`) |
 | U3 | What must a report state when a diff makes no calls, and must it give no verdict or single score? | L10, with detection rates from L12 |
 | U4 | What do Brightfield's documentation and interfaces say about using knockout to remove a behaviour, and does an agent interface expose steering? | L10, the interface's part with U1 at L13 |
@@ -160,7 +161,7 @@ The reviewers' simulations used their own stated assumptions. They show that a m
 - **S20 (A-2, A-3).** CellGemma's shared token prefix ends at or before the first gene token, which in the model card's two examples falls inside the perturbation description; and its layers 24–41 reuse keys and values computed at layers 22 and 23. Is the prefix long enough for experiment 1 to say anything, and does KL recovery stop at layer 22, or recompute the shared keys and values from the patched stream?
   - Settled by: the prefix-length distribution over the experiment's corpus, measured by a script under L6's rule for BOS tokens (A-4), and a check that `B_rest(h)` reproduces B's logits at a few layers on both sides of 22.
   - When: Phase 4 (L13), before experiment 1.
-- **S21 (A-15).** What is the largest model whose fp32 captures and diff-SAE training fit on a 12 GB GPU?
+- **S21 (A-15).** What is the largest model whose fp32 captures and diff-SAE training fit on the 12 GB GPU, and on the M4 Pro?
   - Settled by: peak GPU memory measured during Phase 2b's first fp32 captures and diff-SAE training, then on Gemma-2-2B.
   - When: Phase 2b (L11).
 - **S22 (owner, 2026-12-10).** Brightfield builds the benchmark packages its go/no-go criteria score: `toy-v0` (Phase 1) from its own seeded generators (§B.12.4), and `planted-v1` (Phase 3) from tiny transformers that `brightfield-bench` trains (§10.3). Phase 1 picks its provisional default architecture partly on `toy-v0` recall (§6.2), and its go/no-go is `toy-v0` recall. Should each package hold back cases that development never runs? If so: how many; whether the go/no-go is decided on the held-back cases, the development cases or both; whether held-back cases are retired once a failed go/no-go has seen them; and how §12's re-run of `brightfield bench` after every change leaves them out.

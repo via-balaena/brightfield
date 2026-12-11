@@ -100,7 +100,7 @@ Where everything else lives:
 ### L7 — Phase 0 remainder: core, model wrapper, candle-mi facts
 - **Spec first:**
   - Rewrite the Phase 0 checklist with C-1…C-9, I-3 and I-4, including C-4's Brightfield-owned TransformerLens name map. For C-4 and C-7, L7 closes the candle-mi facts. L2 wrote C-4's hook rules, which get their referents here (I-9); L6 closes C-7's spec rules.
-  - Give P1-11's "within tolerance" a number, from CPU vs CUDA logits measured on inputs other than the reference fixtures it judges (S23).
+  - Give P1-11's "within tolerance" a number, from logits on Metal, CUDA and CPU measured on inputs other than the reference fixtures it judges (S23).
   - Settle I-9, and give §B.4.4's five model hook rules the referents it chooses.
   - **Target models:** the candle-mi checklist adds mixture-of-experts layers, mixed sliding-window and full attention, and weights larger than one GPU. What candle-mi lacks is noted for upstreaming (§12).
 - **Then code:**
@@ -108,7 +108,7 @@ Where everything else lives:
   - `brightfield-model`: wraps candle-mi, with `default-features = false`.
   - Each C-item becomes a test or a benchmark in `docs/backend-benchmarks.md`.
   - Reference fixtures are cross-checked against candle-transformers.
-- **Where things run:** CUDA items on the 4070 Ti machine; the Quality Gate on GitHub's ubuntu-24.04 runner; CPU items also on the arm64 Mac used for development.
+- **Where things run:** Metal and CPU items on the Apple M4 Pro, the primary development machine (SPEC v0.20, §5.2); CUDA items on the 4070 Ti machine; the Quality Gate on GitHub's ubuntu-24.04 runner. Phase 0 also measures how much of the M4 Pro's unified memory its GPU may use.
 - **Reopening:** if a runtime fact contradicts an L2 or L3 decision (for example, hook tensors or normalization), that layer is reopened.
 - **Ends with** the Phase 0 go/no-go and milestone report.
 

@@ -1,11 +1,11 @@
 # Brightfield — Genome-Style Mapping for Neural Networks
 
-**Status:** Draft v0.19 (see §17 changelog)
+**Status:** Draft v0.20 (see §17 changelog)
 **Formats:** normative definitions live in Appendix B, versioned separately (§5.5)
 **Language:** Rust, edition 2024, for everything users run. Python only in `scripts/`, where Rust has no reasonable equivalent (§5.4). Toolchain pinned in `rust-toolchain.toml` (candle-mi currently needs Rust 1.95+)
 **Primary dev workflow:** Claude Code
 **Target models:** open-weight models of tens of billions of total parameters and more, including mixture-of-experts models and models built largely by automated AI research (§3)
-**Development hardware:** NVIDIA RTX 4070 Ti (12 GB VRAM; the Ti Super has 16 GB) via CUDA, with CPU fallback. Cloud GPUs for the target models and for jobs that don't fit; ROCm and other backends optional later (§5.2).
+**Development hardware:** an Apple M4 Pro (24 GiB of unified memory) via Metal, primary; an NVIDIA RTX 4070 Ti (12 GB VRAM) via CUDA, second; CPU fallback (§5.2). Cloud GPUs for the target models and for jobs that don't fit; ROCm optional later.
 
 ---
 
@@ -29,7 +29,7 @@ Interpretability today resembles genomics before the genetic code was cracked: f
 
 Most of Brightfield's individual methods already exist as research code, mostly in Python (§16). What's missing is the genomics-style layer on top: standard formats, calibrated quality scores, evidence tiers, truth sets for model diffing, and one integrated pipeline. That layer is Brightfield's contribution. Where a good implementation already exists, Brightfield builds on it or interoperates with it rather than duplicating it.
 
-Rust is chosen for fast, memory-safe processing of very large activation datasets and single-binary distribution. Development runs on a single consumer GPU, where the full core pipeline runs on small models; the same code is meant to run the target models of §3 on rented GPUs.
+Rust is chosen for fast, memory-safe processing of very large activation datasets and single-binary distribution. Development runs on local GPUs (§5.2), where the full core pipeline runs on small models; the same code is meant to run the target models of §3 on rented GPUs.
 
 ## 3. Goals and non-goals
 
@@ -37,7 +37,7 @@ Rust is chosen for fast, memory-safe processing of very large activation dataset
 - A reproducible, end-to-end pipeline from model weights to an annotated, diffable feature map.
 - Stable, documented file formats for feature maps and feature variants.
 - Built for large open-weight models: tens of billions of total parameters and more, including mixture-of-experts models, mixed sliding-window and full attention, long contexts, quantized releases, and models built largely by automated AI research. Two examples from 2026 (§16): Flint, a mixture-of-experts model whose expert configuration, quantization and kernels its maker says were chosen by its automated research system; and Ripple-65B Preview, a dense model with a context of 1,048,576 tokens. Whether §B.4.4's hooks cover mixture-of-experts layers is open.
-- Developed on small models: development, tests and CI run on one 12 GB consumer GPU or on CPU, with models up to ~2–3B parameters at bf16 (MVP: SmolLM2-135M) and the tiny models Brightfield trains for its truth sets (§10.3). The target models are meant to run on rented cloud GPUs with the same code (§5.2).
+- Developed on small models: development and tests run on an Apple M4 Pro through Metal, an RTX 4070 Ti through CUDA, or the CPU, and CI on the CPU, with models up to ~2–3B parameters at bf16 (MVP: SmolLM2-135M) and the tiny models Brightfield trains for its truth sets (§10.3). The target models are meant to run on rented cloud GPUs with the same code (§5.2).
 - Interop with existing open work: Hugging Face safetensors models; pretrained dictionaries (Gemma Scope, SAELens format); InterpBench truth-set models; export to SAELens format so maps can be evaluated with SAEBench.
 - Every stage scriptable from a CLI; every result traceable to the inputs and config that produced it.
 
@@ -121,7 +121,7 @@ brightfield/
 `candle-mi` is an existing Rust interpretability crate on top of `candle`. It already provides TransformerLens-style hook points for common architectures (Llama, Qwen, Gemma 1/2, Mistral, Phi-3, and others), activation capture, interventions (replace, add, scale, zero, knockout), steering, logit lens, SAE loading (SAELens-format safetensors and Gemma Scope NPZ), and cross-layer transcoder training with circuit-tracer export.
 
 - `brightfield-model` wraps candle-mi rather than reimplementing forward passes. Keep the wrapper thin so Brightfield can follow upstream releases.
-- **Build flags:** candle-mi enables `cuda` by default, which breaks builds on machines without CUDA (CPU-only CI, contributors without NVIDIA GPUs). Depend on it with `default-features = false` and list features explicitly, e.g. `["transformer", "sae", "mmap"]`, plus `clt`/`training` when needed. Brightfield exposes its own `cuda` feature that turns on candle-mi's `cuda`; enable it on the dev machine (e.g. a cargo alias or `.cargo/config.toml`), and leave it off in CI.
+- **Build flags:** candle-mi enables `cuda` by default, which breaks builds on machines without CUDA (CPU-only CI, contributors without NVIDIA GPUs). Depend on it with `default-features = false` and list features explicitly, e.g. `["transformer", "sae", "mmap"]`, plus `clt`/`training` when needed. Brightfield exposes its own `metal` and `cuda` features, which turn on candle-mi's features of the same names (in candle-mi 0.2.3, `cuda` is on by default and `metal` isn't). Enable the one for the machine's GPU (e.g. a cargo alias or `.cargo/config.toml`), and leave both off in CI.
 - **Hook names:** Brightfield uses the short names §B.4.4 defines in CLIs and files; `brightfield-model` maps them to candle-mi's `HookPoint` variants in one place. The mapping below was read from candle-mi 0.2.3's source (its generic transformer's forward pass).
 
 | Brightfield name | candle-mi `HookPoint` |
@@ -135,14 +135,15 @@ brightfield/
 
 ### 5.2 Compute backend
 
-- **Primary: CUDA** through candle-mi, on an RTX 4070 Ti (Ada architecture, supports bf16). No custom GPU code is needed for the core product.
-- **Fallback: CPU.** Always works, so CI and contributors without NVIDIA GPUs can run tests. Fine for truth-set models and small fixtures; too slow for real capture on 2B models.
-- **Cloud NVIDIA GPUs** for the target models (§3) and for jobs that exceed 12 GB VRAM or take too long locally (8B models, full screens, large replicate sets). Same binary and configs. Running a model whose weights, at the dtype a job needs, don't fit on one GPU isn't specified yet.
-- **Later, optional:** ROCm (e.g. an AMD Ryzen AI Halo box) or Apple Metal. candle-mi has Metal support but no ROCm path, so ROCm would mean contributing upstream. Not part of Phases 0–3.
+- **Primary: Apple Metal** through candle-mi's `metal` feature, on an Apple M4 Pro whose 24 GiB of unified memory the CPU and GPU share (owner, 2026-12-11). Performance work targets Metal first. No custom GPU code is needed for the core product. candle-mi 0.2.3's `from_pretrained` chooses its device with `Device::cuda_if_available(0)` (in candle-mi's `backend.rs`), so it never chooses Metal. Not yet checked, and checked in Phase 0 (§11): whether a model can be built on a Metal device through candle-mi's public API, otherwise upstreamed (§12); whether candle-mi's hooks and operations all run on Metal; whether bf16 works on its Metal path; and how much of the 24 GiB the GPU may use.
+- **Second: CUDA** through candle-mi, on an RTX 4070 Ti (Ada architecture, supports bf16), so results can be compared across two GPU backends.
+- **Fallback: CPU.** Always works, so CI and contributors without a supported GPU can run tests. Fine for truth-set models and small fixtures; too slow for real capture on 2B models.
+- **Cloud NVIDIA GPUs** for the target models (§3) and for jobs that don't fit on the local GPUs or take too long there (8B models, full screens, large replicate sets). Same binary and configs. Running a model whose weights, at the dtype a job needs, don't fit on one GPU isn't specified yet.
+- **Later, optional:** ROCm (e.g. an AMD Ryzen AI Halo box). candle-mi has no ROCm path, so ROCm would mean contributing upstream. Not part of Phases 0–3.
 
 **MVP model:** SmolLM2-135M (`HuggingFaceTB/SmolLM2-135M`), a Llama-architecture model small enough for fast CPU tests, supported by candle-mi's generic transformer backend (verify in Phase 0). Its instruction-tuned sibling (`HuggingFaceTB/SmolLM2-135M-Instruct`) is the base-vs-fine-tune pair for Phases 2a and 2b, so Brightfield never has to fine-tune a real model itself (it trains only tiny truth-set models, §10.3). GPT-2 is avoided because candle-mi only covers GPT-2-style models through a specialized research backbone. If SmolLM2 turns out to be unsupported, use the smallest supported Llama- or Qwen-architecture model with a public base/instruct pair, and record the substitution.
 
-**Phase 0 benchmark task:** a SmolLM2-135M forward pass with hooks and one SAE training step at 16k width, on both CUDA and CPU, plus a Gemma-2-2B bf16 forward pass on CUDA to confirm it fits in VRAM. Record results in `docs/backend-benchmarks.md`.
+**Phase 0 benchmark task:** a SmolLM2-135M forward pass with hooks and one SAE training step at 16k width, on Metal, CUDA and CPU, plus a Gemma-2-2B bf16 forward pass on Metal and on CUDA to confirm it fits in GPU memory, and a measurement of how much of the M4 Pro's unified memory the GPU may use. Record results in `docs/backend-benchmarks.md`.
 
 ### 5.3 Key external crates (verify versions at implementation time)
 
@@ -201,7 +202,7 @@ Each stage reads and writes files on disk, so stages can be rerun independently.
 - **Evaluation stores:** KL recovery and KL-based statistics (§6.5) need every position of each document, in order, because `B_rest(h)` runs B's remaining layers from a full sequence of activations. Evaluation stores are captured with `--mode store --sampling none` on a separate, smaller evaluation corpus (default 500 documents), and are never shuffled. Commands that compute KL recovery refuse sampled or shuffled stores. Alternatively, `h_A` can be recomputed on the fly, one model at a time. For `diff-sae` and `crosscoder`, which use `h_B − h_A` directly, the evaluation stores follow the same precision rule as difference stores: both captured with `--capture-dtype f32 --dtype f32` (or an evaluation difference store), with the same `--allow-bf16-diff` exception. At 500 documents this is cheap.
 - **Statistics stores:** coverage statistics for `same-dict` and `match` (§6.5.3) need many documents but not full sequences. Any pair of stores with document IDs and identical sampling works (default: 20,000 documents); bf16 is fine here, since coverage doesn't depend on small activation differences.
 - **Inherited settings:** `--like <store>` and `--diff-against <store>` capture B on exactly the stored corpus, documents, positions, sampling, layers, hooks, and dtypes, read from that store's index and manifest; only the model changes.
-- **Paired stores for diffing:** diff methods that need both models' activations on the same tokens (`diff-sae`, `crosscoder`, KL recovery) read from two stores captured separately on the same corpus with the same tokenization and sampling. Stores record a corpus/sampling hash, and paired reads are joined on `(doc_id, token_pos)`; mismatched stores are rejected. This avoids loading two models into VRAM at once.
+- **Paired stores for diffing:** diff methods that need both models' activations on the same tokens (`diff-sae`, `crosscoder`, KL recovery) read from two stores captured separately on the same corpus with the same tokenization and sampling. Stores record a corpus/sampling hash, and paired reads are joined on `(doc_id, token_pos)`; mismatched stores are rejected. This avoids loading two models into GPU memory at once.
 - **Shuffling:** training must not see tokens in document order. Store mode shuffles at shard level and within a large in-memory buffer; stream mode fills a buffer from many documents before sampling batches. Record buffer size and seed in provenance.
 - Support sampling for training stores (e.g. skip BOS, sample N tokens per doc), recorded in the manifest, and resuming an interrupted run.
 - Report "sequencing stats": tokens captured, storage size, activation norm distribution.
@@ -222,7 +223,7 @@ Each stage reads and writes files on disk, so stages can be rerun independently.
 - Flag likely positional features (high mutual information with token position) and unigram features (very few distinct tokens among top activations). These get template labels (e.g. "position ~12", "token: ' the'") and skip LLM annotation, which saves budget and keeps them from inflating annotation scores.
 
 ### 6.4 `brightfield annotate` — functional annotation
-- **LLM backend is pluggable:** the Claude API or a local model served through an OpenAI-compatible endpoint (e.g. llama.cpp or vLLM). On a 12 GB GPU, local models are limited to roughly 7–8B quantized, which is fine for a scorer but weak as an explainer. Default: Claude API as explainer; a small local model or the API as scorer. Don't run a local LLM on the same GPU during capture or training jobs.
+- **LLM backend is pluggable:** the Claude API or a local model served through an OpenAI-compatible endpoint (e.g. llama.cpp or vLLM). On the 12 GB GPU, local models are limited to roughly 7–8B quantized, which is fine for a scorer but weak as an explainer; what fits on the M4 Pro hasn't been measured. Default: Claude API as explainer; a small local model or the API as scorer. Don't run a local LLM on the same GPU during capture or training jobs.
 - **Separate roles:** the *explainer* (writes labels) and the *scorer* (runs detection/fuzzing) should be different models, so labels aren't graded by the model that wrote them. Record both in provenance.
 - For each feature, send activating contexts (sampled across activation quantiles, not just the top) and logit effects to the explainer and ask for a short label and description.
 - **Scoring**, following established automated-interpretability practice:
@@ -551,7 +552,7 @@ Each milestone ends with tests passing on CPU and a short report in `docs/milest
 
 **Go/no-go checks.** Each phase ends with a check. If it fails after a reasonable effort, stop and reassess in `docs/milestones/` before building the next phase on top. Reassessing can mean changing the approach, cutting scope, or stopping.
 - **Time box:** Phases 0–3 have estimates in weeks; Phases 4–5 get theirs when they're planned, before they start. If a phase takes more than twice its estimate, pause and re-scope before continuing.
-- **Phase 0:** candle-mi runs SmolLM2-135M (or the documented substitute) on CUDA and CPU with logits matching the reference. If not, evaluate using candle-transformers directly for the model layer before going further.
+- **Phase 0:** candle-mi runs SmolLM2-135M (or the documented substitute) on Metal, CUDA and CPU with logits matching the reference. If not, evaluate using candle-transformers directly for the model layer before going further.
 - **Phase 1:** on `toy-v0`, dictionaries recover the planted features with recall ≥ 0.8 for features above a minimum frequency (fixed before running). If not, don't build diffing on these dictionaries.
 - **Phase 2a:** on two disjoint halves of one statistics store's documents (same model, same dictionary), `same-dict` calls `PASS` on no more features than a bound written in `docs/milestones/` before the run; and the KL-recovery sanity test passes. The halves have no paired documents, so how `same-dict`'s paired bootstrap runs on them is open (question S1 in `docs/open-questions.md`). Calls on SmolLM2-135M vs Instruct are reported but not part of this check, which tests whether the statistics are calibrated, not whether the two models differ.
 - **Phase 2b:** on SmolLM2-135M vs Instruct, `same-dict` or `diff-sae` produces variants passing `FILTER` (which includes the effect-size floor, §6.5.3), **and** their KL recovery is clearly above the random-feature baseline (§6.5.4). If not, the diff methods aren't finding real changes; reassess before building the benchmark around them.
@@ -565,14 +566,15 @@ Each milestone ends with tests passing on CPU and a short report in `docs/milest
 - **candle-mi capability checklist**, each confirmed or given a documented workaround in `docs/backend-benchmarks.md`:
   - generic-backend support for SmolLM2-135M (Llama architecture);
   - bf16 and fp32 loading for the generic transformer backend;
+  - Metal: a model built on a Metal device, since `from_pretrained` picks CUDA or CPU only (§5.2), and the hooks, interventions and training steps used here running on it, bf16 included;
   - starting a forward pass from a given layer's activations (§6.6); otherwise, hook-based interventions in full passes;
   - loading SAELens-format safetensors dictionaries (documented support may be NPZ only); otherwise, an importer in `brightfield-dict`;
   - hook points matching the §5.1 table.
-- Backend benchmarks on CUDA and CPU (§5.2), including **TopK and BatchTopK** training steps (BatchTopK needs a top-k over the whole batch × width on the GPU).
-- Gemma-2-2B access: `HF_TOKEN` read from the environment (§7.4), model loads, and a bf16 forward pass fits in VRAM.
+- Backend benchmarks on Metal, CUDA and CPU (§5.2), including **TopK and BatchTopK** training steps (BatchTopK needs a top-k over the whole batch × width on the GPU).
+- Gemma-2-2B access: `HF_TOKEN` read from the environment (§7.4), model loads, and a bf16 forward pass fits in GPU memory on Metal and on CUDA.
 - InterpBench test load: one model loaded, via a conversion script if needed (§5.4, §10.3); the result decides whether InterpBench stays in the plan.
 - Reference fixtures: first cross-check candle-mi against candle-transformers' own implementation of the same model (two independent Rust code paths) and hand-computed tiny models. If an external reference is still needed, generate it once with a script in `scripts/` (§5.4) and commit the outputs, so tests never need Python.
-- Acceptance: `brightfield-formats` passes its test vectors and builds without candle; every checklist item is confirmed or has a documented workaround; SmolLM2-135M logits match the reference fixtures within tolerance on CUDA and CPU; tests prove secrets never reach logs or provenance; re-saving an identical dictionary reproduces its ID, and changing any weight, encoder setting, or normalization setting changes the weights hash (checked with test vectors).
+- Acceptance: `brightfield-formats` passes its test vectors and builds without candle; every checklist item is confirmed or has a documented workaround; SmolLM2-135M logits match the reference fixtures within tolerance on Metal, CUDA and CPU; tests prove secrets never reach logs or provenance; re-saving an identical dictionary reproduces its ID, and changing any weight, encoder setting, or normalization setting changes the weights hash (checked with test vectors).
 
 **Phase 1 — MVP pipeline and first truth set (weeks 3–7)**
 - `reads` (store and stream modes, shuffling, evaluation stores with `--sampling none`, `--synthetic`); `dict train` (ReLU + L1, TopK, BatchTopK, Matryoshka); `map`; `stats` (including residual magnitude by layer and token type, §10.8); `export --format saelens`.
@@ -615,7 +617,7 @@ Each milestone ends with tests passing on CPU and a short report in `docs/milest
 - `pan` (§10.4); `match`-mode `INS`/`DEL`/`SPLIT`/`MERGE` (§6.5.2); `diff --mode crosscoder` (BatchTopK); `screen` with attribution-patching triage and exact verification (§10.5); `conserve` (§10.6); flags `P`, `K`, `R`, `C` and tiers (§10.1); FQ v1; intervention scoring for annotations; `invariance` (§10.10); domain enrichment annotation (§6.4).
 - InterpBench circuit cases, if the Phase 0 test load succeeded (§B.12.2).
 - **CellGemma case study** (Appendix A), after the Gemma-2 work is solid.
-- Acceptance: imported Gemma Scope features reproduce published activation behavior on sample features; a full screen of one 16k-feature map on Gemma-2-2B completes (locally, or on a cloud GPU if VRAM requires) with a reported false-negative bound; reports follow the active / annotated / causal language of §10.7.
+- Acceptance: imported Gemma Scope features reproduce published activation behavior on sample features; a full screen of one 16k-feature map on Gemma-2-2B completes (locally, or on a cloud GPU if GPU memory requires) with a reported false-negative bound; reports follow the active / annotated / causal language of §10.7.
 
 **Phase 5 — Pathways (extension)**
 - Transcoder training, `graph` command with explicit error nodes, JSON export, and residual breakdowns by prompt category (§10.8).
@@ -638,18 +640,18 @@ Put the following in `CLAUDE.md` at the repo root:
 - Follow §10.7 wording in all generated reports: never call a feature causal without flag `K`.
 - Secrets come only from environment variables. Never add a CLI flag or config field for an API key, and never print or persist one.
 - Don't add a dependency without noting why in the commit message; prefer pure-Rust crates.
-- GPU-dependent tests are gated behind the `cuda` feature and skipped in CI. Load models in bf16 on GPU by default; use fp32 where a test needs it and for difference-store captures (§6.1).
+- GPU-dependent tests are gated behind the `metal` and `cuda` features and skipped in CI. Load models in bf16 on GPU by default; use fp32 where a test needs it and for difference-store captures (§6.1).
 - Diff statistics follow §6.5.3 exactly: resample documents, never tokens; apply the minimum count and effect floor; never report a variant as `PASS` on significance alone.
 - Large artifacts (`runs/`, `maps/`, model weights, activation stores) are gitignored.
 - When a spec detail is ambiguous, write the question into `docs/open-questions.md` and choose the simplest option rather than guessing silently.
 
 Suggested first prompt: *"Read SPEC.md, including Appendix B, and set up Phase 0 in this order: the workspace and CI; brightfield-formats (identifiers, canonical weights hash, common manifest, provenance, licensing, and comparability types, with test vectors, and no model or GPU dependencies); brightfield-core (config, errors, provenance capture with secret redaction); brightfield-model wrapping candle-mi; then the candle-mi capability checklist and benchmarks. Stop when the Phase 0 acceptance criteria pass, and write the milestone report."*
 
-## 13. Hardware budget (RTX 4070 Ti, 12 GB VRAM)
+## 13. Hardware budget
 
-Rough planning estimates for Gemma-2-2B (~2.6B parameters, d_model 2304), to be replaced with measurements in Phase 0. A 16 GB card (4070 Ti Super) gives more headroom everywhere below.
+Rough planning estimates for Gemma-2-2B (~2.6B parameters, d_model 2304), to be replaced with measurements in Phase 0. The memory figures are for the RTX 4070 Ti's 12 GB of VRAM; a 16 GB card (4070 Ti Super) gives more headroom everywhere below. The Apple M4 Pro's 24 GiB is shared by the CPU and GPU, and how much of it the GPU may use is measured in Phase 0 (§5.2); these figures are redone for it then.
 
-- **VRAM:**
+- **VRAM (4070 Ti):**
   - Gemma-2-2B weights: ~5.2 GB in bf16 (fp32 would be ~10.4 GB, too tight). Load bf16 by default. Difference-store captures need fp32 (§6.1), so Gemma-2-2B diff-SAE work runs on a cloud GPU; SmolLM2-135M in fp32 is ~0.5 GB and fits easily.
   - Capture: weights plus a modest batch of activations fits comfortably.
   - SAE training (16k wide, ~75M parameters): ~1–2 GB including optimizer state and batches. Stream mode (model + SAE together) fits for one model.
@@ -658,7 +660,7 @@ Rough planning estimates for Gemma-2-2B (~2.6B parameters, d_model 2304), to be 
   - 8B models: don't fit at bf16 (~16 GB). Use a cloud GPU; quantized capture is possible locally but changes activations, so it must be recorded in provenance and never mixed with unquantized results.
 - **Storage:** activations at bf16 are ~4.6 KB per token per layer, so 50M tokens ≈ 230 GB per layer. For the MVP on SmolLM2-135M (d_model 576, ~1.2 KB per token at bf16), 10–20M tokens per layer is ~12–23 GB and enough. For 16k-wide dictionaries on Gemma-2-2B, plan on at least 50–100M tokens (~230–460 GB per layer), so use stream mode or a cloud GPU; thinner training inflates the noise floor. A 2 TB NVMe drive holds a useful working set; replicate sets and paired diff stores are the main consumers.
 - **Store vs stream:** store mode pays disk once and is worth it when training several dictionaries on the same activations (seed replicates, width sweeps) and for any diffing. Stream mode pays model compute every run but uses no disk; use it for one-off single-model dictionaries.
-- **Capture compute:** a forward pass costs ~2 × params FLOPs per token, so 50M tokens on a 2.6B model ≈ 2.6 × 10¹⁷ FLOPs. On a 4070 Ti at realistic bf16 utilization that's a few hours; 10–20M tokens is roughly an hour. On CPU it would take days.
+- **Capture compute:** a forward pass costs ~2 × params FLOPs per token, so 50M tokens on a 2.6B model ≈ 2.6 × 10¹⁷ FLOPs. On a 4070 Ti at realistic bf16 utilization that's a few hours; 10–20M tokens is roughly an hour. On CPU it would take days. The M4 Pro's rate is measured in Phase 0.
 - **Dictionary training compute:** roughly 6 × 75M ≈ 4.5 × 10⁸ FLOPs per token, or ~2 × 10¹⁶ FLOPs for 50M tokens: tens of minutes on the 4070 Ti, hours on CPU. Likely compute-bound rather than disk-bound. Measure before optimizing.
 - **When to rent:** the target models (§3), 8B models, full screens that don't fit, or large replicate sweeps you want finished overnight. Copy back feature maps and reports, not raw activation stores.
 
@@ -685,9 +687,9 @@ Nothing in Phases 0–5 should be built for these layers directly. Revisit after
 
 ## 15. Risks and open questions
 
-- **VRAM ceiling:** 12 GB limits development to ~2–3B models and makes screens tight. Mitigations: bf16, paired stores, small batches, and cloud GPUs for the rest.
+- **GPU memory ceiling:** the 4070 Ti's 12 GB limits development there to ~2–3B models and makes screens tight; how much of the M4 Pro's 24 GiB the GPU may use hasn't been measured. Mitigations: bf16, paired stores, small batches, and cloud GPUs for the rest.
 - **Target-model support:** candle-mi 0.2.3's source has no match for "expert", "moe", "router" or "mixture", and running weights that don't fit on one GPU isn't specified (§5.2). Mitigation: check candle-mi against each target model before its first run, and upstream what's missing (§12).
-- **Single backend:** relying on CUDA via candle-mi keeps Phase 0–3 simple, but ROCm support would require upstream work if AMD hardware is adopted later.
+- **Metal support:** Metal is the primary backend, but whether candle-mi's hooks and operations all run on it, bf16 included, hasn't been checked (§5.2). Mitigations: Phase 0's checklist, CUDA and the CPU as fallbacks, and upstreaming what's missing (§12). ROCm would also need upstream work if AMD hardware is adopted later.
 - **CellGemma case study:** needs Gemma 4 architecture support in candle-mi (not currently listed), a cloud GPU (~16 GB at bf16, about twice that for fp32 difference captures), and careful handling of its extended vocabulary. Published critiques of the model are early and should be tested, not assumed (Appendix A).
 - **Dependency youth:** candle-mi is young and has raised its minimum Rust version several times. Pin versions and keep the wrapper thin.
 - **Seed instability:** dictionaries learn different features across seeds, and TopK is worse than ReLU + L1 here. The noise floor, pan-dictionary, and architecture choice in Phase 1 are the mitigations.
@@ -696,7 +698,7 @@ Nothing in Phases 0–5 should be built for these layers directly. Revisit after
 - **Truth-set realism:** planted mechanisms in small models may be cleaner than real ones in large models, so benchmark scores can overstate real-world accuracy. Keep adding harder truth sets, and report results per difficulty level.
 - **Screen cost:** exact single-feature screens scale with features × prompts; attribution-patching triage is required, and pairwise screens must be sampled.
 - **Untested statistics:** the tests, nulls, and effect floors in §6.5.3 are reasoned designs, not yet validated. Phase 3 truth sets are where they're checked, and defaults (effect floors, thresholds) may change as a result. The crosscoder null is left open until Phase 4, when crosscoders are built, and is decided on truth sets (§6.5.3).
-- **Cloud dependence for fp32 diffs:** fp32 weights take 4 bytes per parameter, so Gemma-2-2B's 2.6B take ~10.4 GB of a 12 GB GPU before any activations (§13). The largest model whose fp32 captures and diff-SAE training fit in 12 GB hasn't been measured (question S21 in `docs/open-questions.md`); beyond it, diff-SAE work depends on rented GPUs.
+- **Cloud dependence for fp32 diffs:** fp32 weights take 4 bytes per parameter, so Gemma-2-2B's 2.6B take ~10.4 GB of a 12 GB GPU before any activations (§13). The largest model whose fp32 captures and diff-SAE training fit in 12 GB, or on the M4 Pro, hasn't been measured (question S21 in `docs/open-questions.md`); beyond it, diff-SAE work depends on rented GPUs.
 - **Overlap with active research:** several groups are building diffing toolkits and evaluations. Interoperate and contribute (especially planted-difference truth sets) rather than duplicate.
 - **Licensing:** check model, dictionary, and truth-set licenses before redistributing any derived maps.
 - **Open:** should `.bfmap` also support single-file packaging (e.g. zip) for sharing? Should FVF support multi-sample diffs (cohort studies across many checkpoints)? Should cross-architecture diffing be a v2 goal?
@@ -723,6 +725,10 @@ Brightfield builds on or interoperates with:
 | Ripple-65B Preview (Ricursive Intelligence, Dec 2026; huggingface.co/ricursiveAI/Ripple-65B-Preview; ricursive.com/ripple) | Open-weight dense 65B model with a 1,048,576-token context, released in BF16 and NVFP4, with a BF16 base model | Example target model (§3) |
 
 ## 17. Changelog
+
+**v0.20**
+- Apple Metal is the primary development backend, on an Apple M4 Pro with 24 GiB of unified memory, and performance work targets it first (owner, 2026-12-11). CUDA on the RTX 4070 Ti is the second backend, the CPU the fallback, and cloud NVIDIA GPUs run the target models. Header, §3, §5.1's build flags (`metal` and `cuda` features), §5.2, §6.4, §11 (Phase 0's go/no-go, checklist, benchmarks and acceptance on Metal, CUDA and CPU), §12, §13 and §15. candle-mi 0.2.3's `from_pretrained` never chooses Metal. Not yet checked, and checked in Phase 0: building a model on a Metal device, whether candle-mi's hooks and operations all run on Metal, bf16 on its Metal path, and how much of the unified memory the GPU may use. Open question C-9 is decided.
+- No format changes.
 
 **v0.19**
 - §5 and §5.5: `goodhart-gate`, a separate component with its own spec, `crates/goodhart-gate/SPEC.md` at v0.1 (owner, 2026-12-11). It comes before L3 in `docs/plan-spec-fixes.md`. It has no code yet.

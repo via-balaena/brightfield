@@ -54,7 +54,7 @@ This section is copied from SPEC.md §12. When §12 changes, change this section
 - Follow §10.7 wording in all generated reports: never call a feature causal without flag `K`.
 - Secrets come only from environment variables. Never add a CLI flag or config field for an API key, and never print or persist one.
 - Don't add a dependency without noting why in the commit message; prefer pure-Rust crates.
-- GPU-dependent tests are gated behind the `cuda` feature and skipped in CI. Load models in bf16 on GPU by default; use fp32 where a test needs it and for difference-store captures (§6.1).
+- GPU-dependent tests are gated behind the `metal` and `cuda` features and skipped in CI. Load models in bf16 on GPU by default; use fp32 where a test needs it and for difference-store captures (§6.1).
 - Diff statistics follow §6.5.3 exactly: resample documents, never tokens; apply the minimum count and effect floor; never report a variant as `PASS` on significance alone.
 - Large artifacts (`runs/`, `maps/`, model weights, activation stores) are gitignored.
 - When a spec detail is ambiguous, write the question into `docs/open-questions.md` and choose the simplest option rather than guessing silently.

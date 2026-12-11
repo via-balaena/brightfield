@@ -336,6 +336,60 @@ pub const RETIRED: &[Retired] = &[
         version: "v0.17",
         was: r#"- **VRAM ceiling:** 12 GB limits local work to ~2–3B models and makes screens tight. Mitigations: bf16, paired stores, small batches, and cloud GPUs for the rest. A 16 GB card or larger hardware later removes most of this."#,
     },
+    Retired {
+        finding: "owner, 2026-12-11",
+        pattern: r#"\*\*Primary: CUDA\*\*"#,
+        version: "v0.19",
+        was: r#"- **Primary: CUDA** through candle-mi, on an RTX 4070 Ti (Ada architecture, supports bf16). No custom GPU code is needed for the core product."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-11",
+        pattern: r#"\*\*Development hardware:\*\* NVIDIA RTX 4070 Ti"#,
+        version: "v0.19",
+        was: r#"**Development hardware:** NVIDIA RTX 4070 Ti (12 GB VRAM; the Ti Super has 16 GB) via CUDA, with CPU fallback. Cloud GPUs for the target models and for jobs that don't fit; ROCm and other backends optional later (§5.2)."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-11",
+        pattern: r#"run on one 12 GB consumer GPU or on CPU"#,
+        version: "v0.19",
+        was: r#"- Developed on small models: development, tests and CI run on one 12 GB consumer GPU or on CPU, with models up to ~2–3B parameters at bf16 (MVP: SmolLM2-135M) and the tiny models Brightfield trains for its truth sets (§10.3). The target models are meant to run on rented cloud GPUs with the same code (§5.2)."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-11",
+        pattern: r#"Brightfield exposes its own `cuda` feature that turns on"#,
+        version: "v0.19",
+        was: r#"- **Build flags:** candle-mi enables `cuda` by default, which breaks builds on machines without CUDA (CPU-only CI, contributors without NVIDIA GPUs). Depend on it with `default-features = false` and list features explicitly, e.g. `["transformer", "sae", "mmap"]`, plus `clt`/`training` when needed. Brightfield exposes its own `cuda` feature that turns on candle-mi's `cuda`; enable it on the dev machine (e.g. a cargo alias or `.cargo/config.toml`), and leave it off in CI."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-11",
+        pattern: r#"or Apple Metal\. candle-mi has Metal support but no ROCm path"#,
+        version: "v0.19",
+        was: r#"- **Later, optional:** ROCm (e.g. an AMD Ryzen AI Halo box) or Apple Metal. candle-mi has Metal support but no ROCm path, so ROCm would mean contributing upstream. Not part of Phases 0–3."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-11",
+        pattern: r#"gated behind the `cuda` feature and skipped in CI"#,
+        version: "v0.19",
+        was: r#"- GPU-dependent tests are gated behind the `cuda` feature and skipped in CI. Load models in bf16 on GPU by default; use fp32 where a test needs it and for difference-store captures (§6.1)."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-11",
+        pattern: r#"Hardware budget \(RTX 4070 Ti"#,
+        version: "v0.19",
+        was: r#"## 13. Hardware budget (RTX 4070 Ti, 12 GB VRAM)"#,
+    },
+    Retired {
+        finding: "owner, 2026-12-11",
+        pattern: r#"\*\*VRAM ceiling:\*\*"#,
+        version: "v0.19",
+        was: r#"- **VRAM ceiling:** 12 GB limits development to ~2–3B models and makes screens tight. Mitigations: bf16, paired stores, small batches, and cloud GPUs for the rest."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-11",
+        pattern: r#"\*\*Single backend:\*\*"#,
+        version: "v0.19",
+        was: r#"- **Single backend:** relying on CUDA via candle-mi keeps Phase 0–3 simple, but ROCm support would require upstream work if AMD hardware is adopted later."#,
+    },
 ];
 
 /// Values compare as written, except that a comma between digits is a thousands separator
