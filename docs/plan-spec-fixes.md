@@ -10,6 +10,8 @@ Where everything else lives:
 
 **Target models.** Spec v0.18 (§3) says Brightfield is built for large open-weight models such as Flint and Ripple-65B Preview: mixture-of-experts models, mixed attention, long contexts, quantized releases, and models built largely by automated AI research. Running weights that don't fit on one GPU isn't specified yet (§5.2). From L3 on, each layer checks its rules against these models; the layers where this adds work (L3, L4, L6, L7 and L12) have a **Target models** line. Development and tests still run on small models, and L12 adds tiny mixture-of-experts models to `planted-v1`.
 
+**Before L3: `goodhart-gate`** (owner, 2026-12-11). It is a gate between an optimizer and its held-out evaluations (`SPEC.md` §5.5). It comes in two pull requests, its contract and then its code, and L3 starts after both. Its contract, rules and open questions (GQ-numbered) are in `crates/goodhart-gate/SPEC.md`, not in this plan, so that it can move to its own repository.
+
 ## Phase 0 layers
 
 ### L0 — Setup (closes no findings)
