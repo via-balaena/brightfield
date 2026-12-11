@@ -22,7 +22,7 @@ pub struct Retired {
     /// The review finding, or the owner decision with its date, that removed the sentence.
     pub finding: &'static str,
     pub pattern: &'static str,
-    /// The spec version whose text `was` quotes.
+    /// The last spec version whose text contains `was`. Nothing checks this value.
     pub version: &'static str,
     /// The text the pattern was written from. A test checks that the pattern matches it.
     pub was: &'static str,
@@ -141,7 +141,7 @@ pub const RETIRED: &[Retired] = &[
     Retired {
         finding: "P0-16",
         pattern: r#"\*\*Hashes:\*\* SHA-256"#,
-        version: "v0.15",
+        version: "v0.16",
         was: r#"- **Hashes:** SHA-256, written as lowercase hex. Short forms use a prefix of the full hash"#,
     },
     Retired {
@@ -323,6 +323,18 @@ pub const RETIRED: &[Retired] = &[
         pattern: r#"Runs on a single 12 GB consumer GPU for models up to"#,
         version: "v0.17",
         was: r#"- Runs on a single 12 GB consumer GPU for models up to ~2–3B parameters at bf16 (MVP: SmolLM2-135M and truth-set models). Larger models (e.g. 8B) run on rented cloud GPUs with the same code."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-10",
+        pattern: r#"\*\*Target hardware:\*\*"#,
+        version: "v0.17",
+        was: r#"**Target hardware:** NVIDIA RTX 4070 Ti (12 GB VRAM; the Ti Super has 16 GB) via CUDA, with CPU fallback. Cloud GPUs for occasional large jobs; ROCm and other backends optional later (§5.2)."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-10",
+        pattern: r#"A 16 GB card or larger hardware later removes most of this"#,
+        version: "v0.17",
+        was: r#"- **VRAM ceiling:** 12 GB limits local work to ~2–3B models and makes screens tight. Mitigations: bf16, paired stores, small batches, and cloud GPUs for the rest. A 16 GB card or larger hardware later removes most of this."#,
     },
 ];
 

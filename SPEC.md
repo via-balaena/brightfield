@@ -4,7 +4,7 @@
 **Formats:** normative definitions live in Appendix B, versioned separately (§5.5)
 **Language:** Rust, edition 2024, for everything users run. Python only in `scripts/`, where Rust has no reasonable equivalent (§5.4). Toolchain pinned in `rust-toolchain.toml` (candle-mi currently needs Rust 1.95+)
 **Primary dev workflow:** Claude Code
-**Target models:** open-weight models of tens of billions of parameters and more, including mixture-of-experts models and models built largely by automated AI research (§3)
+**Target models:** open-weight models of tens of billions of total parameters and more, including mixture-of-experts models and models built largely by automated AI research (§3)
 **Development hardware:** NVIDIA RTX 4070 Ti (12 GB VRAM; the Ti Super has 16 GB) via CUDA, with CPU fallback. Cloud GPUs for the target models and for jobs that don't fit; ROCm and other backends optional later (§5.2).
 
 ---
@@ -36,8 +36,8 @@ Rust is chosen for fast, memory-safe processing of very large activation dataset
 ### Goals
 - A reproducible, end-to-end pipeline from model weights to an annotated, diffable feature map.
 - Stable, documented file formats for feature maps and feature variants.
-- Built for the models that most need studying: open-weight models of tens of billions of parameters and more, with mixture-of-experts layers, mixed sliding-window and full attention, long contexts and quantized releases, including models built largely by automated AI research, compared across their generations. Flint and Ripple-65B, both released in 2026, are examples. Every format and rule is written for these models from the start. A model is supported once its hooks are defined (§B.4.4).
-- Developed on small models: development, tests and CI run on one 12 GB consumer GPU or on CPU, with models up to ~2–3B parameters at bf16 (MVP: SmolLM2-135M) and the tiny models Brightfield trains for its truth sets (§10.3), which are given the target models' structure. The target models run on rented cloud GPUs with the same code.
+- Built for large open-weight models: tens of billions of total parameters and more, including mixture-of-experts models, mixed sliding-window and full attention, long contexts, quantized releases, and models built largely by automated AI research. Two examples from 2026 (§16): Flint, a mixture-of-experts model whose expert configuration, quantization and kernels its maker says were chosen by its automated research system; and Ripple-65B Preview, a dense model with a context of 1,048,576 tokens. Whether §B.4.4's hooks cover mixture-of-experts layers is open.
+- Developed on small models: development, tests and CI run on one 12 GB consumer GPU or on CPU, with models up to ~2–3B parameters at bf16 (MVP: SmolLM2-135M) and the tiny models Brightfield trains for its truth sets (§10.3). The target models are meant to run on rented cloud GPUs with the same code (§5.2).
 - Interop with existing open work: Hugging Face safetensors models; pretrained dictionaries (Gemma Scope, SAELens format); InterpBench truth-set models; export to SAELens format so maps can be evaluated with SAEBench.
 - Every stage scriptable from a CLI; every result traceable to the inputs and config that produced it.
 
@@ -136,7 +136,7 @@ brightfield/
 
 - **Primary: CUDA** through candle-mi, on an RTX 4070 Ti (Ada architecture, supports bf16). No custom GPU code is needed for the core product.
 - **Fallback: CPU.** Always works, so CI and contributors without NVIDIA GPUs can run tests. Fine for truth-set models and small fixtures; too slow for real capture on 2B models.
-- **Cloud NVIDIA GPUs** for the target models (§3) and for jobs that exceed 12 GB VRAM or take too long locally (8B models, full screens, large replicate sets). Same binary and configs. For a model that fits on one GPU, only paths and the `--device` setting change. Weights larger than one GPU's memory need several GPUs or offloading, which isn't specified yet (the candle-mi capability checklist, §11).
+- **Cloud NVIDIA GPUs** for the target models (§3) and for jobs that exceed 12 GB VRAM or take too long locally (8B models, full screens, large replicate sets). Same binary and configs. Running a model whose weights, at the dtype a job needs, don't fit on one GPU isn't specified yet.
 - **Later, optional:** ROCm (e.g. an AMD Ryzen AI Halo box) or Apple Metal. candle-mi has Metal support but no ROCm path, so ROCm would mean contributing upstream. Not part of Phases 0–3.
 
 **MVP model:** SmolLM2-135M (`HuggingFaceTB/SmolLM2-135M`), a Llama-architecture model small enough for fast CPU tests, supported by candle-mi's generic transformer backend (verify in Phase 0). Its instruction-tuned sibling (`HuggingFaceTB/SmolLM2-135M-Instruct`) is the base-vs-fine-tune pair for Phases 2a and 2b, so Brightfield never has to fine-tune a real model itself (it trains only tiny truth-set models, §10.3). GPT-2 is avoided because candle-mi only covers GPT-2-style models through a specialized research backbone. If SmolLM2 turns out to be unsupported, use the smallest supported Llama- or Qwen-architecture model with a public base/instruct pair, and record the substitution.
@@ -517,7 +517,7 @@ Every combination of flags maps to exactly one tier. Reports show flags and tier
 ### 10.5 Knockout screens (CRISPR / Perturb-seq)
 *Genomics:* the move from correlation (GWAS) to causation came from systematic, pooled knockouts with rich readouts.
 *Brightfield:* `brightfield screen` estimates the causal effect of **every** feature across a fixed, versioned prompt panel (`panels/core-vN.jsonl`), using the established two-stage approach:
-1. **Triage with attribution patching (AtP\*-style):** a gradient-based estimate of every feature's effect in a few forward and backward passes. Include the published fixes for its known failure modes (cancellation and saturation). This needs gradients through the model, which relies on candle-mi's differentiable forward pass; verify it supports the target models before starting Phase 4.
+1. **Triage with attribution patching (AtP\*-style):** a gradient-based estimate of every feature's effect in a few forward and backward passes. Include the published fixes for its known failure modes (cancellation and saturation). This needs gradients through the model, which relies on candle-mi's differentiable forward pass; verify it supports the Phase 4 models (§11) before starting Phase 4.
 2. **Verify with exact ablations (§6.6):** run true single-feature knockouts on the top-ranked features to remove false positives.
 3. **Bound false negatives:** run exact ablations on a random sample of the lower-ranked features and report the estimated miss rate.
 
@@ -609,7 +609,7 @@ Each milestone ends with tests passing on CPU and a short report in `docs/milest
 **Phase 4 — Real models, screens, and evidence (extension)**
 - Gemma-2-2B and Llama-3.2-1B; `dict import` for Gemma Scope. Dictionaries on Gemma-2-2B are trained on at least 50–100M tokens (stream mode or a cloud GPU), since thinner training inflates the noise floor with under-training artifacts.
 - SAEBench runs on Gemma-2-2B and pan-dictionary stability results; the default architecture is **frozen**.
-- Confirm candle-mi's differentiable forward pass works for the target models (needed for screens); attribution patching is implemented in Brightfield (candle-mi provides gradients, not the method).
+- Confirm candle-mi's differentiable forward pass works for the Phase 4 models (needed for screens); attribution patching is implemented in Brightfield (candle-mi provides gradients, not the method).
 - `pan` (§10.4); `match`-mode `INS`/`DEL`/`SPLIT`/`MERGE` (§6.5.2); `diff --mode crosscoder` (BatchTopK); `screen` with attribution-patching triage and exact verification (§10.5); `conserve` (§10.6); flags `P`, `K`, `R`, `C` and tiers (§10.1); FQ v1; intervention scoring for annotations; `invariance` (§10.10); domain enrichment annotation (§6.4).
 - InterpBench circuit cases, if the Phase 0 test load succeeded (§B.12.2).
 - **CellGemma case study** (Appendix A), after the Gemma-2 work is solid.
@@ -658,7 +658,7 @@ Rough planning estimates for Gemma-2-2B (~2.6B parameters, d_model 2304), to be 
 - **Store vs stream:** store mode pays disk once and is worth it when training several dictionaries on the same activations (seed replicates, width sweeps) and for any diffing. Stream mode pays model compute every run but uses no disk; use it for one-off single-model dictionaries.
 - **Capture compute:** a forward pass costs ~2 × params FLOPs per token, so 50M tokens on a 2.6B model ≈ 2.6 × 10¹⁷ FLOPs. On a 4070 Ti at realistic bf16 utilization that's a few hours; 10–20M tokens is roughly an hour. On CPU it would take days.
 - **Dictionary training compute:** roughly 6 × 75M ≈ 4.5 × 10⁸ FLOPs per token, or ~2 × 10¹⁶ FLOPs for 50M tokens: tens of minutes on the 4070 Ti, hours on CPU. Likely compute-bound rather than disk-bound. Measure before optimizing.
-- **When to rent:** 8B models, full screens that don't fit, or large replicate sweeps you want finished overnight. Copy back feature maps and reports, not raw activation stores.
+- **When to rent:** the target models (§3), 8B models, full screens that don't fit, or large replicate sweeps you want finished overnight. Copy back feature maps and reports, not raw activation stores.
 
 ## 14. Future direction (not in scope for v1)
 
@@ -683,7 +683,8 @@ Nothing in Phases 0–5 should be built for these layers directly. Revisit after
 
 ## 15. Risks and open questions
 
-- **VRAM ceiling:** 12 GB limits local work to ~2–3B models and makes screens tight. Mitigations: bf16, paired stores, small batches, and cloud GPUs for the rest. A 16 GB card or larger hardware later removes most of this.
+- **VRAM ceiling:** 12 GB limits development to ~2–3B models and makes screens tight. Mitigations: bf16, paired stores, small batches, and cloud GPUs for the rest.
+- **Target-model support:** candle-mi 0.2.3's source has no match for "expert", "moe", "router" or "mixture", and running weights that don't fit on one GPU isn't specified (§5.2). Mitigation: check candle-mi against each target model before its first run, and upstream what's missing (§12).
 - **Single backend:** relying on CUDA via candle-mi keeps Phase 0–3 simple, but ROCm support would require upstream work if AMD hardware is adopted later.
 - **CellGemma case study:** needs Gemma 4 architecture support in candle-mi (not currently listed), a cloud GPU (~16 GB at bf16, about twice that for fp32 difference captures), and careful handling of its extended vocabulary. Published critiques of the model are early and should be tested, not assumed (Appendix A).
 - **Dependency youth:** candle-mi is young and has raised its minimum Rust version several times. Pin versions and keep the wrapper thin.
@@ -716,11 +717,13 @@ Brightfield builds on or interoperates with:
 | Lan et al., universal feature spaces across LLMs (arXiv 2410.06981) | Cross-model feature pairing and space similarity | Conservation (§10.6) |
 | CellGemma (Google DeepMind, Dec 2026; huggingface.co/google/cellgemma-e4b; report at storage.googleapis.com/deepmind-media/gemma/cellgemma-report.pdf) | Open cell-response model with per-gene tokens; background-corrected predictions; baseline-relative evaluation | Case study target; background correction (§6.5); baselines (§10.3) |
 | Ouyang, "CellGemma isn't mechanistic" (LessWrong, Dec 2026) | Early critique using equivalent-SMILES tests and mechanism-of-action comparisons | Invariance tests (§10.10); hypotheses for Appendix A |
+| Flint (Recursive, Oct 2026; huggingface.co/RecursiveSI/flint; recursive.com/updates/introducing-recursive-flint) | Open-weight mixture-of-experts model, 39.8B total and about 2.5B active parameters, whose maker says its automated research system chose its expert configuration, quantization and kernels | Example target model (§3) |
+| Ripple-65B Preview (Ricursive Intelligence, Dec 2026; huggingface.co/ricursiveAI/Ripple-65B-Preview; ricursive.com/ripple) | Open-weight dense 65B model with a 1,048,576-token context, released in BF16 and NVFP4, with a BF16 base model | Example target model (§3) |
 
 ## 17. Changelog
 
 **v0.18**
-- Brightfield is built for open-weight models such as Flint and Ripple-65B: tens of billions of parameters and more, mixture-of-experts layers, mixed attention, long contexts, quantized releases, and models built largely by automated AI research (owner, 2026-12-10). §3 separates the models Brightfield is built for from the small ones it is developed on; the header, §2 and §5.2 say the 12 GB GPU is for development. §5.2: weights larger than one GPU's memory need several GPUs or offloading, which isn't specified yet. No rule or format changes. `docs/plan-spec-fixes.md` says which layer carries what, and `cargo xtask lint-claims` retires the three sentences that made the 12 GB GPU the target.
+- Brightfield is built for large open-weight models: tens of billions of total parameters and more, including mixture-of-experts models, mixed attention, long contexts, quantized releases, and models built largely by automated AI research (owner, 2026-12-10). Flint and Ripple-65B Preview are examples (§16). §3 separates the models Brightfield is built for from the small ones it is developed on, and the header and §2 say the 12 GB GPU is for development. §5.2 and §13 add the target models to cloud GPUs; running weights that don't fit on one GPU isn't specified yet. §15: the VRAM ceiling limits development, and a new risk covers candle-mi's support for the target models. §10.5 and §11's Phase 4 say "the Phase 4 models" where they said "the target models", a term §3 now defines. No rule or format changes. `docs/plan-spec-fixes.md` says which layer carries what, and `cargo xtask lint-claims` retires the old wording that made the 12 GB GPU the target.
 
 **v0.17**
 - Layer L2 of `docs/plan-spec-fixes.md`: encodings, grammars, and names. Appendix B goes to formats 0.5 (§B.14).
