@@ -16,9 +16,9 @@ pub const MAX_INTEGER: i64 = (1 << 53) - 1;
 /// `json.canonical`).
 pub const MAX_DEPTH: usize = 32;
 
-/// A JSON value as canonical JSON sees it: every number is an f64. A number written as rule
-/// `json.integer` defines an integer is kept as `Integer`, so a reader can tell `1` from `1.0`;
-/// canonical JSON writes the two the same way.
+/// A JSON value. A number written as rule `json.integer` defines an integer is kept as
+/// `Integer`, so a reader can tell `1` from `1.0`; any other number is a `Number`, an f64.
+/// Canonical JSON writes `1` and `1.0` the same way.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
     Null,

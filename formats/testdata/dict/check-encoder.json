@@ -484,6 +484,86 @@
         "outcome": "reject",
         "reason": "malformed"
       }
+    },
+    {
+      "id": "arch-with-trailing-newline",
+      "rules": [
+        "dict.encoder",
+        "id.arch"
+      ],
+      "input": {
+        "text": "{\"arch\": \"relu\\n\", \"subtract_b_dec\": true}",
+        "width": 4
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A newline is not a lowercase ASCII letter or digit."
+    },
+    {
+      "id": "topk-arch-with-trailing-newline",
+      "rules": [
+        "dict.encoder",
+        "id.arch"
+      ],
+      "input": {
+        "text": "{\"arch\": \"topk\\n\", \"subtract_b_dec\": false, \"k\": 2}",
+        "width": 4
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A newline is not a lowercase ASCII letter or digit."
+    },
+    {
+      "id": "unknown-arch-with-bad-k",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"arch\": \"gated\", \"subtract_b_dec\": false, \"k\": 0}",
+        "width": 4
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A malformed k is malformed even when the arch is unsupported: malformed wins."
+    },
+    {
+      "id": "unknown-key-beyond-f64",
+      "rules": [
+        "json.hashed-object",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"arch\": \"relu\", \"subtract_b_dec\": false, \"x\": 1e400}",
+        "width": 4
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "The unknown key's value breaks rule json.canonical, so the object is malformed before the key is unsupported."
+    },
+    {
+      "id": "unknown-key-nested-too-deep",
+      "rules": [
+        "json.hashed-object",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"arch\": \"relu\", \"subtract_b_dec\": false, \"x\": [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}",
+        "width": 4
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "The unknown key's value is nested 33 deep, counting the encoder as 1: malformed before unsupported."
     }
   ]
 }

@@ -666,7 +666,8 @@ fn operation(op: &str) -> Option<Operation> {
     }
 }
 
-/// Checks a parsed vector file's structure (§B.13), in the order the Python reference does.
+/// Checks a parsed vector file's structure (§B.13). Each invalid file has one defect, so the order
+/// of the checks doesn't change its reason; the Python reference checks in its own order.
 fn validate(doc: &Value) -> Result<(Operation, &Vec<Value>), Invalid> {
     let shape = |m: String| ("shape", m);
     let Some(doc) = doc.as_object() else {

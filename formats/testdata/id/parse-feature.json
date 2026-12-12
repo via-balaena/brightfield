@@ -1308,6 +1308,50 @@
         "reason": "malformed"
       },
       "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.parse-feature, point 1."
+    },
+    {
+      "id": "model-short-with-trailing-newline",
+      "rules": [
+        "id.model-ref",
+        "id.name"
+      ],
+      "input": {
+        "text": "gemma\n@abcdef0/12.resid_post/topk-16k-s42-3f9a1c08b2d4:5"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A newline is not in a name."
+    },
+    {
+      "id": "site-with-trailing-newline",
+      "rules": [
+        "id.site"
+      ],
+      "input": {
+        "text": "gemma@abcdef0/12.resid_post\n/topk-16k-s42-3f9a1c08b2d4:5"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A newline is not in a hook."
+    },
+    {
+      "id": "arch-with-trailing-newline",
+      "rules": [
+        "id.dict-id",
+        "id.arch"
+      ],
+      "input": {
+        "text": "gemma@abcdef0/12.resid_post/topk\n-16k-s42-3f9a1c08b2d4:5"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A newline is not a lowercase ASCII letter or digit."
     }
   ]
 }

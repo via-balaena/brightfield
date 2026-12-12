@@ -219,6 +219,20 @@
         "version": "0.0"
       },
       "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.package-ref, point 2."
+    },
+    {
+      "id": "name-with-trailing-newline",
+      "rules": [
+        "id.package-ref",
+        "id.name"
+      ],
+      "input": {
+        "text": "planted\n@1.0"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "A newline is not in a name."
     }
   ]
 }

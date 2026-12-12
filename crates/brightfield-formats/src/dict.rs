@@ -45,9 +45,12 @@ pub fn tensors_ok(
     d_out: u64,
     tensors: &[TensorInfo],
 ) -> bool {
+    let Some(two_d_in) = d_in.checked_mul(2) else {
+        return false;
+    };
     let mut want: Vec<(&str, Vec<u64>)> = match objective {
         Objective::Crosscode => vec![
-            ("W_enc", vec![2 * d_in, width]),
+            ("W_enc", vec![two_d_in, width]),
             ("b_enc", vec![width]),
             ("W_dec.A", vec![width, d_out]),
             ("W_dec.B", vec![width, d_out]),

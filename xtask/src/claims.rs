@@ -518,7 +518,7 @@ pub const RETIRED: &[Retired] = &[
         was: r#"- **Tensor names** (normative): `W_enc` `[d_in, width]`, `b_enc` `[width]`, `W_dec` `[width, d_out]`, `b_dec` `[d_out]`; plus `threshold` `[width]` for `jumprelu`. Crosscoders read the concatenation `[h_A; h_B]`, so their encoder is `W_enc` `[2·d_in, width]` with `b_enc` `[width]`, and they store per-model decoders as `W_dec.A`, `W_dec.B`, `b_dec.A`, `b_dec.B`. The weights hash (§B.4.2) is computed over exactly these tensors."#,
     },
     Retired {
-        finding: "owner 2026-12-11 (decision 11)",
+        finding: "owner 2026-12-11 (schemas and validators)",
         pattern: r#"checks any output against the schemas"#,
         version: "v0.21",
         was: r#"- **Conformance:** `formats/` holds the conformance vectors and the JSON Schemas (§B.13). `brightfield validate <path>` checks any output against the schemas."#,

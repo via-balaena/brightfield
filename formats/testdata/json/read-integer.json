@@ -333,6 +333,19 @@
         "outcome": "reject"
       },
       "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.3.md, json.integer, point 2b."
+    },
+    {
+      "id": "trailing-newline",
+      "rules": [
+        "json.integer"
+      ],
+      "input": {
+        "text": "5\n"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "A newline after the digits is not part of an integer."
     }
   ]
 }

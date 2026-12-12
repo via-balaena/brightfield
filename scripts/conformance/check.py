@@ -31,12 +31,12 @@ SIMPLE_ESCAPES = {
 MAX_SAFE_INT = 9007199254740991  # 2^53 - 1
 MAX_U32 = 4294967295  # 2^32 - 1
 
-RULE_ID_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*([.][a-z0-9]+(-[a-z0-9]+)*)+$")
-ID_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9.-]*$")
-ID_ARCH_RE = re.compile(r"^[a-z][a-z0-9]*$")
-SITE_STD_RE = re.compile(r"^([0-9]+)[.]([a-z][a-z0-9_]*)$")
-SITE_RES_RE = re.compile(r"^[a-z0-9._-]+$")
-JSON_INT_RE = re.compile(r"^(0|-?[1-9][0-9]*)$")
+RULE_ID_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*([.][a-z0-9]+(-[a-z0-9]+)*)+\Z")
+ID_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9.-]*\Z")
+ID_ARCH_RE = re.compile(r"^[a-z][a-z0-9]*\Z")
+SITE_STD_RE = re.compile(r"^([0-9]+)[.]([a-z][a-z0-9_]*)\Z")
+SITE_RES_RE = re.compile(r"^[a-z0-9._-]+\Z")
+JSON_INT_RE = re.compile(r"^(0|-?[1-9][0-9]*)\Z")
 
 KNOWN_ARCHS = frozenset(["relu", "topk", "batchtopk", "jumprelu"])
 KNOWN_OBJECTIVES = frozenset(["reconstruct", "diff", "crosscode", "transcode"])
@@ -1047,7 +1047,7 @@ def op_dict_check_tensors(inp):
     d_out = inp["d_out"]
     tensors = inp["tensors"]
 
-    if arch not in KNOWN_ARCHS or obj not in KNOWN_OBJECTIVES:
+    if not is_str(arch) or arch not in KNOWN_ARCHS or not is_str(obj) or obj not in KNOWN_OBJECTIVES:
         return None
     for dim in (w, d_in, d_out):
         if not is_spec_int(dim) or dim < 1:
@@ -1185,7 +1185,7 @@ def op_dict_encode(inp):
     # Validate encoder as an object accepted by dict.check-encoder for width
     if not is_dict(enc):
         return None
-    if "arch" not in enc or enc["arch"] not in KNOWN_ARCHS:
+    if "arch" not in enc or not is_str(enc["arch"]) or enc["arch"] not in KNOWN_ARCHS:
         return None
     arch = enc["arch"]
     if "subtract_b_dec" not in enc or not is_bool(enc["subtract_b_dec"]):

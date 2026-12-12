@@ -85,7 +85,8 @@ proptest! {
         ));
     }
 
-    /// Rule `json.hashed-object`: with any defined key removed, the encoder is malformed.
+    /// Rule `json.hashed-object`: with `arch` or `subtract_b_dec` removed, the encoder is
+    /// malformed.
     #[test]
     fn encoder_missing_key_is_malformed(width in 1u64..1000, sub: bool, which in 0..2usize) {
         let text = if which == 0 {
@@ -150,8 +151,8 @@ proptest! {
         prop_assert_eq!(hash(&t.0, RELU), hash(&t.1, RELU));
     }
 
-    /// Rule `dict.weights-hash`: changing one byte of data, a dtype name, a dimension, or the
-    /// encoder changes the hash.
+    /// Rule `dict.weights-hash`: changing one byte of data, a dtype name, the shape (by appending
+    /// a dimension), or the encoder changes the hash.
     #[test]
     fn weights_hash_sees_every_part(t in tensors(), pick: prop::sample::Index, what in 0..4usize) {
         let before = hash(&t, RELU);
@@ -242,5 +243,20 @@ fn empty_generator_is_malformed() {
     assert!(matches!(
         synth::parse_config("{}"),
         Err(ConfigError::Malformed(_))
+    ));
+}
+
+/// `tensors_ok` is public, so a `d_in` whose double overflows a u64 is rejected, not a panic.
+#[test]
+fn crosscode_d_in_too_large_to_double() {
+    use brightfield_formats::dict::{Objective, tensors_ok};
+    use brightfield_formats::id::Arch;
+    assert!(!tensors_ok(
+        Arch::Relu,
+        Objective::Crosscode,
+        1,
+        1 << 63,
+        1,
+        &[]
     ));
 }

@@ -1027,6 +1027,128 @@
         "outcome": "reject"
       },
       "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.6.md, dict.tensors, point 2."
+    },
+    {
+      "id": "crosscode-jumprelu-threshold",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "jumprelu",
+        "objective": "crosscode",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 3,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              6,
+              4
+            ]
+          },
+          "b_enc": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec.A": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "W_dec.B": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "b_dec.A": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          },
+          "b_dec.B": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          },
+          "threshold": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "note": "The threshold rule applies to every objective."
+    },
+    {
+      "id": "crosscode-jumprelu-without-threshold",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "jumprelu",
+        "objective": "crosscode",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 3,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              6,
+              4
+            ]
+          },
+          "b_enc": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec.A": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "W_dec.B": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "b_dec.A": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          },
+          "b_dec.B": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "The threshold rule applies to every objective."
     }
   ]
 }

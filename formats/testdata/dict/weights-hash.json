@@ -785,6 +785,63 @@
         "weights_hash": "33747f8fe16dc13b813cda284560e075b705d08096c9d1220096638c7f9901f7"
       },
       "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, dict.weights-hash, point 3b."
+    },
+    {
+      "id": "encoder-keys-needing-escapes",
+      "rules": [
+        "dict.weights-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "encoder": {
+          "arch": "relu",
+          "subtract_b_dec": false,
+          "é": " \u0001",
+          "😀": 1
+        },
+        "tensors": [
+          {
+            "name": "W_enc",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803f000000400000404000008040"
+          },
+          {
+            "name": "b_enc",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "0000003f000000bf"
+          },
+          {
+            "name": "W_dec",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803e00000000000000000000803e"
+          },
+          {
+            "name": "b_dec",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "000000000000803f"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "accept",
+        "hash12": "63c07846cc68",
+        "weights_hash": "63c07846cc6843405ddb6fd9ae2a2372040d718bad7261a0b407d3022e887d50"
+      },
+      "note": "The canonical encoder sorts keys by UTF-16 code units and escapes U+0001; U+2028 is written as itself."
     }
   ]
 }
