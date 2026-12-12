@@ -133,7 +133,7 @@ Where everything else lives:
   - For P1-2b: generator samplers specified bit by bit, golden samples, and ChaCha8 keystream vectors.
   - For P1-8: a matched-L0 sweep.
   - `brightfield-kernels` first: K1 decided at the start, then Phase 1's base versions and the tests that grade their candle versions against them (SPEC §5.2), with K1's numbers pre-registered.
-  - Questions: S22 (for `toy-v0`), S23, K1.
+  - Questions: S22 (for `toy-v0`), S23, K1, H4.
   - Before any run, a pre-registration file is committed, with its hash.
   - Then review checkpoint 1 (before Phase 2a).
 - **L10 — Phase 2a statistics.**
@@ -149,7 +149,7 @@ Where everything else lives:
   - Findings: P3-1 first (question S9), then P3-2…P3-6, P3-8…P3-10, P3-11b and P3-12b.
   - Target models: `planted-v1` includes tiny mixture-of-experts models. Whether recall and precision on planted diffs (§B.12.2) are reported per architecture class (dense or mixture-of-experts), and how §11's Phase 3 gate pools the classes, is decided here.
   - Open items: N12, N13, I-8, I-12.
-  - Questions: S4, S9–S14, S22 (for `planted-v1`), S23, U3 (its detection rates), H1, H2.
+  - Questions: S4, S9–S14, S22 (for `planted-v1`), S23, U3 (its detection rates), H1–H3, H5.
   - The Phase 3 check that L12 defines (its bars with α's value, `planted-v1`'s cases and don't-care rule, the modes and the variant types each can call, the rule for estimates) is the owner's alone to change after Phase 3's first run (SPEC v0.23, §11).
   - Then review checkpoint 3 (before core formats 1.0 and Phase 4), once Phase 3's go/no-go has passed in full.
 - **L13 — Extensions (Phase 4–5).**
