@@ -8,9 +8,12 @@
 //! - `versions`: spec, formats, crate and FVF versions agree.
 //! - `layout`: the first directory of each code span that starts with a path is in the §5 tree.
 //! - `check`: all of the above.
+//! - `inputs <dir>`: writes each vector file's operation and inputs, without expected values,
+//!   under `<dir>`. Not part of `check`.
 
 mod claims;
 mod claude_md;
+mod inputs;
 mod layout;
 mod spec;
 mod trace;
@@ -31,6 +34,21 @@ fn root() -> PathBuf {
 
 fn main() -> ExitCode {
     let command = std::env::args().nth(1).unwrap_or_default();
+    if command == "inputs" {
+        let Some(out) = std::env::args().nth(2) else {
+            eprintln!("usage: cargo xtask inputs <dir>");
+            return ExitCode::from(2);
+        };
+        let errors = inputs::run(&root(), Path::new(&out));
+        for e in &errors {
+            eprintln!("error: {e}");
+        }
+        return if errors.is_empty() {
+            ExitCode::SUCCESS
+        } else {
+            ExitCode::FAILURE
+        };
+    }
     let names: &[&str] = match command.as_str() {
         "trace" => &["trace"],
         "lint-claims" => &["lint-claims"],
@@ -40,7 +58,7 @@ fn main() -> ExitCode {
         "check" => &["trace", "lint-claims", "claude-md", "versions", "layout"],
         _ => {
             eprintln!(
-                "usage: cargo xtask <trace | lint-claims | claude-md | versions | layout | check>"
+                "usage: cargo xtask <trace | lint-claims | claude-md | versions | layout | check | inputs <dir>>"
             );
             return ExitCode::from(2);
         }

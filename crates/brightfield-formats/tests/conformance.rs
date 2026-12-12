@@ -477,3 +477,30 @@ fn every_invalid_file_is_rejected_for_the_reason_its_name_gives() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
     println!("{} invalid files rejected", files.len());
 }
+
+/// Not a conformance check: computes operations on inputs a person chooses, so the results can
+/// be compared with another implementation's (`docs/pilots/`). `BF_COMPUTE_IN` names a file
+/// `{"op": OP, "inputs": [...]}`, read as vector files are; `BF_COMPUTE_OUT` names the file to
+/// write, a JSON array holding one result per input: the operation's result, or
+/// `{"invalid_input": true}` for an input that isn't valid input for `OP`. Run with
+/// `cargo test -p brightfield-formats --test conformance -- --ignored compute`.
+#[test]
+#[ignore = "run on demand, with BF_COMPUTE_IN and BF_COMPUTE_OUT set"]
+fn compute() {
+    let input = std::env::var("BF_COMPUTE_IN").expect("BF_COMPUTE_IN");
+    let output = std::env::var("BF_COMPUTE_OUT").expect("BF_COMPUTE_OUT");
+    let doc = load(&fs::read(&input).unwrap()).unwrap_or_else(|(code, m)| panic!("{m} [{code}]"));
+    let op = doc["op"].as_str().expect("op must be a string");
+    let (valid, run) = operation(op).unwrap_or_else(|| panic!("operation {op} is not implemented"));
+    let results: Vec<Value> = doc["inputs"]
+        .as_array()
+        .expect("inputs must be an array")
+        .iter()
+        .map(|i| match valid(i) {
+            Ok(()) => run(i),
+            Err(_) => json!({"invalid_input": true}),
+        })
+        .collect();
+    fs::write(&output, serde_json::to_string(&results).unwrap()).unwrap();
+    println!("{} results written to {output}", results.len());
+}
