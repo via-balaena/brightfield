@@ -16,16 +16,47 @@ pub const MAX_INTEGER: i64 = (1 << 53) - 1;
 /// `json.canonical`).
 pub const MAX_DEPTH: usize = 32;
 
-/// A JSON value as canonical JSON sees it: every number is an f64.
+/// A JSON value as canonical JSON sees it: every number is an f64. A number written as rule
+/// `json.integer` defines an integer is kept as `Integer`, so a reader can tell `1` from `1.0`;
+/// canonical JSON writes the two the same way.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
     Null,
     Bool(bool),
     Number(f64),
+    Integer(i64),
     String(String),
     Array(Vec<Value>),
     /// Members in the order they were written.
     Object(Vec<(String, Value)>),
+}
+
+impl Value {
+    /// The number's value, whether it was written as an integer or not.
+    #[allow(clippy::cast_precision_loss)]
+    pub fn as_f64(&self) -> Option<f64> {
+        match self {
+            Self::Number(x) => Some(*x),
+            Self::Integer(i) => Some(*i as f64),
+            _ => None,
+        }
+    }
+
+    /// The members of an object, in the order they were written.
+    pub fn as_object(&self) -> Option<&[(String, Value)]> {
+        match self {
+            Self::Object(members) => Some(members),
+            _ => None,
+        }
+    }
+
+    /// The value of member `name`, if this is an object that has one.
+    pub fn get(&self, name: &str) -> Option<&Value> {
+        self.as_object()?
+            .iter()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value)
+    }
 }
 
 /// Text that isn't JSON, or a value that has no canonical form.
@@ -291,7 +322,7 @@ impl Parser<'_> {
         if !x.is_finite() {
             return Err(self.error("a number that rounds to an infinite f64"));
         }
-        Ok(Value::Number(x))
+        Ok(integer(&self.text[start..self.pos]).map_or(Value::Number(x), Value::Integer))
     }
 }
 
@@ -321,6 +352,9 @@ fn write_value(value: &Value, depth: usize, out: &mut String) -> Result<(), Json
         Value::Number(x) => {
             out.push_str(&number(*x).ok_or_else(|| JsonError(format!("{x} has no JSON form")))?)
         }
+        // At most 2^53 − 1 in magnitude, so the f64 is exact.
+        #[allow(clippy::cast_precision_loss)]
+        Value::Integer(i) => out.push_str(&number(*i as f64).expect("an integer is finite")),
         Value::String(s) => write_string(s, out),
         Value::Array(items) => {
             out.push('[');

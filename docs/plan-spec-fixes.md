@@ -55,10 +55,10 @@ Where everything else lives:
 
 ### L3 — Schemas of the content that gets hashed
 - **Findings:** P0-1, P1-6a, P0-5, P1-7, P0-4a, N4, N14, P1-2a, P1-3a, P0-6a with N8, and I-6.
-- **A rule L1 changed:** §7.2's `hash12` covers the encoder and normalization settings (P0-20). It gets its ID and vectors here.
-- **From L2:** Matryoshka's prefix sizes are recorded in the manifest, outside the hashed `encoder` (P0-9). A hashed setting whose value is an array is stored as a tensor, not in JSON, and the schemas say which settings are f32 (N5). Whether JSON Schema's `integer` accepts `1.0`, which rule `json.integer` rejects, hasn't been checked.
-- **Target models:** §B.4.4 defines hooks for layers that apply attention and then an MLP. It doesn't say whether a mixture-of-experts layer, with a router and several experts, is one, and no hook names one expert's output or the router's choices (question T1). The hook rules are L2's text, so they change through L2's version bump inside this layer's PR. Whether the schemas need a dtype name for NVFP4 depends on question T3.
-- **Questions:** T1, and T3's effect on dtype names.
+- **A rule L1 changed:** §7.2's `hash12` covered the encoder and normalization settings (P0-20). It gets its ID and vectors here, and the format loses its normalization settings (P1-6a).
+- **From L2:** Matryoshka's prefix sizes are recorded in the manifest, outside the hashed `encoder` (P0-9). A hashed setting whose value is an array is stored as a tensor, not in JSON, and the schemas say which settings are f32 (N5). JSON Schema's `integer` accepts `1.0`, which rule `json.integer` rejects (the 2020-12 text, and the vectors `cargo xtask schemas` lists for the `jsonschema` crate), so the validator decides (§B.13). No hashed object holds an f32 value after L3 (rules `dict.encoder` and `synth.config`).
+- **Target models:** §B.4.4 defines hooks for layers that apply attention and then an MLP. It doesn't say whether a mixture-of-experts layer, with a router and several experts, is one, and no hook names one expert's output or the router's choices (question T1). The hook rules are L2's text, so they change through L2's version bump inside this layer's PR. Whether the schemas need a dtype name for NVFP4 depends on question T3. Both were decided at L3's start (`docs/open-questions.md`): T1 by rule `hook.moe-block`, and T3's part by adding no dtype name, which moves T3 to L6.
+- **Questions:** T1, and T3's effect on dtype names (both decided, above).
 - **Referents:**
   - JSON Schemas, with valid and invalid instances.
   - Equivalence vectors: the same dictionary written differently gives the same hash.

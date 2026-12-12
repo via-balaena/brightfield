@@ -1,0 +1,1 @@
+{"op": "synth.check", "vectors": [{"id": "a", "rules": ["synth.tensors"], "input": {"text": "{}", "tensors": {"E": {"dtype": "F32", "shape": [1, 1], "data": ""}}}, "expected": {"outcome": "accept"}}]}

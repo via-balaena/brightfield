@@ -1,0 +1,695 @@
+{
+  "op": "dict.weights-hash",
+  "vectors": [
+    {
+      "id": "relu",
+      "rules": [
+        "dict.weights-hash",
+        "id.hash12"
+      ],
+      "input": {
+        "encoder": {
+          "arch": "relu",
+          "subtract_b_dec": false
+        },
+        "tensors": [
+          {
+            "name": "W_enc",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803f000000400000404000008040"
+          },
+          {
+            "name": "b_enc",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "0000003f000000bf"
+          },
+          {
+            "name": "W_dec",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803e00000000000000000000803e"
+          },
+          {
+            "name": "b_dec",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "000000000000803f"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "accept",
+        "weights_hash": "f1b0a4de9921a22a3ee5f613aac383f244ca1eb68ce9b401e501f98e10c9349a",
+        "hash12": "f1b0a4de9921"
+      }
+    },
+    {
+      "id": "tensors-in-another-order",
+      "rules": [
+        "dict.weights-hash",
+        "id.hash12"
+      ],
+      "input": {
+        "encoder": {
+          "arch": "relu",
+          "subtract_b_dec": false
+        },
+        "tensors": [
+          {
+            "name": "b_dec",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "000000000000803f"
+          },
+          {
+            "name": "W_dec",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803e00000000000000000000803e"
+          },
+          {
+            "name": "b_enc",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "0000003f000000bf"
+          },
+          {
+            "name": "W_enc",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803f000000400000404000008040"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "accept",
+        "weights_hash": "f1b0a4de9921a22a3ee5f613aac383f244ca1eb68ce9b401e501f98e10c9349a",
+        "hash12": "f1b0a4de9921"
+      },
+      "note": "Same hash as relu: tensors are sorted by name."
+    },
+    {
+      "id": "encoder-keys-in-another-order",
+      "rules": [
+        "dict.weights-hash",
+        "id.hash12"
+      ],
+      "input": {
+        "encoder": {
+          "subtract_b_dec": false,
+          "arch": "relu"
+        },
+        "tensors": [
+          {
+            "name": "W_enc",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803f000000400000404000008040"
+          },
+          {
+            "name": "b_enc",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "0000003f000000bf"
+          },
+          {
+            "name": "W_dec",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803e00000000000000000000803e"
+          },
+          {
+            "name": "b_dec",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "000000000000803f"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "accept",
+        "weights_hash": "f1b0a4de9921a22a3ee5f613aac383f244ca1eb68ce9b401e501f98e10c9349a",
+        "hash12": "f1b0a4de9921"
+      },
+      "note": "Same hash as relu: the encoder is hashed in its canonical form."
+    },
+    {
+      "id": "one-byte-changed",
+      "rules": [
+        "dict.weights-hash",
+        "id.hash12"
+      ],
+      "input": {
+        "encoder": {
+          "arch": "relu",
+          "subtract_b_dec": false
+        },
+        "tensors": [
+          {
+            "name": "W_enc",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803f000000400000404000008041"
+          },
+          {
+            "name": "b_enc",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "0000003f000000bf"
+          },
+          {
+            "name": "W_dec",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803e00000000000000000000803e"
+          },
+          {
+            "name": "b_dec",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "000000000000803f"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "accept",
+        "weights_hash": "e2ee1e8a6091073bf7a39f055b8a4f7b477eca58c212f59bd859539459738ed9",
+        "hash12": "e2ee1e8a6091"
+      },
+      "note": "Differs from relu in one data byte."
+    },
+    {
+      "id": "subtract-b-dec",
+      "rules": [
+        "dict.weights-hash",
+        "id.hash12"
+      ],
+      "input": {
+        "encoder": {
+          "arch": "relu",
+          "subtract_b_dec": true
+        },
+        "tensors": [
+          {
+            "name": "W_enc",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803f000000400000404000008040"
+          },
+          {
+            "name": "b_enc",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "0000003f000000bf"
+          },
+          {
+            "name": "W_dec",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803e00000000000000000000803e"
+          },
+          {
+            "name": "b_dec",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "000000000000803f"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "accept",
+        "weights_hash": "276fcd79edd67b844a10289531b254ea7b168a5289485b1a13b96263a8b1d952",
+        "hash12": "276fcd79edd6"
+      },
+      "note": "Differs from relu in subtract_b_dec only."
+    },
+    {
+      "id": "topk",
+      "rules": [
+        "dict.weights-hash",
+        "id.hash12"
+      ],
+      "input": {
+        "encoder": {
+          "arch": "topk",
+          "subtract_b_dec": false,
+          "k": 1
+        },
+        "tensors": [
+          {
+            "name": "W_enc",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803f000000400000404000008040"
+          },
+          {
+            "name": "b_enc",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "0000003f000000bf"
+          },
+          {
+            "name": "W_dec",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803e00000000000000000000803e"
+          },
+          {
+            "name": "b_dec",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "000000000000803f"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "accept",
+        "weights_hash": "1210d88232294d63ef8856ae4bf728bf5c1709c4edce1f09daf8ba920edac8ec",
+        "hash12": "1210d8823229"
+      }
+    },
+    {
+      "id": "topk-other-k",
+      "rules": [
+        "dict.weights-hash",
+        "id.hash12"
+      ],
+      "input": {
+        "encoder": {
+          "arch": "topk",
+          "subtract_b_dec": false,
+          "k": 2
+        },
+        "tensors": [
+          {
+            "name": "W_enc",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803f000000400000404000008040"
+          },
+          {
+            "name": "b_enc",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "0000003f000000bf"
+          },
+          {
+            "name": "W_dec",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803e00000000000000000000803e"
+          },
+          {
+            "name": "b_dec",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "000000000000803f"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "accept",
+        "weights_hash": "26037651639e207ed99c7cbd43d9ce4855e6384688b03d7fef90cf664dbb53e1",
+        "hash12": "26037651639e"
+      },
+      "note": "Differs from topk in k only."
+    },
+    {
+      "id": "shape-rank-differs",
+      "rules": [
+        "dict.weights-hash",
+        "id.hash12"
+      ],
+      "input": {
+        "encoder": {
+          "arch": "relu",
+          "subtract_b_dec": false
+        },
+        "tensors": [
+          {
+            "name": "W_enc",
+            "dtype": "F32",
+            "shape": [
+              4
+            ],
+            "data": "0000803f000000400000404000008040"
+          },
+          {
+            "name": "b_enc",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "0000003f000000bf"
+          },
+          {
+            "name": "W_dec",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803e00000000000000000000803e"
+          },
+          {
+            "name": "b_dec",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "000000000000803f"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "accept",
+        "weights_hash": "22ebb8ecee5a4ced2fe60ec5850c96930e2ff2565a549c4c63e46b935857610d",
+        "hash12": "22ebb8ecee5a"
+      },
+      "note": "W_enc's bytes as relu, shape [4] instead of [2, 2]."
+    },
+    {
+      "id": "bf16-same-bytes",
+      "rules": [
+        "dict.weights-hash",
+        "id.hash12"
+      ],
+      "input": {
+        "encoder": {
+          "arch": "relu",
+          "subtract_b_dec": false
+        },
+        "tensors": [
+          {
+            "name": "W_enc",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803f000000400000404000008040"
+          },
+          {
+            "name": "b_enc",
+            "dtype": "BF16",
+            "shape": [
+              4
+            ],
+            "data": "0000003f000000bf"
+          },
+          {
+            "name": "W_dec",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803e00000000000000000000803e"
+          },
+          {
+            "name": "b_dec",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "000000000000803f"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "accept",
+        "weights_hash": "4a5b210c010d9a80ed78352673d58f9788d49e2485646cb2bbfce2c1770d5c16",
+        "hash12": "4a5b210c010d"
+      },
+      "note": "b_enc's 8 bytes read as 4 BF16 values: the dtype name and shape are hashed."
+    },
+    {
+      "id": "bf16",
+      "rules": [
+        "dict.weights-hash",
+        "id.hash12"
+      ],
+      "input": {
+        "encoder": {
+          "arch": "relu",
+          "subtract_b_dec": false
+        },
+        "tensors": [
+          {
+            "name": "W_enc",
+            "dtype": "BF16",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "803f004040408040"
+          },
+          {
+            "name": "b_enc",
+            "dtype": "BF16",
+            "shape": [
+              2
+            ],
+            "data": "003f00bf"
+          },
+          {
+            "name": "W_dec",
+            "dtype": "BF16",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "803e00000000803e"
+          },
+          {
+            "name": "b_dec",
+            "dtype": "BF16",
+            "shape": [
+              2
+            ],
+            "data": "0000803f"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "accept",
+        "weights_hash": "ddbf35337a2502751c55f85490c0b8d0ad81fb0c65dfc57b8cdd394022bb191b",
+        "hash12": "ddbf35337a25"
+      },
+      "note": "relu's values re-saved as BF16, where each is exact: a different hash."
+    },
+    {
+      "id": "name-differs",
+      "rules": [
+        "dict.weights-hash",
+        "id.hash12"
+      ],
+      "input": {
+        "encoder": {
+          "arch": "relu",
+          "subtract_b_dec": false
+        },
+        "tensors": [
+          {
+            "name": "W_enc",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803f000000400000404000008040"
+          },
+          {
+            "name": "b_enc",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "0000003f000000bf"
+          },
+          {
+            "name": "W_dec",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803e00000000000000000000803e"
+          },
+          {
+            "name": "b_dec.A",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "000000000000803f"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "accept",
+        "weights_hash": "80c50ed022ba682b54ba9a9fc8e65724c7febec146ea872c8d82623adda08c14",
+        "hash12": "80c50ed022ba"
+      },
+      "note": "A tensor's name is hashed."
+    },
+    {
+      "id": "names-sorted-by-utf8-bytes",
+      "rules": [
+        "dict.weights-hash",
+        "id.hash12"
+      ],
+      "input": {
+        "encoder": {
+          "arch": "relu",
+          "subtract_b_dec": false
+        },
+        "tensors": [
+          {
+            "name": "😀",
+            "dtype": "F32",
+            "shape": [
+              1
+            ],
+            "data": "0000803f"
+          },
+          {
+            "name": "｡",
+            "dtype": "F32",
+            "shape": [
+              1
+            ],
+            "data": "00000040"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "accept",
+        "weights_hash": "376f0ce1a37a7b3a0a0cfc6c44b07cbfaa921e85ebeb97036741fe28ce6f309c",
+        "hash12": "376f0ce1a37a"
+      },
+      "note": "U+FF61 sorts first by UTF-8 bytes (EF BD A1 before F0 9F 98 80), and last by UTF-16 code units (FF61 after D83D). Each name's length is its UTF-8 byte count: 4 and 3."
+    },
+    {
+      "id": "empty-tensor",
+      "rules": [
+        "dict.weights-hash",
+        "id.hash12"
+      ],
+      "input": {
+        "encoder": {
+          "arch": "relu",
+          "subtract_b_dec": false
+        },
+        "tensors": [
+          {
+            "name": "t",
+            "dtype": "F32",
+            "shape": [
+              0
+            ],
+            "data": ""
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "accept",
+        "weights_hash": "f9ce3a4bea0db33f9fc3cb685a77f72202193beb843dd65a013afeeba1701e4e",
+        "hash12": "f9ce3a4bea0d"
+      },
+      "note": "A tensor with no elements still contributes its name, dtype and shape."
+    },
+    {
+      "id": "no-tensors",
+      "rules": [
+        "dict.weights-hash",
+        "id.hash12"
+      ],
+      "input": {
+        "encoder": {
+          "arch": "relu",
+          "subtract_b_dec": false
+        },
+        "tensors": []
+      },
+      "expected": {
+        "outcome": "accept",
+        "weights_hash": "5e349ef5e1d44520f90b3caf2957ec82530c46d6d89c97c438424028bc956c33",
+        "hash12": "5e349ef5e1d4"
+      },
+      "note": "The operation doesn't check the tensor set (rule dict.tensors)."
+    }
+  ]
+}

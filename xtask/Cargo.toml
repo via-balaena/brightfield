@@ -7,6 +7,7 @@ publish = false
 
 # Repository checks of SPEC.md, run as `cargo xtask <command>` (alias in .cargo/config.toml).
 [dependencies]
+jsonschema = { version = "0.65.0", default-features = false }
 # Rule IDs, default values and the old wording of retired sentences are found by pattern in
 # SPEC.md.
 regex = "1"

@@ -7,6 +7,7 @@
 //! - `claude-md`: CLAUDE.md's copy of §12 matches SPEC.md.
 //! - `versions`: spec, formats, crate and FVF versions agree.
 //! - `layout`: the first directory of each code span that starts with a path is in the §5 tree.
+//! - `schemas`: each hashed object's schema accepts every text its validator accepts (§B.13).
 //! - `check`: all of the above.
 //! - `inputs <dir>`: writes each vector file's operation and inputs, without expected values,
 //!   under `<dir>`. Not part of `check`.
@@ -15,6 +16,7 @@ mod claims;
 mod claude_md;
 mod inputs;
 mod layout;
+mod schemas;
 mod spec;
 mod trace;
 mod versions;
@@ -55,10 +57,18 @@ fn main() -> ExitCode {
         "claude-md" => &["claude-md"],
         "versions" => &["versions"],
         "layout" => &["layout"],
-        "check" => &["trace", "lint-claims", "claude-md", "versions", "layout"],
+        "schemas" => &["schemas"],
+        "check" => &[
+            "trace",
+            "lint-claims",
+            "claude-md",
+            "versions",
+            "layout",
+            "schemas",
+        ],
         _ => {
             eprintln!(
-                "usage: cargo xtask <trace | lint-claims | claude-md | versions | layout | check | inputs <dir>>"
+                "usage: cargo xtask <trace | lint-claims | claude-md | versions | layout | schemas | check | inputs <dir>>"
             );
             return ExitCode::from(2);
         }
@@ -79,6 +89,7 @@ fn main() -> ExitCode {
             "claude-md" => claude_md::run(&root, &spec),
             "versions" => versions::run(&root, &spec),
             "layout" => layout::run(&spec),
+            "schemas" => schemas::run(&root),
             _ => unreachable!(),
         });
     }

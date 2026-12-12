@@ -2,7 +2,7 @@
 name = "brightfield-formats"
 # MAJOR.MINOR is the formats version of SPEC.md Appendix B (§5.5); `cargo xtask versions`
 # checks that they match. Unpublished until the formats reach 1.0.
-version = "0.5.0"
+version = "0.6.0"
 edition.workspace = true
 license.workspace = true
 publish = false
@@ -10,8 +10,14 @@ publish = false
 # SPEC.md §5.5: no candle, candle-mi, CUDA or other Brightfield crate here. The Quality Gate's
 # dependency-tree step checks for the crate names its comment lists.
 [dependencies]
+# SHA-256 for the weights hash (SPEC.md §B.4.2); §5.5 lists sha2 among this crate's light
+# dependencies, and the workspace already locks it for goodhart-gate.
+sha2 = "0.11"
 
 [dev-dependencies]
+# Property tests over the hashed objects' fields (docs/plan-spec-fixes.md, L3); SPEC.md §12 names
+# proptest for format round-trips.
+proptest = "1"
 # Read the conformance vectors in formats/testdata/ (§B.13). §5.5 allows serde and serde_json
 # here. serde's traits let the test reject duplicate keys and numbers while parsing.
 serde = "1"

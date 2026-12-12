@@ -27,6 +27,42 @@
     {
       "rule": "hook.synthetic",
       "reason": "Its vectors validate activation-store manifests, which need the store format's schema (docs/plan-spec-fixes.md, L8)."
+    },
+    {
+      "rule": "dict.metadata-ignored",
+      "reason": "Its vectors read safetensors files, whose container rules are L8's (docs/plan-spec-fixes.md, Containers)."
+    },
+    {
+      "rule": "dict.no-input-normalization",
+      "reason": "Its vectors validate dictionary manifests, which need the manifest schemas (docs/plan-spec-fixes.md, L6)."
+    },
+    {
+      "rule": "hook.moe-block",
+      "reason": "No referent yet: §B.13 counts only vectors that brightfield-formats and the Python reference both compute, and gives brightfield-formats no dependency on models or GPUs. How these rules get referents is I-9 in docs/plan-spec-fixes.md, settled in L7."
+    },
+    {
+      "rule": "store.token-pos",
+      "reason": "Its vectors need tokenized documents and the activation store's schema; N8 is applied in L6 (docs/plan-spec-fixes.md) and the store format in L8."
+    },
+    {
+      "rule": "comparability.tokenizer-sections",
+      "reason": "Its vectors are tokenizer hashes, and how the sections are combined into the hashed value is P0-6b, settled in L4 (docs/plan-spec-fixes.md)."
+    },
+    {
+      "rule": "comparability.tokenizer-settings",
+      "reason": "It governs how a tool tokenizes, which brightfield-formats doesn't do; its referent is a capture test, with the Phase 0 code in L7 (docs/plan-spec-fixes.md)."
+    },
+    {
+      "rule": "comparability.token-gate",
+      "reason": "Its vectors compare outputs' comparability keys and token sequences, which need the manifest schemas (docs/plan-spec-fixes.md, L6)."
+    },
+    {
+      "rule": "synth.values",
+      "reason": "How close to 1 a row's norm must be in F32 is a tolerance the generator's sampler fixes, P1-2b in L9 (docs/plan-spec-fixes.md)."
+    },
+    {
+      "rule": "dict.subtract-b-dec-dims",
+      "reason": "Its vectors validate dictionary manifests, which need the manifest schemas (docs/plan-spec-fixes.md, L6)."
     }
   ]
 }
