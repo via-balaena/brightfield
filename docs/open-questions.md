@@ -39,6 +39,36 @@ The open questions of `goodhart-gate` (GQ-numbered) are in `crates/goodhart-gate
   Decided 2026-12-10: yes, broadly. A non-empty site segment that isn't `<layer>.<hook>` but uses only `[a-z0-9._-]` is reserved: readers reject it as unsupported, not malformed. Phase 5 chooses the form for transcoders and cross-layer transcoders. Recorded in SPEC.md §B.4.3 (rule `id.site-reserved`).
 - **C-9. Is the arm64 Mac a supported development target?**
   Decided 2026-12-11 by the owner: yes, and the primary one. Apple Metal on an Apple M4 Pro is the primary backend, CUDA on the RTX 4070 Ti the second, and if heavy optimization comes, it targets Metal first. Recorded in SPEC.md v0.20, §5.2. The review's note on C-9 still holds for candle-mi 0.2.3: `from_pretrained` chooses its device with `Device::cuda_if_available(0)` (`src/backend.rs`), so it never chooses Metal. L7's checklist settles how Brightfield builds a model on a Metal device.
+- **L3's decisions (2026-12-11).** The owner decided the entries below at the start of L3. Claude made a recommendation for each; a fresh Claude Fable 5.2 agent, which hadn't seen those recommendations, answered the same questions; and the owner accepted a merged set. Where the two answers differed, the owner chose Fable's for N4 and N1, and a merge of the two for P0-6a and N8. Details marked "Claude's choice" were not part of the owner's decision.
+- **P0-1, P0-5. What are the hashed `encoder` settings, and do they record whether `b_dec` is subtracted from the input?**
+  Decided 2026-12-11: `encoder` has three keys:
+  - `arch`, one of §B.4.2's values, which the manifest records nowhere else;
+  - `subtract_b_dec`, a boolean: whether `b_dec` is subtracted from the input before encoding;
+  - `k`, an integer, present if and only if `arch` is `topk`.
+
+  BatchTopK's training `k` isn't needed to run the encoder, so it is recorded with the training statistics, outside the hash. A TopK encoder keeps exactly `k` pre-activations, with ties going to the lower feature index. A ReLU then applies to the kept values (Claude's choice, matching OpenAI's `sparse_autoencoder/model.py` and SAELens's `sae_lens/saes/topk_sae.py`, both read on 2026-12-11). candle-mi 0.2.3 applies no ReLU in its TopK, and its CPU and GPU paths keep different values when pre-activations tie (`src/sae/mod.rs`, `topk_cpu` and `topk_gpu`).
+- **P1-6a. How does Brightfield's trainer normalize its inputs, and how does a dictionary record it?**
+  Decided 2026-12-11: the format records no input normalization. A trainer that scales its inputs by a constant `c` writes `W_enc·c`, `W_dec/c` and `b_dec/c`, so the dictionary acts on the model's own activations, and its `decoder_unit_norm` is false. A dictionary imported with a per-token method, which can't be folded this way, is refused as unsupported. This removes P1-6b's question of which constant A's dictionary applies to h_B (L10), and §6.6's step that undoes the normalization.
+- **P1-7. BatchTopK's θ: its shape, and where it is stored.**
+  Decided 2026-12-11: one θ per dictionary, stored as the tensor `threshold` of shape `[1]`. A feature is active when its pre-activation is above θ. How θ is estimated is part of the training recipe (L9); a dictionary's ID is computed once θ is fixed.
+- **P0-4a. Extra tensors in a dictionary file: rejected, or hashed?**
+  Decided 2026-12-11: rejected. A dictionary file holds exactly the tensors its `arch` and `objective` require. The safetensors header's `__metadata__` isn't hashed, and readers take no behaviour from it.
+- **N14. Should the weights hash include each tensor's dtype?**
+  Decided 2026-12-11: yes, as §B.4.2 says. Dictionary tensors are `F32` or `BF16`, one dtype per file. Re-saving from F32 to BF16 changes the tensors' bytes, so it changes the ID whether or not the dtype name is hashed.
+- **N4. In hashed JSON, are keys at their default value omitted or written out?**
+  Decided 2026-12-11: hashed JSON has no defaults. Every key defined for the object is written out, and a reader rejects a hashed object that holds a key it doesn't define, rather than ignoring it as §B.1 says of other fields. Adding a key to a hashed object changes the hash scheme (§B.2). So before 1.0, the revisit of P0-14 under Expected revisits doesn't arise: readers accept only the exact `0.x` versions they implement, and decision 5 lets IDs change. What a key added after 1.0 does is open (Expected revisits).
+- **P1-3a. Does `generator.json` give each feature its own sparsity?**
+  Decided 2026-12-11: yes. Each feature's probability of being active is a value in an F32 tensor of shape `[n_features]`, in the generator's safetensors file, and the scalar `sparsity` leaves `generator.json`.
+- **P0-6a, N8. Which sections of `tokenizer.json` does the tokenizer hash cover? Where does `token_pos` start, and do special tokens count?**
+  Decided 2026-12-11:
+  - The tokenizer hash covers `model`, `normalizer`, `pre_tokenizer`, `added_tokens` and `post_processor`.
+  - Tokenization runs with the tokenizer's truncation and padding off.
+  - A model without a `tokenizer.json` is refused.
+  - `token_pos` 0 is the first token the model receives, so a BOS, when there is one, is position 0.
+  - The per-document gate compares the full token-ID sequences both models receive, special tokens included.
+
+  Whether Brightfield or the tokenizer's post-processor adds BOS is decided with P1-19 (L6).
+- **T3, its part in L3.** No content that L3 hashes names a model's precision, so L3 adds no dtype name for NVFP4. T3 itself is decided in L6.
 - **Cy1–Cy4**, four of the dependency analysis's cycles, are resolved by the order of `docs/plan-spec-fixes.md`, not yet by referents:
   - Cy1 by stating the short-form rule abstractly in L5 and binding it to FVF fields in L10 (P2a-7b);
   - Cy2 by N3 above together with N4 (L3);
@@ -51,22 +81,12 @@ The plan points here. With the Decided section above, this table holds every "Ow
 
 | ID | Question | Layer |
 |---|---|---|
-| P0-1 | The `encoder` key names and enum values | L3 |
-| P1-7 | BatchTopK's θ: its shape, and where it is stored | L3 |
-| P0-4a | Extra tensors in a dictionary file: rejected, or hashed? | L3 |
-| P1-3a | Does `generator.json` give each feature its own sparsity? | L3 |
-| P0-6a | Which sections of `tokenizer.json` the tokenizer hash covers, including `post_processor` | L3 |
-| N4 | In hashed JSON, are keys at their default value omitted or written out? If written out, every additive field changes every hash. | L3 |
-| N8 | Where `token_pos` starts, and whether BOS and other special tokens count in the tokenizer hash and in the per-document token-ID gate (review P0-6, A-4, P1-19) | L3, applied in L6 |
-| N14 | Should the weights hash include dtype? With it, re-saving a dictionary from F32 to BF16 changes its ID. | L3 |
-| N1, revisited | How is the Python reference made independent of Claude's reading, and are L1–L2's rules redone that way? (see Expected revisits) | L3 |
-| T1 | Which hooks does a mixture-of-experts layer get? | L3 (vectors with I-9 at L7) |
 | P0-7 | Which files define a local model's identity | L4 |
 | P0-8 | Does the synthetic `rev7` hash raw bytes with an allowlist, or canonical content? | L4 |
 | N9 | Is a planted tiny model identified by its shipped weights or by its recipe, and what is its `model_repo`? | L4; L7's repeatability measurement can reopen it (see Expected revisits) |
 | N10 | How directory inputs (stores, corpora) are hashed, given that manifests contain `created` | L4 |
 | T2 | Does provenance record a model's ancestry? | L6 |
-| T3 | Is a model run at the quantized precision it was released in its own model, or a quantized capture of its 16-bit version? | L6 (dtype names at L3) |
+| T3 | Is a model run at the quantized precision it was released in its own model, or a quantized capture of its 16-bit version? | L6 |
 | P0-11 | The manifest `kind` values, and the name of the hub-alias field | L6 |
 | P1-9 | The maximum sequence length, and how longer texts are chunked | L6 |
 | N7 | When long texts are split into chunks, is a chunk a "document" for bootstraps and for joining paired stores? | L6 |
@@ -91,12 +111,13 @@ Spec v0.18 (§3) says Brightfield is built for large open-weight models such as 
 - **T1.** §B.4.4 defines hooks for layers that apply attention and then an MLP. A mixture-of-experts layer has a router and several experts, sometimes with a shared expert, where that definition expects one MLP. Do `mlp_in` and `mlp_out` apply to it, and do one expert's output and the router's choices get hooks of their own? A router's choice of experts isn't a tensor of `d_model` values per position, and one expert's output exists only at the positions routed to it, so hooks for either would change §B.4.4's definition of a hook and §B.6.2's store shape.
   - Settled by: the owner's decision. The hook rules get vectors once I-9 decides how, and leave `formats/pending.json` then.
   - When: L3 for the decision, through L2's version bump; the vectors at L7 with I-9.
+  - Decided 2026-12-11 by the owner: a mixture-of-experts block is the layer's MLP sublayer. `mlp_in` is the tensor its router and experts receive, and `mlp_out` is the tensor it adds to the residual stream. One expert's output and the router's choices get no hooks yet; §B.4.3 already parses a hook name §B.4.4 doesn't define as unsupported. Whether Flint's router receives the same tensor as its experts hasn't been checked; if it doesn't, `mlp_in` is ambiguous for Flint.
 - **T2.** A release can be a base model, a post-training of one, a quantization of either, or the next generation of an earlier model, and one release can be several of these: Flint's NVFP4 model was trained with its 16-bit model as teacher. Does provenance record that ancestry, and from what source (a model card's metadata, or the user)? This is not §6.5.1's "fine-tune lineage", which is a structural requirement for diffing.
   - Settled by: the owner's decision, then provenance vectors.
   - When: L6.
 - **T3.** Flint and Ripple-65B Preview are released in NVFP4 as well as BF16. §13 says quantized capture changes activations and is never mixed with unquantized results, and §B.9 marks outputs whose `quantization` differs. Is a model run at the precision it was released in its own model, with its own identity, or a quantized capture of its 16-bit version? Whether the schemas need a dtype name for NVFP4 follows.
   - Settled by: the owner's decision, then comparability vectors.
-  - When: L6, with its effect on dtype names at L3.
+  - When: L6. Its effect on dtype names was settled in L3: no content L3 hashes names a model's precision, so no NVFP4 name is added (Decided, above).
 
 ## Statistics and truth-set design: settled by experiment (decision 4)
 
@@ -214,7 +235,7 @@ SPEC v0.20 (§5.2) gives each numerical kernel of Brightfield's a base version, 
 
 Places where a later layer can reopen an earlier one. When one happens, the change goes through the earlier layer's vectors and version bump, inside the later PR.
 
-- **N4 and P0-14.** If N4 (L3) writes keys at their default value out, a field added in a MINOR version changes the hash of every dictionary hashed after it, even one that leaves the field at its default. That reopens P0-14's MINOR rule (L1). The dependency analysis puts N4 before P0-14.
+- **N4 and P0-14, after 1.0.** N4 was decided in L3 (Decided, above): hashed JSON has no defaults, and adding a key to a hashed object changes the hash scheme. Before 1.0 that is allowed (decision 5). From 1.0 a scheme change is a MAJOR change of every format (§B.2), so a key added to a hashed object after 1.0 would need another rule: for example, that the key is left out when it has the value that reproduces the old behaviour. No vector can test such a rule until such a key exists.
 - **Cy5.** If a statistics fix needs whole documents resampled, the chunking rule (L6) changes.
 - **Cy6.** The normalization chosen for h_B (L10) changes what loss recovered on B means (L8).
 - **Cy7.** If S9 leads to truths that are subspaces, calls may need several features, which reopens the FVF row model.
