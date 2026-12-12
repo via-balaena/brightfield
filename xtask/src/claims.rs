@@ -523,6 +523,30 @@ pub const RETIRED: &[Retired] = &[
         version: "v0.21",
         was: r#"- **Conformance:** `formats/` holds the conformance vectors and the JSON Schemas (§B.13). `brightfield validate <path>` checks any output against the schemas."#,
     },
+    Retired {
+        finding: "owner, 2026-12-12 (Phase 3 hard gate)",
+        pattern: r#"only started once the core is solid"#,
+        version: "v0.22",
+        was: r#"- **Extensions: Phases 4–5.** Valuable, but only started once the core is solid."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-12 (Phase 3 hard gate)",
+        pattern: r#"go/no-go passes \(or QUAL ships labeled uncalibrated\)"#,
+        version: "v0.22",
+        was: r#"- Acceptance: the Phase 3 go/no-go passes (or QUAL ships labeled uncalibrated); `brightfield bench` runs end-to-end on CPU; results are checked into `docs/bench/`."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-12 (Phase 3 hard gate)",
+        pattern: r#"and don't start Phase 2b until checkpoint 2 has\. "#,
+        version: "v0.22",
+        was: r#"- **Stop at the review checkpoints.** Don't start Phase 2a until checkpoint 1 in §11 has been run and its Critical and Major findings are fixed in the spec, and don't start Phase 2b until checkpoint 2 has. Say so in the milestone report of the phase before each."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-12 (Phase 3 hard gate)",
+        pattern: r#"ships labeled uncalibrated and its defaults are revisited"#,
+        version: "v0.22",
+        was: r#"- **Phase 3:** on `planted-v1`, for `same-dict` and `diff-sae` separately, over the variant types each mode can call (`same-dict`: `SHIFT`, `DEL`; `diff-sae`: all), excluding don't-care regions: recall ≥ 0.7 among `PASS` calls, **and** the observed false discovery rate among `PASS` calls is at most 2α. If the false discovery rate check fails for a mode, that mode's QUAL ships labeled uncalibrated and its defaults are revisited."#,
+    },
 ];
 
 /// Values compare as written, except that a comma between digits is a thousands separator

@@ -1,6 +1,6 @@
 # Brightfield — Genome-Style Mapping for Neural Networks
 
-**Status:** Draft v0.22 (see §17 changelog)
+**Status:** Draft v0.23 (see §17 changelog)
 **Formats:** normative definitions live in Appendix B, versioned separately (§5.5)
 **Language:** Rust, edition 2024, for everything users run. Python only in `scripts/`, where Rust has no reasonable equivalent (§5.4). Toolchain pinned in `rust-toolchain.toml` (candle-mi currently needs Rust 1.95+)
 **Primary dev workflow:** Claude Code
@@ -43,7 +43,7 @@ Rust is chosen for fast, memory-safe processing of very large activation dataset
 
 ### Scope
 - **Core product: Phases 0–3** (§11). These deliver the pipeline, diffing, and the calibrated truth-set benchmark.
-- **Extensions: Phases 4–5.** Valuable, but only started once the core is solid.
+- **Extensions: Phases 4–5.** Valuable, but started only after Phase 3's hard gate and review checkpoint 3 (§11).
 
 ### Non-goals (v1)
 - Full "decompilation" of a model into readable code.
@@ -558,13 +558,13 @@ Output: a feature × prompt effect matrix (KL divergence, loss change, top-token
 
 Each milestone ends with tests passing on CPU and a short report in `docs/milestones/`. **Phases 0–3 are the core product.** Phases 4–5 are extensions.
 
-**Go/no-go checks.** Each phase ends with a check. If it fails after a reasonable effort, stop and reassess in `docs/milestones/` before building the next phase on top. Reassessing can mean changing the approach, cutting scope, or stopping.
+**Go/no-go checks.** Each phase ends with a check. If it fails after a reasonable effort, stop and reassess in `docs/milestones/` before building the next phase on top. Reassessing can mean changing the approach, cutting scope, or stopping. Phase 3's check has a stricter rule (below).
 - **Time box:** Phases 0–3 have estimates in weeks; Phases 4–5 get theirs when they're planned, before they start. If a phase takes more than twice its estimate, pause and re-scope before continuing.
 - **Phase 0:** candle-mi runs SmolLM2-135M (or the documented substitute) on CPU and on at least one of Metal and CUDA, with logits matching the reference. If not, evaluate using candle-transformers directly for the model layer before going further. A GPU backend it fails on gets a documented workaround: development continues on the other backends, and the gap is noted for upstreaming (§12, §15).
 - **Phase 1:** on `toy-v0`, dictionaries recover the planted features with recall ≥ 0.8 for features above a minimum frequency (fixed before running). If not, don't build diffing on these dictionaries.
 - **Phase 2a:** on two disjoint halves of one statistics store's documents (same model, same dictionary), `same-dict` calls `PASS` on no more features than a bound written in `docs/milestones/` before the run; and the KL-recovery sanity test passes. The halves have no paired documents, so how `same-dict`'s paired bootstrap runs on them is open (question S1 in `docs/open-questions.md`). Calls on SmolLM2-135M vs Instruct are reported but not part of this check, which tests whether the statistics are calibrated, not whether the two models differ.
 - **Phase 2b:** on SmolLM2-135M vs Instruct, `same-dict` or `diff-sae` produces variants passing `FILTER` (which includes the effect-size floor, §6.5.3), **and** their KL recovery is clearly above the random-feature baseline (§6.5.4). If not, the diff methods aren't finding real changes; reassess before building the benchmark around them.
-- **Phase 3:** on `planted-v1`, for `same-dict` and `diff-sae` separately, over the variant types each mode can call (`same-dict`: `SHIFT`, `DEL`; `diff-sae`: all), excluding don't-care regions: recall ≥ 0.7 among `PASS` calls, **and** the observed false discovery rate among `PASS` calls is at most 2α. If the false discovery rate check fails for a mode, that mode's QUAL ships labeled uncalibrated and its defaults are revisited.
+- **Phase 3:** on `planted-v1`, for `same-dict` and `diff-sae` separately, over the variant types each mode can call (`same-dict`: `SHIFT`, `DEL`; `diff-sae`: all), excluding don't-care regions: recall ≥ 0.7 among `PASS` calls, **and** the observed false discovery rate among `PASS` calls is at most 2α. If the false discovery rate check fails for a mode, that mode's QUAL may still ship, labeled uncalibrated and at formats 0.x, and its defaults other than α are revisited, but Phase 3 isn't accepted. **This check is a hard gate** (owner, 2026-12-12). Phase 4 starts only after checkpoint 3's Critical and Major findings are fixed (below) and one run, on the code as it then stands, has both modes meeting both bars. A reassessment may change the approach and rerun. From the first run on, only the owner changes the check itself, including dropping a mode, in a spec PR before the next run. The check is the bars with α's value, `planted-v1`'s cases and don't-care rule, the modes and the variant types each can call, and the rule for estimates (S14 in `docs/open-questions.md`). How many reruns are allowed, and on which cases, is open (S22, S23).
 
 **Phase 0 — Foundations (weeks 1–2)**
 - Workspace (edition 2024, toolchain pinned), CI (fmt, clippy, tests on CPU, building candle-mi with `default-features = false`).
@@ -602,9 +602,10 @@ Each milestone ends with tests passing on CPU and a short report in `docs/milest
 - `knockout` using the exact ablation method in §6.6; knockout log format (§B.6.4).
 - Acceptance: unit tests prove knockouts leave the reconstruction error term intact, including for non-unit-norm decoders; the KL-recovery sanity test (`Δ = h_B − h_A` gives recovery 1) passes; `same-dict` runs end-to-end on SmolLM2-135M vs Instruct; the Phase 2a go/no-go passes.
 
-**Review checkpoints.** The variant statistics were redesigned twice on paper (v0.12, v0.13) without code, so each part is reviewed before the first phase that builds it. Each checkpoint runs an **independent review**: the reviewer starts fresh, with no part in drafting the spec, on the strongest available model, and checks the sections against what earlier phases actually built, using the milestone reports in `docs/milestones/` for real numbers. Critical and Major findings are fixed in the spec (and in Appendix B, with a formats version bump) before the next phase starts, and the review and the changes are recorded in `docs/milestones/` and the changelog.
+**Review checkpoints.** The variant statistics were redesigned twice on paper (v0.12, v0.13) without code, so each part is reviewed before the first phase that builds it. Checkpoint 3 also reviews what Phases 0–3 have built. Each checkpoint runs an **independent review**: the reviewer starts fresh, with no part in drafting the spec, on the strongest available model, and checks the sections against what earlier phases actually built, using the milestone reports in `docs/milestones/` for real numbers. Critical and Major findings are fixed in the spec (and in Appendix B, with a formats version bump) before the next phase starts, and the review and the changes are recorded in `docs/milestones/` and the changelog.
 - **Checkpoint 1, before Phase 2a:** §6.5.3 as `same-dict` uses it (the paired document bootstrap, effect floor, minimum count, FDR family), §6.5.4 (KL recovery), and §B.11 (FVF), checked against Phases 0–1 (e.g. measured store sizes, firing counts, and runtimes).
 - **Checkpoint 2, before Phase 2b:** §6.5.3 for `match`, `diff-sae`, and `crosscoder`, §10.2–§10.3 (quality scores and truth sets), and §B.10–§B.12 (quality fields, FVF, truth packages and scoring), checked against Phases 0–2a (e.g. measured null sizes, store sizes, and runtimes).
+- **Checkpoint 3, at the end of Phase 3, before core formats 1.0 and Phase 4:** the whole core, every section Phases 0–3 implement, and every section Phase 4's bullets below name, Appendix A and the formats Phase 3 leaves provisional included; checked against Phases 0–3 (e.g. `planted-v1`'s results, the QUAL calibration curves, and runtimes). It runs after Phase 3's go/no-go has passed in full, and after Phase 3's milestone report records that result. It is the review the core formats get before 1.0: they are released as 1.0 after its Critical and Major findings are fixed.
 - Suggested prompt, with each checkpoint's sections and phases filled in: *"Review SPEC.md <sections> as a skeptical statistician and interpretability researcher, using the Phase <phases> milestone reports in docs/milestones/ for real numbers. Find correctness errors, contradictions with the rest of the spec or with what was built, and anything not implementable as written. Rank findings by severity; don't rewrite the spec."*
 
 **Phase 2b — diff-SAE and matched diffing (weeks 12–15)**
@@ -615,8 +616,8 @@ Each milestone ends with tests passing on CPU and a short report in `docs/milest
 **Phase 3 — Calibrated truth-set benchmark (weeks 16–21)**
 - Tiny-transformer training and the planted-pair construction of §10.3, with sham controls; `planted-v1` (at least 30 pairs and 200 planted variants) released as a standalone package with the §B.12 scoring protocol.
 - FQ v0 fit on truth sets (§10.2); QUAL calibration curves over all tested rows with bootstrap confidence intervals.
-- **Core formats 1.0:** the formats used end-to-end in Phases 0–3 (identifiers, manifest, provenance, licensing, comparability, `.bfdict`, `.bfmap`, activation stores, knockout logs, FVF for `same-dict`/`diff-sae`/`match` `SHIFT`, truth packages) are reviewed and released as 1.0, published as a standalone document, and `brightfield-formats` is published to crates.io. Formats first exercised in Phase 4 (screens, pan graphs, invariance reports, crosscoder dictionaries, Phase 4 FVF variant types) stay marked provisional at 0.x until then.
-- Acceptance: the Phase 3 go/no-go passes (or QUAL ships labeled uncalibrated); `brightfield bench` runs end-to-end on CPU; results are checked into `docs/bench/`.
+- **Core formats 1.0:** the formats used end-to-end in Phases 0–3 (identifiers, manifest, provenance, licensing, comparability, `.bfdict`, `.bfmap`, activation stores, knockout logs, FVF for `same-dict`/`diff-sae`/`match` `SHIFT`, truth packages) are reviewed at checkpoint 3 (above) and released as 1.0, published as a standalone document, and `brightfield-formats` is published to crates.io. Formats first exercised in Phase 4 (screens, pan graphs, invariance reports, crosscoder dictionaries, Phase 4 FVF variant types) stay marked provisional at 0.x until then.
+- Acceptance: the Phase 3 go/no-go passes in full; `brightfield bench` runs end-to-end on CPU; results are checked into `docs/bench/`.
 
 *End of core product.*
 
@@ -640,7 +641,7 @@ Put the following in `CLAUDE.md` at the repo root:
 - Keep every crate compiling and `cargo test --workspace` green on CPU after each change. Run `cargo fmt` and `cargo clippy -- -D warnings` before finishing a task.
 - Follow the language policy (§5.4): all product code is Rust. Never add Python outside `scripts/`, never call Python from Rust, and add a justified row to the §5.4 table before writing any new script.
 - Check the go/no-go criteria (§11) at the end of each phase and write the result in the milestone report.
-- **Stop at the review checkpoints.** Don't start Phase 2a until checkpoint 1 in §11 has been run and its Critical and Major findings are fixed in the spec, and don't start Phase 2b until checkpoint 2 has. Say so in the milestone report of the phase before each.
+- **Stop at the review checkpoints.** Don't start Phase 2a until checkpoint 1 in §11 has been run and its Critical and Major findings are fixed in the spec, don't start Phase 2b until checkpoint 2 has, and don't release core formats 1.0 or start Phase 4 until checkpoint 3 has. Say so in the milestone report of the phase before each. Phase 4 also waits for Phase 3's hard gate in §11.
 - Prefer building on candle-mi and existing formats over reimplementing them. If candle-mi lacks something, note whether it should be upstreamed. Always depend on candle-mi with `default-features = false`.
 - Numerical code needs tests against small hand-computed or reference fixtures; use `proptest` for format round-trips and `insta` snapshots for report output.
 - Interventions always modify the real activation as specified in §6.6 (raw decoder rows), never the dictionary reconstruction. Every new intervention gets a test proving the error term is preserved.
@@ -735,6 +736,10 @@ Brightfield builds on or interoperates with:
 | Ripple-65B Preview (Ricursive Intelligence, Dec 2026; huggingface.co/ricursiveAI/Ripple-65B-Preview; ricursive.com/ripple) | Open-weight dense 65B model with a 1,048,576-token context, released in BF16 and NVFP4, with a BF16 base model | Example target model (§3) |
 
 ## 17. Changelog
+
+**v0.23**
+- The end of Phase 3 is a hard gate (owner, 2026-12-12). §11: Phase 4 starts only after a third review checkpoint, and after one run of Phase 3's go/no-go, on the code as it stands after that checkpoint's fixes, in which both modes meet both bars. When a mode's false discovery rate check fails, its QUAL may still ship labeled uncalibrated, at formats 0.x, but Phase 3 isn't accepted; its acceptance needs the check passed in full. A reassessment may change the approach and rerun. From the first run on, only the owner changes the check itself: its bars with α's value, `planted-v1`'s cases and don't-care rule, the modes and the variant types each can call, and the rule for estimates. Checkpoint 3 runs once the go/no-go has passed in full and Phase 3's milestone report records it. It reviews the whole core again and every section Phase 4's bullets name, against Phases 0–3, and the core formats are released as 1.0 after its Critical and Major findings are fixed. §3 and §12 follow.
+- No format changes.
 
 **v0.22**
 - Layer L3 of `docs/plan-spec-fixes.md`: the schemas of the content that gets hashed. Appendix B goes to formats 0.6 (§B.14). The owner's decisions behind it are in `docs/open-questions.md` (2026-12-11).

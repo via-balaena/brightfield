@@ -39,6 +39,12 @@ The open questions of `goodhart-gate` (GQ-numbered) are in `crates/goodhart-gate
   Decided 2026-12-10: yes, broadly. A non-empty site segment that isn't `<layer>.<hook>` but uses only `[a-z0-9._-]` is reserved: readers reject it as unsupported, not malformed. Phase 5 chooses the form for transcoders and cross-layer transcoders. Recorded in SPEC.md §B.4.3 (rule `id.site-reserved`).
 - **C-9. Is the arm64 Mac a supported development target?**
   Decided 2026-12-11 by the owner: yes, and the primary one. Apple Metal on an Apple M4 Pro is the primary backend, CUDA on the RTX 4070 Ti the second, and if heavy optimization comes, it targets Metal first. Recorded in SPEC.md v0.20, §5.2. The review's note on C-9 still holds for candle-mi 0.2.3: `from_pretrained` chooses its device with `Device::cuda_if_available(0)` (`src/backend.rs`), so it never chooses Metal. L7's checklist settles how Brightfield builds a model on a Metal device.
+- **Is the end of Phase 3 a hard checkpoint?**
+  Decided 2026-12-12 by the owner: yes, a hard gate and a third independent review, checkpoint 3, before Phase 4. Recorded in SPEC.md v0.23, §3, §11 and §12.
+  - When a mode's false discovery rate check fails, its QUAL may still ship labeled uncalibrated, at formats 0.x, but Phase 3 isn't accepted. Checkpoint 3 and core formats 1.0 wait for a passing run. Phase 4 waits for one run, on the code after checkpoint 3's fixes, in which both modes, `same-dict` and `diff-sae`, meet both bars.
+  - A reassessment may change the approach and rerun. Changing the check itself, including dropping a mode, is the owner's alone, in a spec PR before the rerun. The check is both bars with α's value, `planted-v1`'s cases and don't-care rule, the modes and the variant types each can call, and the rule for estimates that L12 sets. This binds every change after Phase 3's first run, from a reassessment or from checkpoint 3; before that, L12 defines the check in its own PR. A mode's other defaults, such as its effect floor, are part of the approach.
+  - Checkpoint 3 reviews the whole core (every section Phases 0–3 built) against Phases 0–3's results, and the sections Phase 4 builds first. It is the review the core formats get before 1.0.
+  Claude's details: SPEC names Phase 4's sections by pointing to Phase 4's bullets in §11, not by the list of six items the owner was shown, which didn't cover all of them (for example §6.4's annotation work, or the formats Phase 3 leaves provisional). Phase 3's milestone report records the passing go/no-go before checkpoint 3 runs. SPEC points to S14, S22 and S23.
 - **L3's decisions (2026-12-11).** The owner decided the entries below at the start of L3. Claude made a recommendation for each; a fresh Claude Fable 5.2 agent, which hadn't seen those recommendations, answered the same questions; Claude merged the two answers, and the owner accepted the merged set. Where the two answers differed, the merge took Fable's for N4 and N1, and parts of each for P0-6a and N8. Details marked "Claude's choice" or "Claude's details" were not part of the owner's decision.
 - **P0-1, P0-5. What are the hashed `encoder` settings, and do they record whether `b_dec` is subtracted from the input?**
   Decided 2026-12-11: `encoder` has three keys:
@@ -114,6 +120,8 @@ The plan points here. With the Decided section above, this table holds every "Ow
 | U4 | What do Brightfield's documentation and interfaces say about using knockout to remove a behaviour, and does an agent interface expose steering? | L10, the interface's part with U1 at L13 |
 | N12 | The evidence-flag criteria (P, K, R, C) arrive in Phase 4. `.bfmap` could reach 1.0 at the end of Phase 3. Fix the criteria first, or keep those fields provisional? | L12 |
 | N13 | Is a call one feature per FVF row, or a set of features? Depends on S9. | L12 |
+| H1 | Does checkpoint 3 run again if the approach changes after it? | L12 |
+| H2 | Once Phase 4 has started, does a change that makes a mode fail one of Phase 3's bars reopen the hard gate? | L12 |
 | U1 | Is there an agent interface (a skill, then `brightfield mcp`) that returns flags and §10.7's wording, not bare numbers? | L13 |
 
 ## Target models (owner, 2026-12-10)
@@ -243,6 +251,17 @@ SPEC v0.20 (§5.2) gives each numerical kernel of Brightfield's a base version, 
   - Which dependencies `brightfield-kernels` may have (candle, candle-mi, GPU crates, a thread pool), and a CI check of them.
   - Settled by: the owner's decision, on a recommendation, at the start of L9, with its numbers pre-registered alongside S23's.
   - When: Phase 1 (L9).
+
+## Phase 3's hard gate (2026-12-12)
+
+SPEC v0.23 (§11) makes Phase 3's go/no-go a hard gate and adds review checkpoint 3 (see the Decided entry above). PR #12's review found the readings below, which neither the text nor the owner's answers in that PR decide.
+
+- **H1.** Does checkpoint 3 run again if the approach changes after it? Phase 4 waits for one run, on the code after checkpoint 3's fixes, in which both modes meet both bars. If that run fails, a reassessment may change the approach and rerun. §11 doesn't say whether checkpoint 3 reviews the changed code before Phase 4 starts, or whether a passing rerun is enough.
+  - Settled by: the owner's decision, asked at the start of L12 (see the owner table).
+  - When: L12.
+- **H2.** Once Phase 4 has started, does a change that makes a mode fail one of Phase 3's bars on `planted-v1` reopen the hard gate? From Phase 3 on, §12 has every change to diffing or scoring re-run against `brightfield bench`, and says not to merge a change that reduces benchmark precision or recall without an explanation. §11 doesn't say whether the gate still applies once it has opened Phase 4.
+  - Settled by: the owner's decision, asked at the start of L12 (see the owner table).
+  - When: L12.
 
 ## Expected revisits
 

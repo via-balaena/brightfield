@@ -44,7 +44,7 @@ This section is copied from SPEC.md §12. When §12 changes, change this section
 - Keep every crate compiling and `cargo test --workspace` green on CPU after each change. Run `cargo fmt` and `cargo clippy -- -D warnings` before finishing a task.
 - Follow the language policy (§5.4): all product code is Rust. Never add Python outside `scripts/`, never call Python from Rust, and add a justified row to the §5.4 table before writing any new script.
 - Check the go/no-go criteria (§11) at the end of each phase and write the result in the milestone report.
-- **Stop at the review checkpoints.** Don't start Phase 2a until checkpoint 1 in §11 has been run and its Critical and Major findings are fixed in the spec, and don't start Phase 2b until checkpoint 2 has. Say so in the milestone report of the phase before each.
+- **Stop at the review checkpoints.** Don't start Phase 2a until checkpoint 1 in §11 has been run and its Critical and Major findings are fixed in the spec, don't start Phase 2b until checkpoint 2 has, and don't release core formats 1.0 or start Phase 4 until checkpoint 3 has. Say so in the milestone report of the phase before each. Phase 4 also waits for Phase 3's hard gate in §11.
 - Prefer building on candle-mi and existing formats over reimplementing them. If candle-mi lacks something, note whether it should be upstreamed. Always depend on candle-mi with `default-features = false`.
 - Numerical code needs tests against small hand-computed or reference fixtures; use `proptest` for format round-trips and `insta` snapshots for report output.
 - Interventions always modify the real activation as specified in §6.6 (raw decoder rows), never the dictionary reconstruction. Every new intervention gets a test proving the error term is preserved.
