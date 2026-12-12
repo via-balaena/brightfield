@@ -42,11 +42,12 @@ The open questions of `goodhart-gate` (GQ-numbered) are in `crates/goodhart-gate
 - **L3's decisions (2026-12-11).** The owner decided the entries below at the start of L3. Claude made a recommendation for each; a fresh Claude Fable 5.2 agent, which hadn't seen those recommendations, answered the same questions; Claude merged the two answers, and the owner accepted the merged set. Where the two answers differed, the merge took Fable's for N4 and N1, and parts of each for P0-6a and N8. Details marked "Claude's choice" or "Claude's details" were not part of the owner's decision.
 - **P0-1, P0-5. What are the hashed `encoder` settings, and do they record whether `b_dec` is subtracted from the input?**
   Decided 2026-12-11: `encoder` has three keys:
-  - `arch`, one of §B.4.2's values; the manifest's top-level copy goes;
+  - `arch`, one of §B.4.2's values; `arch` lives only inside `encoder`, and the manifest's separate top-level copy goes;
   - `subtract_b_dec`, a boolean: whether `b_dec` is subtracted from the input before encoding;
   - `k`, an integer, present if and only if `arch` is `topk`.
 
   BatchTopK's training `k` isn't needed to run the encoder, so it is recorded with the training statistics, outside the hash. A TopK encoder keeps exactly `k` pre-activations, with ties going to the lower feature index. A ReLU then applies to the kept values (Claude's choice, matching OpenAI's `sparse_autoencoder/model.py` and SAELens's `sae_lens/saes/topk_sae.py`, both read on 2026-12-11). candle-mi 0.2.3 applies no ReLU in its TopK, and its CPU and GPU paths keep different values when pre-activations tie (`src/sae/mod.rs`, `topk_cpu` and `topk_gpu`).
+  Claude's detail: plan row I-16 (L6) lists what is open about `arch` outside `encoder`.
 - **P1-6a. How does Brightfield's trainer normalize its inputs, and how does a dictionary record it?**
   Decided 2026-12-11: the format records no input normalization. A trainer that scales its inputs by a constant `c` writes `W_enc·c`, `W_dec/c` and `b_dec/c`, so the dictionary acts on the model's own activations, and its `decoder_unit_norm` is false. A dictionary imported with a per-token method, which can't be folded this way, is refused as unsupported. This removes P1-6b's question of which constant A's dictionary applies to h_B (L10), and §6.6's step that undoes the normalization.
   Claude's details, in SPEC v0.22: a crosscoder's or transcoder's inputs and targets may each have their own constant, and each is folded where it applies; when `subtract_b_dec` is true, a `b_dec` and the inputs it is subtracted from need the same constant, and `d_out` must equal `d_in` (rule `dict.subtract-b-dec-dims`).
@@ -69,6 +70,7 @@ The open questions of `goodhart-gate` (GQ-numbered) are in `crates/goodhart-gate
   - The per-document gate compares the full token-ID sequences both models receive, special tokens included.
 
   Whether Brightfield or the tokenizer's post-processor adds BOS is decided with P1-19 (L6).
+  Claude's detail, in SPEC v0.22 (§B.9, rule `comparability.tokenizer-settings`): the refusal applies to a language model.
 - **Schemas and validators. When a schema in `formats/schemas/` and `brightfield-formats`' validator disagree, which decides?**
   Decided 2026-12-11: the validator. The hand-written validators are normative, and the schemas are checked only in `xtask`. JSON Schema's `integer` accepts `1.0` (JSON Schema 2020-12), which rule `json.integer` rejects.
 - **N1, revisited at the start of L3. How is the Python reference made independent of Claude's reading of the text, and are L1–L2 redone that way?**

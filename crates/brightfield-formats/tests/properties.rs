@@ -247,8 +247,9 @@ fn empty_generator_is_malformed() {
 }
 
 /// `tensors_ok` is public, so a `d_in` whose double overflows a u64 is rejected, not a panic.
-/// The tensors match what a wrapping `2 * d_in` (0) would want, so a build without overflow
-/// checks fails this test too.
+/// A plain `d_in * 2` panics where overflow checks are on, and wraps to 0 where they are off:
+/// the first tensor set is what a wrapping double wants, the second what a saturating one
+/// (`u64::MAX`) wants.
 #[test]
 fn crosscode_d_in_too_large_to_double() {
     use brightfield_formats::dict::{Objective, TensorInfo, tensors_ok};
@@ -258,20 +259,18 @@ fn crosscode_d_in_too_large_to_double() {
         dtype: "F32".to_string(),
         shape: shape.to_vec(),
     };
-    let tensors = [
-        t("W_enc", &[0, 1]),
-        t("b_enc", &[1]),
-        t("W_dec.A", &[1, 1]),
-        t("W_dec.B", &[1, 1]),
-        t("b_dec.A", &[1]),
-        t("b_dec.B", &[1]),
-    ];
-    assert!(!tensors_ok(
-        Arch::Relu,
-        Objective::Crosscode,
-        1,
-        1 << 63,
-        1,
-        &tensors
-    ));
+    for w_enc_rows in [0, u64::MAX] {
+        let tensors = [
+            t("W_enc", &[w_enc_rows, 1]),
+            t("b_enc", &[1]),
+            t("W_dec.A", &[1, 1]),
+            t("W_dec.B", &[1, 1]),
+            t("b_dec.A", &[1]),
+            t("b_dec.B", &[1]),
+        ];
+        assert!(
+            !tensors_ok(Arch::Relu, Objective::Crosscode, 1, 1 << 63, 1, &tensors),
+            "W_enc rows {w_enc_rows}"
+        );
+    }
 }

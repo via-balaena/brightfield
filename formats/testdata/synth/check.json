@@ -1360,7 +1360,7 @@
         "outcome": "reject",
         "reason": "unsupported"
       },
-      "note": "mean isn't a uniform key, whatever its value: unsupported."
+      "note": "mean isn't a uniform key: unsupported."
     },
     {
       "id": "uniform-with-string-mean",
@@ -1390,7 +1390,7 @@
         "outcome": "reject",
         "reason": "unsupported"
       },
-      "note": "mean isn't a uniform key, whatever its value: unsupported."
+      "note": "mean isn't a uniform key: unsupported."
     },
     {
       "id": "negative-low-and-high",
