@@ -797,6 +797,7 @@
           "arch": "relu",
           "subtract_b_dec": false,
           "é": " \u0001",
+          "！": 2,
           "😀": 1
         },
         "tensors": [
@@ -838,10 +839,10 @@
       },
       "expected": {
         "outcome": "accept",
-        "hash12": "63c07846cc68",
-        "weights_hash": "63c07846cc6843405ddb6fd9ae2a2372040d718bad7261a0b407d3022e887d50"
+        "hash12": "c18463b34bb9",
+        "weights_hash": "c18463b34bb97c21fd01d2f99d7a027f029e009ede51be44affc8705153c2ba0"
       },
-      "note": "The canonical encoder sorts keys by UTF-16 code units and escapes U+0001; U+2028 is written as itself."
+      "note": "The canonical encoder sorts keys by UTF-16 code units, so U+1F600 comes before U+FF01, though its code point is higher; it escapes U+0001 and writes U+2028 as itself."
     }
   ]
 }

@@ -247,16 +247,31 @@ fn empty_generator_is_malformed() {
 }
 
 /// `tensors_ok` is public, so a `d_in` whose double overflows a u64 is rejected, not a panic.
+/// The tensors match what a wrapping `2 * d_in` (0) would want, so a build without overflow
+/// checks fails this test too.
 #[test]
 fn crosscode_d_in_too_large_to_double() {
-    use brightfield_formats::dict::{Objective, tensors_ok};
+    use brightfield_formats::dict::{Objective, TensorInfo, tensors_ok};
     use brightfield_formats::id::Arch;
+    let t = |name: &str, shape: &[u64]| TensorInfo {
+        name: name.to_string(),
+        dtype: "F32".to_string(),
+        shape: shape.to_vec(),
+    };
+    let tensors = [
+        t("W_enc", &[0, 1]),
+        t("b_enc", &[1]),
+        t("W_dec.A", &[1, 1]),
+        t("W_dec.B", &[1, 1]),
+        t("b_dec.A", &[1]),
+        t("b_dec.B", &[1]),
+    ];
     assert!(!tensors_ok(
         Arch::Relu,
         Objective::Crosscode,
         1,
         1 << 63,
         1,
-        &[]
+        &tensors
     ));
 }

@@ -1,0 +1,1 @@
+{"op": "version.check", "vectors": [{"id": "a", "rules": ["version.syntax"], "expected": {"outcome": "accept"}}]}

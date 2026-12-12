@@ -169,14 +169,14 @@ L1's inventory of values the spec states in more than one place found I-1 to I-6
 | I-6 | §B.6.3 says the weights hash is computed over exactly the listed tensors; §B.4.2 also hashes the encoder and normalization settings | L3 |
 | I-7 | §8's knockout example reads `prompts/panel.jsonl`; the §5 tree keeps prompt panels in `panels/` | L9 |
 | I-8 | §8's bench example writes to `bench/results`, inside the directory of truth-set packages; §11 checks results into `docs/bench/` | L12 |
-| I-9 | §B.13 counts a vector only when `brightfield-formats` and the Python reference both compute it, and gives `brightfield-formats` no dependency on models or GPUs. How §B.4.4's five model hook rules get referents is open | L7 |
+| I-9 | §B.13 counts a vector only when `brightfield-formats` and the Python reference both compute it, and gives `brightfield-formats` no dependency on models or GPUs. How §B.4.4's five model hook rules get referents is open. Rule `hook.moe-block` reads two ways: if the tokens each expert is given count as a different tensor from the router's, every routed block is unsupported | L7 |
 | I-10 | §B.6.1's `features.parquet` stores `index` as u32; §B.4 allows a width up to 2^53 − 1 | L8 |
 | I-11 | §6.5.4 patches residual-stream hooks or the tensors components add to the residual stream; `mlp_in`, the MLP's input after its norm (§B.4.4), is neither | L8 |
 | I-12 | §5, §8 and §11 name the toy package's directory `bench/toy-v0`; §B.12.1 names a package's directory `planted-v1.bench/` | L12 |
 | I-13 | §B.6.2 names store tensors `L<layer>.<hook>` without saying the layer is written as a §B.4 number | L8 |
 | I-14 | §7.6 warns when compared outputs differ in quantization; §13 says quantized results are never mixed with unquantized ones; §B.9 says outputs with different quantization are not merged into one aggregate without being marked | L6 |
 | I-15 | P1-6a's decision makes `decoder_unit_norm` false when constants are folded into a dictionary's tensors; §B.6.3's manifest lists `decoder_unit_norm` as a bool without saying so | L6 |
-| I-16 | A dictionary's `dict_id` holds its `arch` (§B.4.2), and so does its `encoder` (§B.6.3); no rule says the two agree | L6 |
+| I-16 | A dictionary's `dict_id` holds its `arch` (§B.4.2), and so does its `encoder` (§B.6.3); no rule says the two agree. §B.6.3 says the manifest has no top-level `arch` key, but not what a reader does with one, or whether an `arch` key nested deeper counts | L6 |
 | I-17 | §B.6.1's `examples.parquet` has a `token_pos` column with no definition; rule `store.token-pos` covers activation stores only | L8 |
 
 ## Verification (each layer)
