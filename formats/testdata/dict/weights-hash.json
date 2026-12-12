@@ -690,6 +690,101 @@
         "hash12": "5e349ef5e1d4"
       },
       "note": "The operation doesn't check the tensor set (rule dict.tensors)."
+    },
+    {
+      "id": "rank-0-tensor",
+      "rules": [
+        "dict.weights-hash",
+        "id.hash12"
+      ],
+      "input": {
+        "encoder": {},
+        "tensors": [
+          {
+            "name": "s",
+            "dtype": "F32",
+            "shape": [],
+            "data": "00000000"
+          }
+        ]
+      },
+      "expected": {
+        "hash12": "f6189c9b400f",
+        "outcome": "accept",
+        "weights_hash": "f6189c9b400ffe9b404226e2d26cfe786a5c4cec5e5167047a173a8da8e850e7"
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.4.md, dict.weights-hash, point 1."
+    },
+    {
+      "id": "zero-dimension-after-huge-ones",
+      "rules": [
+        "dict.weights-hash",
+        "id.hash12"
+      ],
+      "input": {
+        "encoder": {},
+        "tensors": [
+          {
+            "name": "z",
+            "dtype": "F32",
+            "shape": [
+              9007199254740991,
+              9007199254740991,
+              0
+            ],
+            "data": ""
+          }
+        ]
+      },
+      "expected": {
+        "hash12": "ca684935f266",
+        "outcome": "accept",
+        "weights_hash": "ca684935f266010e6106244eb5b653eefe4c31a470738a31f36ba9b389b47e55"
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.4.md, dict.weights-hash, point 2."
+    },
+    {
+      "id": "empty-encoder-no-tensors",
+      "rules": [
+        "dict.weights-hash",
+        "id.hash12"
+      ],
+      "input": {
+        "encoder": {},
+        "tensors": []
+      },
+      "expected": {
+        "hash12": "411a485216e4",
+        "outcome": "accept",
+        "weights_hash": "411a485216e432ece6b9af94fa32154cf79a2a56d4f81266baa50063f45092bd"
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.4.md, dict.weights-hash, point 3a."
+    },
+    {
+      "id": "empty-name",
+      "rules": [
+        "dict.weights-hash",
+        "id.hash12"
+      ],
+      "input": {
+        "encoder": {},
+        "tensors": [
+          {
+            "name": "",
+            "dtype": "F32",
+            "shape": [
+              0
+            ],
+            "data": ""
+          }
+        ]
+      },
+      "expected": {
+        "hash12": "33747f8fe16d",
+        "outcome": "accept",
+        "weights_hash": "33747f8fe16dc13b813cda284560e075b705d08096c9d1220096638c7f9901f7"
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.4.md, dict.weights-hash, point 3b."
     }
   ]
 }

@@ -1066,6 +1066,248 @@
         "outcome": "reject",
         "reason": "malformed"
       }
+    },
+    {
+      "id": "width-and-index-above-u32",
+      "rules": [
+        "id.number",
+        "id.width",
+        "id.index"
+      ],
+      "input": {
+        "text": "m@1234567/0.resid_post/relu-5000000000-s0-0123456789ab:4999999999"
+      },
+      "expected": {
+        "arch": "relu",
+        "hash12": "0123456789ab",
+        "hook": "resid_post",
+        "index": 4999999999,
+        "layer": 0,
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "outcome": "accept",
+        "seed": 0,
+        "width": 5000000000
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.number, point 1."
+    },
+    {
+      "id": "rev7-all-zeros",
+      "rules": [
+        "id.model-ref"
+      ],
+      "input": {
+        "text": "m@0000000/0.resid_post/relu-1k-s0-0123456789ab:0"
+      },
+      "expected": {
+        "arch": "relu",
+        "hash12": "0123456789ab",
+        "hook": "resid_post",
+        "index": 0,
+        "layer": 0,
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "0000000"
+          }
+        ],
+        "outcome": "accept",
+        "seed": 0,
+        "width": 1024
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.model-ref, point 1."
+    },
+    {
+      "id": "hyphen-inside-arch",
+      "rules": [
+        "id.dict-id",
+        "id.arch"
+      ],
+      "input": {
+        "text": "m@1234567/0.resid_post/top-k-1k-s0-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.dict-id, point 1."
+    },
+    {
+      "id": "one-letter-arch",
+      "rules": [
+        "id.arch"
+      ],
+      "input": {
+        "text": "m@1234567/0.resid_post/x-1k-s0-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.arch, point 1."
+    },
+    {
+      "id": "k-width-above-the-integer-limit",
+      "rules": [
+        "id.width"
+      ],
+      "input": {
+        "text": "m@1234567/0.resid_post/relu-8796093022208k-s0-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.width, point 1."
+    },
+    {
+      "id": "zero-k-width",
+      "rules": [
+        "id.width"
+      ],
+      "input": {
+        "text": "m@1234567/0.resid_post/relu-0k-s0-0123456789ab"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.width, point 2."
+    },
+    {
+      "id": "same-model-twice",
+      "rules": [
+        "id.feature"
+      ],
+      "input": {
+        "text": "m@1234567~m@1234567/0.resid_post/relu-1k-s0-0123456789ab:0"
+      },
+      "expected": {
+        "arch": "relu",
+        "hash12": "0123456789ab",
+        "hook": "resid_post",
+        "index": 0,
+        "layer": 0,
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          },
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "outcome": "accept",
+        "seed": 0,
+        "width": 1024
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.feature, point 1."
+    },
+    {
+      "id": "two-model-dictionary-reference",
+      "rules": [
+        "id.feature"
+      ],
+      "input": {
+        "text": "smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s42-9c0d1e5a7f31"
+      },
+      "expected": {
+        "arch": "topk",
+        "hash12": "9c0d1e5a7f31",
+        "hook": "resid_post",
+        "index": null,
+        "layer": 6,
+        "models": [
+          {
+            "model_short": "smollm2-135m",
+            "rev7": "12ab34c"
+          },
+          {
+            "model_short": "smollm2-135m-instruct",
+            "rev7": "56de78f"
+          }
+        ],
+        "outcome": "accept",
+        "seed": 42,
+        "width": 4096
+      },
+      "note": "A reading the blind writer listed (N1): readings/later.md, id.feature, point 1."
+    },
+    {
+      "id": "synthetic-at-layer-1",
+      "rules": [
+        "id.site"
+      ],
+      "input": {
+        "text": "m@1234567/1.synthetic/relu-1k-s0-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.site, point 1."
+    },
+    {
+      "id": "layer-leading-zero-unknown-hook",
+      "rules": [
+        "id.site",
+        "id.number"
+      ],
+      "input": {
+        "text": "m@1234567/01.x/relu-1k-s0-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.site, point 3."
+    },
+    {
+      "id": "site-underscore-only",
+      "rules": [
+        "id.site-reserved"
+      ],
+      "input": {
+        "text": "m@1234567/_/relu-1k-s0-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.site, point 4."
+    },
+    {
+      "id": "index-out-of-range-unknown-hook",
+      "rules": [
+        "id.index"
+      ],
+      "input": {
+        "text": "m@1234567/0.unknown_hook/relu-1k-s0-0123456789ab:1024"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.index, point 1."
+    },
+    {
+      "id": "index-only",
+      "rules": [
+        "id.feature"
+      ],
+      "input": {
+        "text": ":4821"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.parse-feature, point 1."
     }
   ]
 }

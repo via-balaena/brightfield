@@ -32,6 +32,7 @@ const WIDER: [(&str, &[&str]); 2] = [
         "generator.schema.json",
         &[
             "seed-with-fraction-zero",
+            "seed-minus-zero",
             "low-above-high",
             "d-with-fraction-zero",
             "duplicate-key",

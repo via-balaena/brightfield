@@ -307,6 +307,32 @@
         "outcome": "reject"
       },
       "note": "CPython's int() refuses more than 4300 digits by default; an implementation must reject this text, not fail on it."
+    },
+    {
+      "id": "minus-leading-zero",
+      "rules": [
+        "json.integer"
+      ],
+      "input": {
+        "text": "-01"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.3.md, json.integer, point 1c."
+    },
+    {
+      "id": "exponent-zero",
+      "rules": [
+        "json.integer"
+      ],
+      "input": {
+        "text": "1e0"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.3.md, json.integer, point 2b."
     }
   ]
 }

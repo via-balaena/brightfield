@@ -1055,6 +1055,167 @@
         "outcome": "reject",
         "reason": "malformed"
       }
+    },
+    {
+      "id": "fewer-samples-than-one-document",
+      "rules": [
+        "synth.config"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 2, \"n_samples\": 5, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              2
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.12.md, synth.config, point 1."
+    },
+    {
+      "id": "seed-minus-zero",
+      "rules": [
+        "synth.config",
+        "json.integer"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 2, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": -0, \"noise_std\": -0, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              2
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.12.md, synth.config, point 2a."
+    },
+    {
+      "id": "noise-std-minus-zero-integer",
+      "rules": [
+        "synth.config"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 2, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 0, \"noise_std\": -0, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              2
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.12.md, synth.config, point 2b."
+    },
+    {
+      "id": "mean-underflows-to-zero",
+      "rules": [
+        "synth.config"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 2, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"exponential\", \"mean\": 1e-400}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              2
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.12.md, synth.config, point 3."
+    },
+    {
+      "id": "unknown-kind-with-underscore",
+      "rules": [
+        "synth.config"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 2, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"log_normal\"}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              2
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.12.md, synth.config, point 4b."
+    },
+    {
+      "id": "unknown-key-and-no-tensors",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 2, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}, \"future_key\": 1}",
+        "tensors": {}
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.12.md, synth.check, point 1."
     }
   ]
 }

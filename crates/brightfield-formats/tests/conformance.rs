@@ -20,9 +20,14 @@ use serde_json::{Map, Value, json};
 /// §B.13; the top-level object is depth 1.
 const MAX_DEPTH: usize = 32;
 
+/// `formats/<name>` in the repository, or under `BF_FORMATS_DIR` when it is set, so candidate
+/// vector files can be run before they are added.
 fn formats_dir(name: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../formats")
+    std::env::var_os("BF_FORMATS_DIR")
+        .map_or_else(
+            || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../formats"),
+            PathBuf::from,
+        )
         .join(name)
 }
 
@@ -146,6 +151,21 @@ fn load(bytes: &[u8]) -> Result<Value, Invalid> {
         return Err(("depth", format!("nested more than {MAX_DEPTH} deep")));
     }
     Ok(doc)
+}
+
+/// §B.13: a rule ID is two or more segments joined by `.`, each of lowercase ASCII letters and
+/// digits with single hyphens between words.
+fn is_rule_id(s: &str) -> bool {
+    let segment = |seg: &str| {
+        !seg.is_empty()
+            && seg.split('-').all(|word| {
+                !word.is_empty()
+                    && word
+                        .bytes()
+                        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+            })
+    };
+    s.split('.').count() >= 2 && s.split('.').all(segment)
 }
 
 /// Valid input for `version.check` (§B.2).
@@ -462,12 +482,19 @@ fn weights_hash_input(input: &Value) -> Result<(), Invalid> {
         if !names.insert(name) {
             return bad_input("two tensors have the same name");
         }
-        let elements = t["shape"].as_array().and_then(|dims| {
-            dims.iter().try_fold(1u64, |n, d| {
-                d.as_u64()
-                    .filter(|d| *d <= MAX_INTEGER)
-                    .and_then(|d| n.checked_mul(d))
-            })
+        // Every dimension is read before multiplying, so a 0 anywhere gives 0 elements even when
+        // the dimensions before it overflow a u64.
+        let dims: Option<Vec<u64>> = t["shape"].as_array().and_then(|dims| {
+            dims.iter()
+                .map(|d| d.as_u64().filter(|d| *d <= MAX_INTEGER))
+                .collect()
+        });
+        let elements = dims.and_then(|dims| {
+            if dims.contains(&0) {
+                Some(0)
+            } else {
+                dims.iter().try_fold(1u64, |n, d| n.checked_mul(*d))
+            }
         });
         let data = t["data"].as_str().and_then(bytes_from_hex);
         match (elements, data) {
@@ -681,10 +708,10 @@ fn validate(doc: &Value) -> Result<(Operation, &Vec<Value>), Invalid> {
         }
         let rules_ok = vector["rules"]
             .as_array()
-            .is_some_and(|r| !r.is_empty() && r.iter().all(Value::is_string));
+            .is_some_and(|r| !r.is_empty() && r.iter().all(|r| r.as_str().is_some_and(is_rule_id)));
         if !rules_ok {
             return Err(shape(format!(
-                "{id}: rules must be a non-empty array of strings"
+                "{id}: rules must be a non-empty array of rule IDs"
             )));
         }
         if vector.get("note").is_some_and(|n| !n.is_string()) {

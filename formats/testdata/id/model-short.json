@@ -366,6 +366,33 @@
         "outcome": "accept",
         "model_short": "2025"
       }
+    },
+    {
+      "id": "precomposed-uppercase-e-acute",
+      "rules": [
+        "id.model-short-from-repo"
+      ],
+      "input": {
+        "repo": "org/\u00c9clair"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.model-short-from-repo, point 1."
+    },
+    {
+      "id": "empty-owner",
+      "rules": [
+        "id.model-short-from-repo"
+      ],
+      "input": {
+        "repo": "/gemma"
+      },
+      "expected": {
+        "model_short": "gemma",
+        "outcome": "accept"
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.model-short, point 1."
     }
   ]
 }

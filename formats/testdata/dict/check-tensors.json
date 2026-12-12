@@ -1009,6 +1009,24 @@
         "outcome": "accept"
       },
       "note": "The rule doesn't require d_in = d_out."
+    },
+    {
+      "id": "crosscode-twice-d-in-above-the-integer-limit",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "relu",
+        "objective": "crosscode",
+        "width": 1,
+        "d_in": 5000000000000000,
+        "d_out": 1,
+        "tensors": {}
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "A reading the blind writer listed (N1): readings/B.6.md, dict.tensors, point 2."
     }
   ]
 }
