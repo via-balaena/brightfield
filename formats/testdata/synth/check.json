@@ -1216,6 +1216,36 @@
         "reason": "unsupported"
       },
       "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.12.md, synth.check, point 1."
+    },
+    {
+      "id": "exponential-with-unknown-key",
+      "rules": [
+        "json.hashed-object",
+        "synth.config"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"exponential\", \"mean\": 1, \"extra\": 2}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      },
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.3.md, json.hashed-object, point 2."
     }
   ]
 }

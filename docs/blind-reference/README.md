@@ -4,7 +4,7 @@
 
 ## The run
 
-- **Writer:** the owner ran it in Antigravity on 2026-12-12. Model and thinking level: not recorded yet.
+- **Writer:** Gemini 4 Carbon at thinking level High, in Antigravity, run by the owner on 2026-12-12.
 - **Before it:** three runs on Claude models were stopped by a safety classifier before writing a file. Two ran on Fable 5.2, with no category shown. One ran on Opus 5.5, and its stop named the category `reasoning_extraction`. What in the brief or the task set them off isn't known.
 - **Inputs:**
   - `BRIEF.md`. This copy differs from the one the writer read in line 6 only, where the working directory's absolute path is written as `~/forge/blind-gemini`. SHA-256 of the original: `0f59ff23615c51b53fab1312d56c6753308cabb59d670b20466c5f8cda76cc3d`.
@@ -28,13 +28,13 @@ These three counts were chosen before the comparison ran. That choice was made i
 
 ## From readings to vectors
 
-The N1 pilot showed that runners agreeing doesn't show a reading is pinned (`docs/pilots/n1-pilot.md`, Result). So every point needed a vector that separates its readings, whether or not the runners disagreed.
+The N1 pilot showed that runners agreeing doesn't show a reading is pinned (`docs/pilots/n1-pilot.md`, Result). So every point needed a vector that separates its readings, whether or not the runners disagreed. `points.md` gives each of the 75 points a row saying what it became.
 
-- **Points outside §B.13:** 63 of them have an input that a vector can hold, 75 inputs in all, since some points give two. Both runners computed each input.
-  - They disagreed on one: a tensor of shape [2^53−1, 2^53−1, 0] with no data. The Rust called the input invalid, because it multiplied the dimensions with overflow checking before it reached the 0. The spec's size for that tensor is 0 bytes. The Rust was fixed in `1f3a327`.
-  - 9 inputs were already vectors. For 19 more, an existing vector separates the same readings with another input. The other 47 became 44 vectors and 3 invalid-input files in `1f3a327`. Each new vector's `note` names its point.
+- **Points outside §B.13:** 63 of them have an input that a vector can hold, 76 inputs in all, since some points give two. Both runners computed each input. One of them, `json.hashed-object` point 2, was missed when the inputs were first collected, and was added after the rest.
+  - They disagreed on one: a tensor of shape [2^53−1, 2^53−1, 0] with no data. The Rust called the input invalid, because it multiplied the dimensions with overflow checking before it reached the 0. The spec's size for that tensor is 0 bytes. The Rust was fixed in `ff8d566`.
+  - 9 inputs were already vectors. For 19 more, an existing vector separates the same readings with another input. The other 48 became 45 vectors and 3 invalid-input files. Each new vector's `note` names its point.
 - **§B.13, vector files:**
-  - Point 1: the Rust loader and the earlier `check.py` both accepted any string in `rules`, though §B.13 defines a rule ID's form. Fixed in `1f3a327`, with `shape--rule-not-an-id.json` and `shape--rule-with-prefix.json`.
+  - Point 1: the Rust loader and the earlier `check.py` both accepted any string in `rules`, though §B.13 defines a rule ID's form. Fixed in `ff8d566`, with `shape--rule-not-an-id.json` and `shape--rule-with-prefix.json`.
   - Points 2, 3, 7 and 8 have vectors in `version/vector-file-edge-cases.json`, and point 8's second input has `json--lone-surrogate-in-key.json`. Point 7's vector holds U+FEFF as raw bytes inside a string; the existing `byte-order-mark` vector holds it as an escape.
   - Point 5 has `input--input-not-an-object.json`.
   - Points 6 and 9 already had invalid files: `depth--33.json` and `number--negative-zero.json`.
