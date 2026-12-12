@@ -150,6 +150,8 @@ Where everything else lives:
   - Target models: `planted-v1` includes tiny mixture-of-experts models. Whether recall and precision on planted diffs (§B.12.2) are reported per architecture class (dense or mixture-of-experts), and how §11's Phase 3 gate pools the classes, is decided here.
   - Open items: N12, N13, I-8, I-12.
   - Questions: S4, S9–S14, S22 (for `planted-v1`), S23, U3 (its detection rates).
+  - The Phase 3 check that L12 defines (its bars with α's value, `planted-v1`'s cases and don't-care rule, the modes and the variant types each can call, the rule for estimates) is the owner's alone to change after Phase 3's first run (SPEC v0.23, §11).
+  - Then review checkpoint 3 (before core formats 1.0 and Phase 4), once Phase 3's go/no-go has passed in full.
 - **L13 — Extensions (Phase 4–5).**
   - Findings: A-5…A-12, A-16, A-17b, A-18, P3-7, I-2, and P1-11's "reproduce published activation behavior".
   - A rule L1 changed, which gets its ID and vectors here: flag `P` uses ≥ (P2a-18).
