@@ -1,0 +1,116 @@
+{
+  "op": "json.read-integer",
+  "vectors": [
+    {
+      "id": "zero",
+      "rules": [
+        "json.integer"
+      ],
+      "input": {
+        "text": "0"
+      },
+      "expected": {
+        "outcome": "accept",
+        "value": 0
+      }
+    },
+    {
+      "id": "max-safe",
+      "rules": [
+        "json.integer"
+      ],
+      "input": {
+        "text": "9007199254740991"
+      },
+      "expected": {
+        "outcome": "accept",
+        "value": 9007199254740991
+      }
+    },
+    {
+      "id": "min-safe",
+      "rules": [
+        "json.integer"
+      ],
+      "input": {
+        "text": "-9007199254740991"
+      },
+      "expected": {
+        "outcome": "accept",
+        "value": -9007199254740991
+      }
+    },
+    {
+      "id": "above-max-rejected",
+      "rules": [
+        "json.integer"
+      ],
+      "input": {
+        "text": "9007199254740992"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "minus-zero-rejected",
+      "rules": [
+        "json.integer"
+      ],
+      "input": {
+        "text": "-0"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "fraction-rejected",
+      "rules": [
+        "json.integer"
+      ],
+      "input": {
+        "text": "1.0"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "exponent-rejected",
+      "rules": [
+        "json.integer"
+      ],
+      "input": {
+        "text": "1e2"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "leading-zero-rejected",
+      "rules": [
+        "json.integer"
+      ],
+      "input": {
+        "text": "01"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "whitespace-rejected",
+      "rules": [
+        "json.integer"
+      ],
+      "input": {
+        "text": " 42"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    }
+  ]
+}

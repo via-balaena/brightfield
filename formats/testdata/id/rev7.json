@@ -174,7 +174,7 @@
       "expected": {
         "outcome": "reject"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.rev7, point 1."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.rev7, point 1."
     }
   ]
 }

@@ -1,8 +1,8 @@
 {
   "op": "version.check",
   "vectors": [
-    {"id": "rules-repeated", "rules": ["version.same-major-any-minor", "version.same-major-any-minor"], "input": {"implemented": ["1.0"], "file": "1.0"}, "expected": {"outcome": "accept"}, "note": "A reading the blind writer listed (N1): readings/B.13.md, point 2."},
-    {"id": "", "rules": ["version.same-major-any-minor"], "input": {"implemented": ["1.0"], "file": "1.0"}, "expected": {"outcome": "accept"}, "note": "A reading the blind writer listed (N1): readings/B.13.md, point 3."},
+    {"id": "rules-repeated", "rules": ["version.same-major-any-minor", "version.same-major-any-minor"], "input": {"implemented": ["1.0"], "file": "1.0"}, "expected": {"outcome": "accept"}, "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.13.md, point 2."},
+    {"id": "", "rules": ["version.same-major-any-minor"], "input": {"implemented": ["1.0"], "file": "1.0"}, "expected": {"outcome": "accept"}, "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.13.md, point 3."},
     {"id": "note-paired-surrogate-escapes", "rules": ["version.same-major-any-minor"], "input": {"implemented": ["1.0"], "file": "1.0"}, "expected": {"outcome": "accept"}, "note": "\ud83d\ude00"},
     {"id": "note-zero-width-no-break-space", "rules": ["version.same-major-any-minor"], "input": {"implemented": ["1.0"], "file": "1.0"}, "expected": {"outcome": "accept"}, "note": "a﻿b"}
   ]

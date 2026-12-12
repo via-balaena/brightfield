@@ -713,7 +713,7 @@
         "outcome": "accept",
         "weights_hash": "f6189c9b400ffe9b404226e2d26cfe786a5c4cec5e5167047a173a8da8e850e7"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.4.md, dict.weights-hash, point 1."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, dict.weights-hash, point 1."
     },
     {
       "id": "zero-dimension-after-huge-ones",
@@ -741,7 +741,7 @@
         "outcome": "accept",
         "weights_hash": "ca684935f266010e6106244eb5b653eefe4c31a470738a31f36ba9b389b47e55"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.4.md, dict.weights-hash, point 2."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, dict.weights-hash, point 2."
     },
     {
       "id": "empty-encoder-no-tensors",
@@ -758,7 +758,7 @@
         "outcome": "accept",
         "weights_hash": "411a485216e432ece6b9af94fa32154cf79a2a56d4f81266baa50063f45092bd"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.4.md, dict.weights-hash, point 3a."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, dict.weights-hash, point 3a."
     },
     {
       "id": "empty-name",
@@ -784,7 +784,7 @@
         "outcome": "accept",
         "weights_hash": "33747f8fe16dc13b813cda284560e075b705d08096c9d1220096638c7f9901f7"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.4.md, dict.weights-hash, point 3b."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, dict.weights-hash, point 3b."
     }
   ]
 }

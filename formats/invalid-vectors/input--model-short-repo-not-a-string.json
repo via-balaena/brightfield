@@ -1,0 +1,1 @@
+{"op": "id.model-short", "vectors": [{"id": "a", "rules": ["id.model-short-from-repo"], "input": {"repo": 5}, "expected": {"outcome": "reject"}}]}

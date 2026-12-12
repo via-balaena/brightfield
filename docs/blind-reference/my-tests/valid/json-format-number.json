@@ -1,0 +1,82 @@
+{
+  "op": "json.format-number",
+  "vectors": [
+    {
+      "id": "f32-point-one-exact",
+      "rules": [
+        "json.f32-exact",
+        "json.canonical"
+      ],
+      "input": {
+        "bits": "3dcccccd"
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "0.10000000149011612"
+      }
+    },
+    {
+      "id": "f32-neg-zero",
+      "rules": [
+        "json.f32-exact",
+        "json.canonical"
+      ],
+      "input": {
+        "bits": "80000000"
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "0"
+      }
+    },
+    {
+      "id": "f32-inf-rejected",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "bits": "7f800000"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "f32-nan-rejected",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "bits": "7fc00000"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "f64-one-e-minus-7",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "bits": "3e7ad7f29abcaf48"
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "1e-7"
+      }
+    },
+    {
+      "id": "f64-neg-inf-rejected",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "bits": "fff0000000000000"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    }
+  ]
+}

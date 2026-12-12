@@ -1093,7 +1093,7 @@
         "seed": 0,
         "width": 5000000000
       },
-      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.number, point 1."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.number, point 1."
     },
     {
       "id": "rev7-all-zeros",
@@ -1119,7 +1119,7 @@
         "seed": 0,
         "width": 1024
       },
-      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.model-ref, point 1."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.model-ref, point 1."
     },
     {
       "id": "hyphen-inside-arch",
@@ -1134,7 +1134,7 @@
         "outcome": "reject",
         "reason": "malformed"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.dict-id, point 1."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.dict-id, point 1."
     },
     {
       "id": "one-letter-arch",
@@ -1148,7 +1148,7 @@
         "outcome": "reject",
         "reason": "unsupported"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.arch, point 1."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.arch, point 1."
     },
     {
       "id": "k-width-above-the-integer-limit",
@@ -1162,7 +1162,7 @@
         "outcome": "reject",
         "reason": "malformed"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.width, point 1."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.width, point 1."
     },
     {
       "id": "zero-k-width",
@@ -1176,7 +1176,7 @@
         "outcome": "reject",
         "reason": "malformed"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.width, point 2."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.width, point 2."
     },
     {
       "id": "same-model-twice",
@@ -1206,7 +1206,7 @@
         "seed": 0,
         "width": 1024
       },
-      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.feature, point 1."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.feature, point 1."
     },
     {
       "id": "two-model-dictionary-reference",
@@ -1236,7 +1236,7 @@
         "seed": 42,
         "width": 4096
       },
-      "note": "A reading the blind writer listed (N1): readings/later.md, id.feature, point 1."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/later.md, id.feature, point 1."
     },
     {
       "id": "synthetic-at-layer-1",
@@ -1250,7 +1250,7 @@
         "outcome": "reject",
         "reason": "malformed"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.site, point 1."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.site, point 1."
     },
     {
       "id": "layer-leading-zero-unknown-hook",
@@ -1265,7 +1265,7 @@
         "outcome": "reject",
         "reason": "malformed"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.site, point 3."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.site, point 3."
     },
     {
       "id": "site-underscore-only",
@@ -1279,7 +1279,7 @@
         "outcome": "reject",
         "reason": "unsupported"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.site, point 4."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.site, point 4."
     },
     {
       "id": "index-out-of-range-unknown-hook",
@@ -1293,7 +1293,7 @@
         "outcome": "reject",
         "reason": "malformed"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.index, point 1."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.index, point 1."
     },
     {
       "id": "index-only",
@@ -1307,7 +1307,7 @@
         "outcome": "reject",
         "reason": "malformed"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.parse-feature, point 1."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.parse-feature, point 1."
     }
   ]
 }

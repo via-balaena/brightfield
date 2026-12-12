@@ -1,0 +1,55 @@
+{
+  "op": "id.rev7",
+  "vectors": [
+    {
+      "id": "sha1-40",
+      "rules": [
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "revision": "a1b2c3d000000000000000000000000000000000"
+      },
+      "expected": {
+        "outcome": "accept",
+        "rev7": "a1b2c3d"
+      }
+    },
+    {
+      "id": "sha256-64",
+      "rules": [
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "revision": "12ab34cfffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      },
+      "expected": {
+        "outcome": "accept",
+        "rev7": "12ab34c"
+      }
+    },
+    {
+      "id": "short-7-rejected",
+      "rules": [
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "revision": "a1b2c3d"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "uppercase-rejected",
+      "rules": [
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "revision": "A1B2C3D000000000000000000000000000000000"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    }
+  ]
+}

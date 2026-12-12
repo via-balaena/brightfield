@@ -1082,7 +1082,7 @@
       "expected": {
         "outcome": "accept"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.12.md, synth.config, point 1."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.12.md, synth.config, point 1."
     },
     {
       "id": "seed-minus-zero",
@@ -1112,7 +1112,7 @@
         "outcome": "reject",
         "reason": "malformed"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.12.md, synth.config, point 2a."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.12.md, synth.config, point 2a."
     },
     {
       "id": "noise-std-minus-zero-integer",
@@ -1140,7 +1140,7 @@
       "expected": {
         "outcome": "accept"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.12.md, synth.config, point 2b."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.12.md, synth.config, point 2b."
     },
     {
       "id": "mean-underflows-to-zero",
@@ -1169,7 +1169,7 @@
         "outcome": "reject",
         "reason": "malformed"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.12.md, synth.config, point 3."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.12.md, synth.config, point 3."
     },
     {
       "id": "unknown-kind-with-underscore",
@@ -1198,7 +1198,7 @@
         "outcome": "reject",
         "reason": "unsupported"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.12.md, synth.config, point 4b."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.12.md, synth.config, point 4b."
     },
     {
       "id": "unknown-key-and-no-tensors",
@@ -1215,7 +1215,7 @@
         "outcome": "reject",
         "reason": "unsupported"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.12.md, synth.check, point 1."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.12.md, synth.check, point 1."
     }
   ]
 }

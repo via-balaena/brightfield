@@ -1,0 +1,86 @@
+{
+  "op": "id.model-short",
+  "vectors": [
+    {
+      "id": "gemma-example",
+      "rules": [
+        "id.model-short-from-repo",
+        "id.name"
+      ],
+      "input": {
+        "repo": "google/gemma-2-2b"
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "gemma-2-2b"
+      }
+    },
+    {
+      "id": "smollm-example",
+      "rules": [
+        "id.model-short-from-repo",
+        "id.name"
+      ],
+      "input": {
+        "repo": "HuggingFaceTB/SmolLM2-135M"
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "smollm2-135m"
+      }
+    },
+    {
+      "id": "no-slash-with-underscore-and-unicode",
+      "rules": [
+        "id.model-short-from-repo",
+        "id.name"
+      ],
+      "input": {
+        "repo": "Model_A\ud83d\ude00"
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "model-a-"
+      }
+    },
+    {
+      "id": "leading-underscore-becomes-leading-hyphen-rejected",
+      "rules": [
+        "id.model-short-from-repo",
+        "id.name"
+      ],
+      "input": {
+        "repo": "org/_bad"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "non-ascii-initial-letter-rejected",
+      "rules": [
+        "id.model-short-from-repo",
+        "id.name"
+      ],
+      "input": {
+        "repo": "org/\u00c9clair"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "trailing-slash-empty-rejected",
+      "rules": [
+        "id.model-short-from-repo",
+        "id.name"
+      ],
+      "input": {
+        "repo": "org/"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    }
+  ]
+}

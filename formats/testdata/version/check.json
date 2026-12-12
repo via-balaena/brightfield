@@ -536,7 +536,7 @@
         "outcome": "reject",
         "reason": "unsupported"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.2.md, version.syntax, point 1."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.2.md, version.syntax, point 1."
     },
     {
       "id": "zero-major-with-a-one-major-implemented",
@@ -553,7 +553,7 @@
       "expected": {
         "outcome": "accept"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.2.md, version.zero-major-exact, point 1."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.2.md, version.zero-major-exact, point 1."
     },
     {
       "id": "newer-minor-of-an-implemented-major",
@@ -569,7 +569,7 @@
       "expected": {
         "outcome": "accept"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.2.md, version.same-major-any-minor, point 1."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.2.md, version.same-major-any-minor, point 1."
     },
     {
       "id": "malformed-with-nothing-implemented",
@@ -585,7 +585,7 @@
         "outcome": "reject",
         "reason": "malformed"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.2.md, version.reject-unsupported, point 1."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.2.md, version.reject-unsupported, point 1."
     },
     {
       "id": "implemented-twice",
@@ -602,7 +602,7 @@
       "expected": {
         "outcome": "accept"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.2.md, version.check, point 3."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.2.md, version.check, point 3."
     }
   ]
 }

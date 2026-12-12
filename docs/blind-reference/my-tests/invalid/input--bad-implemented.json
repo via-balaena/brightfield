@@ -1,0 +1,21 @@
+{
+  "op": "version.check",
+  "vectors": [
+    {
+      "id": "v1",
+      "rules": [
+        "version.syntax"
+      ],
+      "input": {
+        "implemented": [
+          "1.0.0"
+        ],
+        "file": "1.0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    }
+  ]
+}

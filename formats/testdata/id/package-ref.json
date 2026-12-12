@@ -190,7 +190,7 @@
         "package": "planted-",
         "version": "1.0"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.name, point 1."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.name, point 1."
     },
     {
       "id": "no-at-sign",
@@ -203,7 +203,7 @@
       "expected": {
         "outcome": "reject"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.package-ref, point 1."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.package-ref, point 1."
     },
     {
       "id": "version-zero-zero",
@@ -218,7 +218,7 @@
         "package": "planted-v1",
         "version": "0.0"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.package-ref, point 2."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.package-ref, point 2."
     }
   ]
 }

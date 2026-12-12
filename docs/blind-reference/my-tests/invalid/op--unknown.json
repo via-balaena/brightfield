@@ -1,0 +1,15 @@
+{
+  "op": "fvf.check",
+  "vectors": [
+    {
+      "id": "v1",
+      "rules": [
+        "version.syntax"
+      ],
+      "input": {},
+      "expected": {
+        "outcome": "accept"
+      }
+    }
+  ]
+}

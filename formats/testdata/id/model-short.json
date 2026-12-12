@@ -378,7 +378,7 @@
       "expected": {
         "outcome": "reject"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.model-short-from-repo, point 1."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.model-short-from-repo, point 1."
     },
     {
       "id": "empty-owner",
@@ -392,7 +392,77 @@
         "model_short": "gemma",
         "outcome": "accept"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.4.md, id.model-short, point 1."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.model-short, point 1."
+    },
+    {
+      "id": "leading-space-not-trimmed",
+      "rules": [
+        "id.model-short-from-repo"
+      ],
+      "input": {
+        "repo": " gpt2"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "A reading the N1 pilot's writers listed (docs/pilots/n1-pilot.md, Result): trimming whitespace."
+    },
+    {
+      "id": "trailing-space-not-trimmed",
+      "rules": [
+        "id.model-short-from-repo"
+      ],
+      "input": {
+        "repo": "gpt2 "
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "gpt2-"
+      },
+      "note": "A reading the N1 pilot's writers listed (docs/pilots/n1-pilot.md, Result): trimming whitespace."
+    },
+    {
+      "id": "backslash-not-a-separator",
+      "rules": [
+        "id.model-short-from-repo"
+      ],
+      "input": {
+        "repo": "org\\model"
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "org-model"
+      },
+      "note": "A reading the N1 pilot's writers listed (docs/pilots/n1-pilot.md, Result): other separators such as a backslash."
+    },
+    {
+      "id": "local-prefix-not-special",
+      "rules": [
+        "id.model-short-from-repo"
+      ],
+      "input": {
+        "repo": "local:model"
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "local-model"
+      },
+      "note": "A reading the N1 pilot's writers listed (docs/pilots/n1-pilot.md, Result): a `local:` prefix."
+    },
+    {
+      "id": "thousand-characters",
+      "rules": [
+        "id.model-short-from-repo",
+        "id.name"
+      ],
+      "input": {
+        "repo": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "expected": {
+        "outcome": "accept",
+        "model_short": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "note": "A reading the N1 pilot's writers listed (docs/pilots/n1-pilot.md, Result): a length limit on names."
     }
   ]
 }

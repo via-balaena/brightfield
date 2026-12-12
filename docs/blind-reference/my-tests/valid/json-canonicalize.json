@@ -1,0 +1,206 @@
+{
+  "op": "json.canonicalize",
+  "vectors": [
+    {
+      "id": "numbers-and-minus-zero",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "[ -0, 0.0, 1e-7, 1e-6, 1e20, 1e21, 9007199254740993 ]"
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "[0,0,1e-7,0.000001,100000000000000000000,1e+21,9007199254740992]"
+      }
+    },
+    {
+      "id": "utf16-key-order",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"\\ue000\": 1, \"\\ud800\\udc00\": 2, \"a\": 3}"
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "{\"a\":3,\"\ud800\udc00\":2,\"\ue000\":1}"
+      }
+    },
+    {
+      "id": "literal-unicode-and-controls",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "[\"\\u00e9\",\"\\u001F\\u000a\\/\"]"
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "[\"\u00e9\",\"\\u001f\\n/\"]"
+      }
+    },
+    {
+      "id": "paired-surrogate-accepted",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "\"\\ud83d\\ude00\""
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "\"\ud83d\ude00\""
+      }
+    },
+    {
+      "id": "unpaired-surrogate-rejected",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "\"\\ud800\""
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "duplicate-escaped-key-rejected",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"a\":1,\"\\u0061\":2}"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "infinite-f64-rejected",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "1e309"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "underflow-to-zero-accepted",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "-1e-400"
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "0"
+      }
+    },
+    {
+      "id": "depth-32-scalar-accepted",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"
+      }
+    },
+    {
+      "id": "depth-32-empty-array-accepted",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"
+      }
+    },
+    {
+      "id": "depth-33-scalar-rejected",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "leading-bom-char-rejected",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "\ufeff{}"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "rfc8785-float-samples",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "[333333333.33333329, 1E30, 4.50, 2e-3, 0.000000000000000000000000001, 5e-324]"
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "[333333333.3333333,1e+30,4.5,0.002,1e-27,5e-324]"
+      }
+    },
+    {
+      "id": "f64-max-finite-accepted",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "1.7976931348623157e+308"
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "1.7976931348623157e+308"
+      }
+    },
+    {
+      "id": "f64-overflow-tie-boundary-rejected",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "1.7976931348623159e+308"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "high-surrogate-before-valid-pair-rejected",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "\"\\ud800\\ud83d\\ude00\""
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    }
+  ]
+}

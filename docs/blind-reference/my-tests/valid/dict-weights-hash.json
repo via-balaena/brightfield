@@ -1,0 +1,66 @@
+{
+  "op": "dict.weights-hash",
+  "vectors": [
+    {
+      "id": "unsorted-tensors-and-encoder",
+      "rules": [
+        "dict.weights-hash",
+        "id.hash12",
+        "json.canonical"
+      ],
+      "input": {
+        "encoder": {
+          "subtract_b_dec": true,
+          "arch": "topk",
+          "k": 2
+        },
+        "tensors": [
+          {
+            "name": "b_enc",
+            "dtype": "BF16",
+            "shape": [
+              1
+            ],
+            "data": "3f80"
+          },
+          {
+            "name": "W_enc",
+            "dtype": "F32",
+            "shape": [
+              1,
+              2
+            ],
+            "data": "0000803f00000040"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "accept",
+        "weights_hash": "b16185bad46c070d8228aa01bc1788e9a1825c66e69a5ad5041d942cb4059337",
+        "hash12": "b16185bad46c"
+      }
+    },
+    {
+      "id": "rank-zero-scalar-tensor",
+      "rules": [
+        "dict.weights-hash"
+      ],
+      "input": {
+        "encoder": {},
+        "tensors": [
+          {
+            "name": "s",
+            "dtype": "F32",
+            "shape": [],
+            "data": "00000000"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "accept",
+        "weights_hash": "f6189c9b400ffe9b404226e2d26cfe786a5c4cec5e5167047a173a8da8e850e7",
+        "hash12": "f6189c9b400f"
+      }
+    }
+  ]
+}

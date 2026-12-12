@@ -1,0 +1,180 @@
+{
+  "op": "version.check",
+  "vectors": [
+    {
+      "id": "zero-major-exact-match",
+      "rules": [
+        "version.syntax",
+        "version.zero-major-exact"
+      ],
+      "input": {
+        "implemented": [
+          "0.6"
+        ],
+        "file": "0.6"
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "zero-major-mismatch",
+      "rules": [
+        "version.zero-major-exact",
+        "version.reject-unsupported"
+      ],
+      "input": {
+        "implemented": [
+          "0.6"
+        ],
+        "file": "0.5"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "zero-zero-well-formed",
+      "rules": [
+        "version.syntax",
+        "version.zero-major-exact"
+      ],
+      "input": {
+        "implemented": [
+          "0.6"
+        ],
+        "file": "0.0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "major-1-older-minor",
+      "rules": [
+        "version.same-major-any-minor"
+      ],
+      "input": {
+        "implemented": [
+          "1.2"
+        ],
+        "file": "1.0"
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "major-1-newer-minor",
+      "rules": [
+        "version.same-major-any-minor"
+      ],
+      "input": {
+        "implemented": [
+          "1.0"
+        ],
+        "file": "1.4294967295"
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "major-mismatch",
+      "rules": [
+        "version.reject-unsupported"
+      ],
+      "input": {
+        "implemented": [
+          "1.0",
+          "0.6"
+        ],
+        "file": "2.0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "empty-implemented-unsupported",
+      "rules": [
+        "version.reject-unsupported"
+      ],
+      "input": {
+        "implemented": [],
+        "file": "1.0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "malformed-leading-zero",
+      "rules": [
+        "version.syntax"
+      ],
+      "input": {
+        "implemented": [
+          "1.0"
+        ],
+        "file": "01.0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "malformed-u32-overflow",
+      "rules": [
+        "version.syntax"
+      ],
+      "input": {
+        "implemented": [
+          "1.0"
+        ],
+        "file": "1.4294967296"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "malformed-three-parts",
+      "rules": [
+        "version.syntax"
+      ],
+      "input": {
+        "implemented": [
+          "1.0"
+        ],
+        "file": "1.0.0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "malformed-whitespace",
+      "rules": [
+        "version.syntax"
+      ],
+      "input": {
+        "implemented": [
+          "1.0"
+        ],
+        "file": " 1.0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    }
+  ]
+}

@@ -1026,7 +1026,7 @@
       "expected": {
         "outcome": "reject"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.6.md, dict.tensors, point 2."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.6.md, dict.tensors, point 2."
     }
   ]
 }

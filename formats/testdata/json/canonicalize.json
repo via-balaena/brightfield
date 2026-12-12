@@ -726,7 +726,7 @@
       "expected": {
         "outcome": "reject"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.3.md, json.canonical, point 1a."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.3.md, json.canonical, point 1a."
     },
     {
       "id": "empty-array-at-depth-32",
@@ -740,7 +740,7 @@
         "canonical": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
         "outcome": "accept"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.3.md, json.canonical, point 1b."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.3.md, json.canonical, point 1b."
     },
     {
       "id": "precomposed-and-decomposed-names",
@@ -754,7 +754,7 @@
         "canonical": "{\"e\u0301\":2,\"\u00e9\":1}",
         "outcome": "accept"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.3.md, json.canonical, point 2b."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.3.md, json.canonical, point 2b."
     },
     {
       "id": "names-above-the-surrogates-and-beyond-the-bmp",
@@ -768,7 +768,7 @@
         "canonical": "{\"\ud800\udc00\":2,\"\ue000\":1}",
         "outcome": "accept"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.3.md, json.canonical, point 3."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.3.md, json.canonical, point 3."
     },
     {
       "id": "minus-underflow",
@@ -782,7 +782,7 @@
         "canonical": "0",
         "outcome": "accept"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.3.md, json.canonical, point 4."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.3.md, json.canonical, point 4."
     },
     {
       "id": "control-escape-uppercase-in",
@@ -796,7 +796,7 @@
         "canonical": "\"\\u001f\"",
         "outcome": "accept"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.3.md, json.canonical, point 5a."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.3.md, json.canonical, point 5a."
     },
     {
       "id": "escaped-solidus-and-delete",
@@ -810,7 +810,7 @@
         "canonical": "\"/\u007f\"",
         "outcome": "accept"
       },
-      "note": "A reading the blind writer listed (N1): readings/B.3.md, json.canonical, point 5b."
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.3.md, json.canonical, point 5b."
     }
   ]
 }
