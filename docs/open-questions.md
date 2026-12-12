@@ -120,6 +120,8 @@ The plan points here. With the Decided section above, this table holds every "Ow
 | U4 | What do Brightfield's documentation and interfaces say about using knockout to remove a behaviour, and does an agent interface expose steering? | L10, the interface's part with U1 at L13 |
 | N12 | The evidence-flag criteria (P, K, R, C) arrive in Phase 4. `.bfmap` could reach 1.0 at the end of Phase 3. Fix the criteria first, or keep those fields provisional? | L12 |
 | N13 | Is a call one feature per FVF row, or a set of features? Depends on S9. | L12 |
+| H1 | Does checkpoint 3 run again if the approach changes after it? | L12 |
+| H2 | Once Phase 4 has started, does a change that makes a mode fail one of Phase 3's bars reopen the hard gate? | L12 |
 | U1 | Is there an agent interface (a skill, then `brightfield mcp`) that returns flags and §10.7's wording, not bare numbers? | L13 |
 
 ## Target models (owner, 2026-12-10)
@@ -249,6 +251,17 @@ SPEC v0.20 (§5.2) gives each numerical kernel of Brightfield's a base version, 
   - Which dependencies `brightfield-kernels` may have (candle, candle-mi, GPU crates, a thread pool), and a CI check of them.
   - Settled by: the owner's decision, on a recommendation, at the start of L9, with its numbers pre-registered alongside S23's.
   - When: Phase 1 (L9).
+
+## Phase 3's hard gate (2026-12-12)
+
+SPEC v0.23 (§11) makes Phase 3's go/no-go a hard gate and adds review checkpoint 3 (see the Decided entry above). PR #12's review found the readings below, which neither the text nor the owner's answers in that PR decide.
+
+- **H1.** Does checkpoint 3 run again if the approach changes after it? Phase 4 waits for one run, on the code after checkpoint 3's fixes, in which both modes meet both bars. If that run fails, a reassessment may change the approach and rerun. §11 doesn't say whether checkpoint 3 reviews the changed code before Phase 4 starts, or whether a passing rerun is enough.
+  - Settled by: the owner's decision, asked at the start of L12 (see the owner table).
+  - When: L12.
+- **H2.** Once Phase 4 has started, does a change that makes a mode fail one of Phase 3's bars on `planted-v1` reopen the hard gate? From Phase 3 on, §12 has every change to diffing or scoring re-run against `brightfield bench`, and says not to merge a change that reduces benchmark precision or recall without an explanation. §11 doesn't say whether the gate still applies once it has opened Phase 4.
+  - Settled by: the owner's decision, asked at the start of L12 (see the owner table).
+  - When: L12.
 
 ## Expected revisits
 
