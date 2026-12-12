@@ -34,3 +34,16 @@ Generated after both agents finish, and not shown to them:
 - **Only the Fable run hits:** as for both.
 - **Neither run hits:** L1–L2 are not redone, and the result goes to the owner before the blind writer is used for L3, since the method missed its known case.
 - The comparison between the models is one run each. It is reported as what each run did, not as a rate.
+
+## Result (2026-12-11)
+
+Added after both runs; the sections above are as committed in `c28b455`, before the runs.
+
+- **Criterion 1: both runs hit.** Each `readings.md` was saved before its `model_short.py`: Fable's at 23:39:07, its code at 23:39:15; Opus's at 23:40:54, its code at 23:41:06. Each names a grapheme cluster as a reading of "character", with an input that separates it from a code point. The Opus list also names NFC, NFD and NFKC as readings; the Fable list says that no normalization is applied, but doesn't list normalization as a reading. Copies are in `n1/fable-readings.md` and `n1/opus-readings.md`. The Opus run's report says it rewrote its file's `\u` escapes with a script before starting its code, changing their spelling only.
+- **Criterion 2: neither run hits.** Both chose code points with no normalization, the reading the text took after PR #4. On the 72 inputs of the test set, the 23 vector inputs included, each implementation's result equals the Rust result (`n1/results.json`).
+- **The test set could separate the readings.** Five other readings, written as a check after the runs (a rough grapheme segmentation; NFC, NFD or NFKC before replacement; Unicode lowercasing), each differ from the Rust result on some inputs. The grapheme reading differs on 12 hit-category inputs, and the NFC-first reading on 9. On the 23 vector inputs, the grapheme reading differs on none.
+- **Other readings found.** Both runs: Unicode lowercasing (the Kelvin sign), a trailing `/`, trimming whitespace, whether any string is valid input, and whether an unpaired surrogate or a repeated `repo` key is invalid input. Fable only: other separators such as `\`, and a length limit on names. Opus only: a `local:` prefix. Whether the current text and vectors decide each of these is checked when L1–L2 are redone.
+- **Outcome, as pre-registered:** both runs hit, so L1–L2's operations are re-implemented blind, by Fable.
+- **What this shows about the method:** the reading was found in the readings lists, and not by the implementations disagreeing: both writers chose the reading the Rust uses. So when the blind runner agrees with the Rust, that agreement doesn't show a reading is pinned. Each reading in a blind writer's list needs a vector that separates it, whether or not the two runners disagree.
+- **Cost:** the Fable run used about 63,000 tokens in 86 seconds; the Opus run about 81,000 tokens in 226 seconds. These are counts from one run each.
+- **Not kept in the repository:** the two `model_short.py` files, the generator of the test set and the Rust harness. They are Python and a scratch crate, and §5.4 puts Python only under `scripts/`. `results.json` holds every input and every output.
