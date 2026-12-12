@@ -1,0 +1,46 @@
+{
+  "op": "id.parse-package-ref",
+  "vectors": [
+    {
+      "id": "valid-package-ref",
+      "rules": [
+        "id.package-ref",
+        "id.name",
+        "version.syntax"
+      ],
+      "input": {
+        "text": "planted-v1@1.0"
+      },
+      "expected": {
+        "outcome": "accept",
+        "package": "planted-v1",
+        "version": "1.0"
+      }
+    },
+    {
+      "id": "two-at-signs-rejected",
+      "rules": [
+        "id.package-ref"
+      ],
+      "input": {
+        "text": "planted@v1@1.0"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "bad-version-rejected",
+      "rules": [
+        "id.package-ref",
+        "version.syntax"
+      ],
+      "input": {
+        "text": "planted-v1@01.0"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    }
+  ]
+}

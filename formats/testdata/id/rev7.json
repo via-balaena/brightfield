@@ -162,6 +162,19 @@
       "expected": {
         "outcome": "reject"
       }
+    },
+    {
+      "id": "seven-hex-digits",
+      "rules": [
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "revision": "a1b2c3d"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.rev7, point 1."
     }
   ]
 }

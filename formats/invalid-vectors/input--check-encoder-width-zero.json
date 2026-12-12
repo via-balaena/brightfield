@@ -1,0 +1,1 @@
+{"op": "dict.check-encoder", "vectors": [{"id": "a", "rules": ["dict.encoder"], "input": {"text": "{\"arch\": \"relu\", \"subtract_b_dec\": false}", "width": 0}, "expected": {"outcome": "accept"}}]}

@@ -475,6 +475,54 @@ pub const RETIRED: &[Retired] = &[
         version: "v0.19",
         was: r#"- **VRAM:**"#,
     },
+    Retired {
+        finding: "P1-6a, owner 2026-12-11",
+        pattern: r#"input_normalization"#,
+        version: "v0.21",
+        was: r#"  - `input_normalization`: method and constants, or null;"#,
+    },
+    Retired {
+        finding: "P1-6a, owner 2026-12-11",
+        pattern: r#"normalized inputs"#,
+        version: "v0.21",
+        was: r#"The dictionary's reconstruction error stays in `h'` untouched, so every measured effect comes from the targeted feature, not from swapping in an approximate reconstruction. Tests verify this for every dictionary architecture, including non-unit-norm decoders and normalized inputs."#,
+    },
+    Retired {
+        finding: "P1-6a, owner 2026-12-11",
+        pattern: r#"scale the correction back"#,
+        version: "v0.21",
+        was: r#"**Input normalization:** if the dictionary was trained on normalized activations (e.g. scaled to a fixed norm), compute `a_i` on the normalized input and scale the correction back to the model's activation space before applying it. The dictionary manifest records the normalization so this is automatic."#,
+    },
+    Retired {
+        finding: "P0-1, owner 2026-12-11",
+        pattern: r#"per-token threshold"#,
+        version: "v0.21",
+        was: r#"  - `encoder`: everything needed to run the encoder exactly: activation function; `k` for TopK; for BatchTopK, the batch-level `k` used in training and the per-token threshold used at inference; JumpReLU threshold handling;"#,
+    },
+    Retired {
+        finding: "P0-6a, owner 2026-12-11",
+        pattern: r#"`pre_tokenizer`, and `added_tokens` sections"#,
+        version: "v0.21",
+        was: r#"| `tokenizer_hash` | SHA-256 of the canonical JSON (§B.3) of the tokenizer's `model` (vocabulary and merges), `normalizer`, `pre_tokenizer`, and `added_tokens` sections from `tokenizer.json`. Chat templates and other configuration are excluded, since they don't change how text is tokenized. Null for synthetic models. |"#,
+    },
+    Retired {
+        finding: "P1-3a, owner 2026-12-11",
+        pattern: r#"`sparsity` \(each feature"#,
+        version: "v0.21",
+        was: r#"- `generator.json`: `n_features`, `d` (activation dimension), `sparsity` (each feature's independent probability of being active per sample), `magnitude` (distribution of active values: `{"kind": "uniform", "low", "high"}` or `{"kind": "exponential", "mean"}`), `noise_std` (Gaussian noise added to each activation), `n_samples`, `samples_per_document` (consecutive samples grouped into a pseudo-document, so document-level rules apply), and `seed`."#,
+    },
+    Retired {
+        finding: "I-6",
+        pattern: r#"Tensor names\*\* \(normative\)"#,
+        version: "v0.21",
+        was: r#"- **Tensor names** (normative): `W_enc` `[d_in, width]`, `b_enc` `[width]`, `W_dec` `[width, d_out]`, `b_dec` `[d_out]`; plus `threshold` `[width]` for `jumprelu`. Crosscoders read the concatenation `[h_A; h_B]`, so their encoder is `W_enc` `[2·d_in, width]` with `b_enc` `[width]`, and they store per-model decoders as `W_dec.A`, `W_dec.B`, `b_dec.A`, `b_dec.B`. The weights hash (§B.4.2) is computed over exactly these tensors."#,
+    },
+    Retired {
+        finding: "owner 2026-12-11 (schemas and validators)",
+        pattern: r#"checks any output against the schemas"#,
+        version: "v0.21",
+        was: r#"- **Conformance:** `formats/` holds the conformance vectors and the JSON Schemas (§B.13). `brightfield validate <path>` checks any output against the schemas."#,
+    },
 ];
 
 /// Values compare as written, except that a comma between digits is a thousands separator

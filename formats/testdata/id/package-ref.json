@@ -175,6 +175,64 @@
       "expected": {
         "outcome": "reject"
       }
+    },
+    {
+      "id": "name-ending-in-hyphen",
+      "rules": [
+        "id.package-ref",
+        "id.name"
+      ],
+      "input": {
+        "text": "planted-@1.0"
+      },
+      "expected": {
+        "outcome": "accept",
+        "package": "planted-",
+        "version": "1.0"
+      },
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.name, point 1."
+    },
+    {
+      "id": "no-at-sign",
+      "rules": [
+        "id.package-ref"
+      ],
+      "input": {
+        "text": "bad"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.package-ref, point 1."
+    },
+    {
+      "id": "version-zero-zero",
+      "rules": [
+        "id.package-ref"
+      ],
+      "input": {
+        "text": "planted-v1@0.0"
+      },
+      "expected": {
+        "outcome": "accept",
+        "package": "planted-v1",
+        "version": "0.0"
+      },
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.package-ref, point 2."
+    },
+    {
+      "id": "name-with-trailing-newline",
+      "rules": [
+        "id.package-ref",
+        "id.name"
+      ],
+      "input": {
+        "text": "planted\n@1.0"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "A newline is not in a name."
     }
   ]
 }

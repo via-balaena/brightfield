@@ -105,7 +105,7 @@ impl Arch {
         }
     }
 
-    fn from_name(s: &str) -> Option<Self> {
+    pub fn from_name(s: &str) -> Option<Self> {
         [Self::Relu, Self::TopK, Self::BatchTopK, Self::JumpRelu]
             .into_iter()
             .find(|a| a.as_str() == s)

@@ -1,0 +1,1154 @@
+{
+  "op": "dict.check-tensors",
+  "vectors": [
+    {
+      "id": "relu-f32",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "relu",
+        "objective": "reconstruct",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 3,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              3,
+              4
+            ]
+          },
+          "b_enc": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "b_dec": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "relu-bf16",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "relu",
+        "objective": "reconstruct",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 3,
+        "tensors": {
+          "W_enc": {
+            "dtype": "BF16",
+            "shape": [
+              3,
+              4
+            ]
+          },
+          "b_enc": {
+            "dtype": "BF16",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec": {
+            "dtype": "BF16",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "b_dec": {
+            "dtype": "BF16",
+            "shape": [
+              3
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "diff-like-reconstruct",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "topk",
+        "objective": "diff",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 3,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              3,
+              4
+            ]
+          },
+          "b_enc": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "b_dec": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "mixed-dtypes",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "relu",
+        "objective": "reconstruct",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 3,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              3,
+              4
+            ]
+          },
+          "b_enc": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "b_dec": {
+            "dtype": "BF16",
+            "shape": [
+              3
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "All tensors have one dtype."
+    },
+    {
+      "id": "f16",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "relu",
+        "objective": "reconstruct",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 3,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F16",
+            "shape": [
+              3,
+              4
+            ]
+          },
+          "b_enc": {
+            "dtype": "F16",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec": {
+            "dtype": "F16",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "b_dec": {
+            "dtype": "F16",
+            "shape": [
+              3
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "Only F32 and BF16."
+    },
+    {
+      "id": "lowercase-dtype",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "relu",
+        "objective": "reconstruct",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 3,
+        "tensors": {
+          "W_enc": {
+            "dtype": "f32",
+            "shape": [
+              3,
+              4
+            ]
+          },
+          "b_enc": {
+            "dtype": "f32",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec": {
+            "dtype": "f32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "b_dec": {
+            "dtype": "f32",
+            "shape": [
+              3
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "Dtype names are safetensors names, as written."
+    },
+    {
+      "id": "extra-tensor",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "relu",
+        "objective": "reconstruct",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 3,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              3,
+              4
+            ]
+          },
+          "b_enc": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "b_dec": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          },
+          "W_dec_norm": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "An extra tensor is rejected, not ignored or hashed."
+    },
+    {
+      "id": "missing-tensor",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "relu",
+        "objective": "reconstruct",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 3,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              3,
+              4
+            ]
+          },
+          "b_enc": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "w-enc-transposed",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "relu",
+        "objective": "reconstruct",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 3,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "b_enc": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "b_dec": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "W_enc is [d_in, width]."
+    },
+    {
+      "id": "no-tensors",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "relu",
+        "objective": "reconstruct",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 3,
+        "tensors": {}
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "jumprelu-threshold-per-feature",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "jumprelu",
+        "objective": "reconstruct",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 3,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              3,
+              4
+            ]
+          },
+          "b_enc": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "b_dec": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          },
+          "threshold": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "jumprelu-without-threshold",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "jumprelu",
+        "objective": "reconstruct",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 3,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              3,
+              4
+            ]
+          },
+          "b_enc": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "b_dec": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "jumprelu-threshold-one",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "jumprelu",
+        "objective": "reconstruct",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 3,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              3,
+              4
+            ]
+          },
+          "b_enc": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "b_dec": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          },
+          "threshold": {
+            "dtype": "F32",
+            "shape": [
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "batchtopk-threshold-one",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "batchtopk",
+        "objective": "reconstruct",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 3,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              3,
+              4
+            ]
+          },
+          "b_enc": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "b_dec": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          },
+          "threshold": {
+            "dtype": "F32",
+            "shape": [
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "batchtopk-threshold-rank-0",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "batchtopk",
+        "objective": "reconstruct",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 3,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              3,
+              4
+            ]
+          },
+          "b_enc": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "b_dec": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          },
+          "threshold": {
+            "dtype": "F32",
+            "shape": []
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "BatchTopK's threshold has shape [1], not the rank-0 shape []."
+    },
+    {
+      "id": "batchtopk-threshold-per-feature",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "batchtopk",
+        "objective": "reconstruct",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 3,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              3,
+              4
+            ]
+          },
+          "b_enc": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "b_dec": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          },
+          "threshold": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "topk-with-threshold",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "topk",
+        "objective": "reconstruct",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 3,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              3,
+              4
+            ]
+          },
+          "b_enc": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "b_dec": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          },
+          "threshold": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "crosscode",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "relu",
+        "objective": "crosscode",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 3,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              6,
+              4
+            ]
+          },
+          "b_enc": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec.A": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "W_dec.B": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "b_dec.A": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          },
+          "b_dec.B": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "crosscode-w-enc-not-doubled",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "relu",
+        "objective": "crosscode",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 3,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              3,
+              4
+            ]
+          },
+          "b_enc": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec.A": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "W_dec.B": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "b_dec.A": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          },
+          "b_dec.B": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "A crosscoder's W_enc reads [h_A; h_B], so its first dimension is 2·d_in."
+    },
+    {
+      "id": "crosscode-single-decoder",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "relu",
+        "objective": "crosscode",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 3,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              6,
+              4
+            ]
+          },
+          "b_enc": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "b_dec": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "transcode-d-out-differs",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "relu",
+        "objective": "transcode",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 5,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              3,
+              4
+            ]
+          },
+          "b_enc": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              5
+            ]
+          },
+          "b_dec": {
+            "dtype": "F32",
+            "shape": [
+              5
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "reconstruct-d-out-differs",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "relu",
+        "objective": "reconstruct",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 5,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              3,
+              4
+            ]
+          },
+          "b_enc": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              5
+            ]
+          },
+          "b_dec": {
+            "dtype": "F32",
+            "shape": [
+              5
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "note": "The rule doesn't require d_in = d_out."
+    },
+    {
+      "id": "crosscode-twice-d-in-above-the-integer-limit",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "relu",
+        "objective": "crosscode",
+        "width": 1,
+        "d_in": 5000000000000000,
+        "d_out": 1,
+        "tensors": {}
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.6.md, dict.tensors, point 2."
+    },
+    {
+      "id": "crosscode-jumprelu-threshold",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "jumprelu",
+        "objective": "crosscode",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 3,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              6,
+              4
+            ]
+          },
+          "b_enc": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec.A": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "W_dec.B": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "b_dec.A": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          },
+          "b_dec.B": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          },
+          "threshold": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "note": "The threshold rule applies to every objective."
+    },
+    {
+      "id": "crosscode-jumprelu-without-threshold",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "jumprelu",
+        "objective": "crosscode",
+        "width": 4,
+        "d_in": 3,
+        "d_out": 3,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              6,
+              4
+            ]
+          },
+          "b_enc": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          },
+          "W_dec.A": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "W_dec.B": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "b_dec.A": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          },
+          "b_dec.B": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "The threshold rule applies to every objective."
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"op": "dict.weights-hash", "vectors": [{"id": "a", "rules": ["dict.weights-hash"], "input": {"encoder": {"arch": "relu", "subtract_b_dec": false}, "tensors": [{"name": "b_enc", "dtype": "F16", "shape": [2], "data": "0000803f"}]}, "expected": {"outcome": "accept"}}]}

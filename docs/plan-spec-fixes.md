@@ -55,10 +55,10 @@ Where everything else lives:
 
 ### L3 — Schemas of the content that gets hashed
 - **Findings:** P0-1, P1-6a, P0-5, P1-7, P0-4a, N4, N14, P1-2a, P1-3a, P0-6a with N8, and I-6.
-- **A rule L1 changed:** §7.2's `hash12` covers the encoder and normalization settings (P0-20). It gets its ID and vectors here.
-- **From L2:** Matryoshka's prefix sizes are recorded in the manifest, outside the hashed `encoder` (P0-9). A hashed setting whose value is an array is stored as a tensor, not in JSON, and the schemas say which settings are f32 (N5). Whether JSON Schema's `integer` accepts `1.0`, which rule `json.integer` rejects, hasn't been checked.
-- **Target models:** §B.4.4 defines hooks for layers that apply attention and then an MLP. It doesn't say whether a mixture-of-experts layer, with a router and several experts, is one, and no hook names one expert's output or the router's choices (question T1). The hook rules are L2's text, so they change through L2's version bump inside this layer's PR. Whether the schemas need a dtype name for NVFP4 depends on question T3.
-- **Questions:** T1, and T3's effect on dtype names.
+- **A rule L1 changed:** §7.2's `hash12` covered the encoder and normalization settings (P0-20). It gets its ID and vectors here, and the format loses its normalization settings (P1-6a).
+- **From L2:** Matryoshka's prefix sizes are recorded in the manifest, outside the hashed `encoder` (P0-9). A hashed setting whose value is an array is stored as a tensor, not in JSON, and the schemas say which settings are f32 (N5). JSON Schema's `integer` accepts `1.0`, which rule `json.integer` rejects (the 2020-12 text, and the vectors `cargo xtask schemas` lists for the `jsonschema` crate), so the validator decides (§B.13). No hashed object holds an f32 value after L3 (rules `dict.encoder` and `synth.config`).
+- **Target models:** §B.4.4 defines hooks for layers that apply attention and then an MLP. It doesn't say whether a mixture-of-experts layer, with a router and several experts, is one, and no hook names one expert's output or the router's choices (question T1). The hook rules are L2's text, so they change through L2's version bump inside this layer's PR. Whether the schemas need a dtype name for NVFP4 depends on question T3. Both were decided at L3's start (`docs/open-questions.md`): T1 by rule `hook.moe-block`, and T3's part by adding no dtype name, which moves T3 to L6.
+- **Questions:** T1, and T3's effect on dtype names (both decided, above).
 - **Referents:**
   - JSON Schemas, with valid and invalid instances.
   - Equivalence vectors: the same dictionary written differently gives the same hash.
@@ -95,7 +95,8 @@ Where everything else lives:
   - Comparability vectors: (key A, key B, operation) → accept, warn or refuse.
   - Per-document gate vectors.
   - The secrets-redaction test from Phase 0's acceptance criteria.
-- **Open items:** I-14.
+- **Open items:** I-14, I-15, I-16.
+- **From L3:** manifests get schemas in `formats/schemas/`, and §B.13's sentence about that folder names them.
 - **Questions:** U2, T2, T3.
 
 ### L7 — Phase 0 remainder: core, model wrapper, candle-mi facts
@@ -120,6 +121,7 @@ Where everything else lives:
   - Findings: P1-13b, P1-14, P1-15, P1-18, P2b-1, P2b-2, P1-5, P2a-14, P2a-10a, P2a-11, P2a-12, P2a-16, P2a-6a, E-7, A-13, P1-10b, P2a-13, and whether FVF's `##fvf_version` and its sidecar's `format_version` must agree.
   - Rules L1 changed, which get their IDs and vectors here: where `COV_A` and `COV_B` come from (P2a-5), and the `null` examples (P2b-12).
   - From L2: `hook.synthetic`'s vectors, with the store format's schema; I-10, I-11 and I-13.
+  - From L3: I-17.
   - Referents:
     - fixture stores and maps;
     - FVF round trips with hostile LABEL and INFO text;
@@ -135,7 +137,7 @@ Where everything else lives:
   - Before any run, a pre-registration file is committed, with its hash.
   - Then review checkpoint 1 (before Phase 2a).
 - **L10 — Phase 2a statistics.**
-  - Findings: P1-6b, P2a-2, P2a-3, P2a-4, P2a-15, P2a-20, P2a-21, P2a-10b, P2a-7b.
+  - Findings: P2a-2, P2a-3, P2a-4, P2a-15, P2a-20, P2a-21, P2a-10b, P2a-7b. P1-6b's question was removed at L3 by P1-6a's decision: a dictionary holds no input normalization.
   - A rule L1 changed, which gets its ID and vectors here: flag `A` uses ≥ (P2a-18).
   - Questions: S1–S3, S23, U3, U4.
   - Then review checkpoint 2 (before Phase 2b).
@@ -167,12 +169,15 @@ L1's inventory of values the spec states in more than one place found I-1 to I-6
 | I-6 | §B.6.3 says the weights hash is computed over exactly the listed tensors; §B.4.2 also hashes the encoder and normalization settings | L3 |
 | I-7 | §8's knockout example reads `prompts/panel.jsonl`; the §5 tree keeps prompt panels in `panels/` | L9 |
 | I-8 | §8's bench example writes to `bench/results`, inside the directory of truth-set packages; §11 checks results into `docs/bench/` | L12 |
-| I-9 | §B.13 counts a vector only when `brightfield-formats` and the Python reference both compute it, and gives `brightfield-formats` no dependency on models or GPUs. How §B.4.4's five model hook rules get referents is open | L7 |
+| I-9 | §B.13 counts a vector only when `brightfield-formats` and the Python reference both compute it, and gives `brightfield-formats` no dependency on models or GPUs. How §B.4.4's five model hook rules get referents is open. Rule `hook.moe-block` reads two ways: if the tokens each expert is given count as a different tensor from the router's, every routed block is unsupported | L7 |
 | I-10 | §B.6.1's `features.parquet` stores `index` as u32; §B.4 allows a width up to 2^53 − 1 | L8 |
 | I-11 | §6.5.4 patches residual-stream hooks or the tensors components add to the residual stream; `mlp_in`, the MLP's input after its norm (§B.4.4), is neither | L8 |
 | I-12 | §5, §8 and §11 name the toy package's directory `bench/toy-v0`; §B.12.1 names a package's directory `planted-v1.bench/` | L12 |
 | I-13 | §B.6.2 names store tensors `L<layer>.<hook>` without saying the layer is written as a §B.4 number | L8 |
 | I-14 | §7.6 warns when compared outputs differ in quantization; §13 says quantized results are never mixed with unquantized ones; §B.9 says outputs with different quantization are not merged into one aggregate without being marked | L6 |
+| I-15 | P1-6a's decision makes `decoder_unit_norm` false when constants are folded into a dictionary's tensors; §B.6.3's manifest lists `decoder_unit_norm` as a bool without saying so | L6 |
+| I-16 | A dictionary's `dict_id` holds its `arch` (§B.4.2), and so does its `encoder` (§B.6.3); no rule says the two agree. §B.6.3 says the manifest has no top-level `arch` key, but not what a reader does with one, or whether P0-1's decision, "`arch` lives only inside `encoder`", also rules out an `arch` key elsewhere in the manifest | L6 |
+| I-17 | §B.6.1's `examples.parquet` has a `token_pos` column with no definition; rule `store.token-pos` covers activation stores only | L8 |
 
 ## Verification (each layer)
 

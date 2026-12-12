@@ -714,6 +714,103 @@
       "expected": {
         "outcome": "reject"
       }
+    },
+    {
+      "id": "scalar-at-depth-33",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.3.md, json.canonical, point 1a."
+    },
+    {
+      "id": "empty-array-at-depth-32",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"
+      },
+      "expected": {
+        "canonical": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+        "outcome": "accept"
+      },
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.3.md, json.canonical, point 1b."
+    },
+    {
+      "id": "precomposed-and-decomposed-names",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"\u00e9\":1,\"e\u0301\":2}"
+      },
+      "expected": {
+        "canonical": "{\"e\u0301\":2,\"\u00e9\":1}",
+        "outcome": "accept"
+      },
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.3.md, json.canonical, point 2b."
+    },
+    {
+      "id": "names-above-the-surrogates-and-beyond-the-bmp",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"\ue000\":1,\"\ud800\udc00\":2}"
+      },
+      "expected": {
+        "canonical": "{\"\ud800\udc00\":2,\"\ue000\":1}",
+        "outcome": "accept"
+      },
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.3.md, json.canonical, point 3."
+    },
+    {
+      "id": "minus-underflow",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "-1e-400"
+      },
+      "expected": {
+        "canonical": "0",
+        "outcome": "accept"
+      },
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.3.md, json.canonical, point 4."
+    },
+    {
+      "id": "control-escape-uppercase-in",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "\"\\u001F\""
+      },
+      "expected": {
+        "canonical": "\"\\u001f\"",
+        "outcome": "accept"
+      },
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.3.md, json.canonical, point 5a."
+    },
+    {
+      "id": "escaped-solidus-and-delete",
+      "rules": [
+        "json.canonical"
+      ],
+      "input": {
+        "text": "\"\\/\u007f\""
+      },
+      "expected": {
+        "canonical": "\"/\u007f\"",
+        "outcome": "accept"
+      },
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.3.md, json.canonical, point 5b."
     }
   ]
 }

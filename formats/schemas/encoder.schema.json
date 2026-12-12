@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A dictionary's encoder (SPEC.md §B.6.3, rule dict.encoder)",
+  "$comment": "A hashed object (rule json.hashed-object). This schema can't check that k is at most the dictionary's width, or that an integer is written as rule json.integer says: brightfield-formats' validator decides (§B.13).",
+  "type": "object",
+  "required": [
+    "arch",
+    "subtract_b_dec"
+  ],
+  "properties": {
+    "arch": {
+      "enum": [
+        "relu",
+        "topk",
+        "batchtopk",
+        "jumprelu"
+      ]
+    },
+    "subtract_b_dec": {
+      "type": "boolean"
+    },
+    "k": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    }
+  },
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "arch": {
+        "const": "topk"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "k"
+    ]
+  },
+  "else": {
+    "not": {
+      "required": [
+        "k"
+      ]
+    }
+  }
+}

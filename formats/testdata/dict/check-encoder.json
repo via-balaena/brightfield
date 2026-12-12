@@ -1,0 +1,569 @@
+{
+  "op": "dict.check-encoder",
+  "vectors": [
+    {
+      "id": "topk",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"arch\": \"topk\", \"subtract_b_dec\": false, \"k\": 32}",
+        "width": 16384
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "{\"arch\":\"topk\",\"k\":32,\"subtract_b_dec\":false}"
+      }
+    },
+    {
+      "id": "relu-keys-out-of-order",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"subtract_b_dec\": true, \"arch\": \"relu\"}",
+        "width": 16384
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "{\"arch\":\"relu\",\"subtract_b_dec\":true}"
+      },
+      "note": "The canonical form sorts the keys."
+    },
+    {
+      "id": "jumprelu",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"arch\": \"jumprelu\", \"subtract_b_dec\": true}",
+        "width": 4096
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "{\"arch\":\"jumprelu\",\"subtract_b_dec\":true}"
+      }
+    },
+    {
+      "id": "batchtopk",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"arch\": \"batchtopk\", \"subtract_b_dec\": false}",
+        "width": 4096
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "{\"arch\":\"batchtopk\",\"subtract_b_dec\":false}"
+      },
+      "note": "BatchTopK's training k isn't an encoder key."
+    },
+    {
+      "id": "k-equals-width",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"arch\":\"topk\",\"subtract_b_dec\":false,\"k\":8}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "{\"arch\":\"topk\",\"k\":8,\"subtract_b_dec\":false}"
+      },
+      "note": "k may be as large as width."
+    },
+    {
+      "id": "k-and-width-at-the-integer-limit",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"arch\":\"topk\",\"subtract_b_dec\":false,\"k\":9007199254740991}",
+        "width": 9007199254740991
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "{\"arch\":\"topk\",\"k\":9007199254740991,\"subtract_b_dec\":false}"
+      }
+    },
+    {
+      "id": "k-above-width",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"arch\":\"topk\",\"subtract_b_dec\":false,\"k\":9}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "k-zero",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"arch\":\"topk\",\"subtract_b_dec\":false,\"k\":0}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "k-negative",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"arch\":\"topk\",\"subtract_b_dec\":false,\"k\":-1}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "k-with-fraction-zero",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object",
+        "json.integer"
+      ],
+      "input": {
+        "text": "{\"arch\":\"topk\",\"subtract_b_dec\":false,\"k\":4.0}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "4.0 has the value of an integer but not its form (rule json.integer)."
+    },
+    {
+      "id": "k-with-exponent",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object",
+        "json.integer"
+      ],
+      "input": {
+        "text": "{\"arch\":\"topk\",\"subtract_b_dec\":false,\"k\":4e0}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "k-string",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"arch\":\"topk\",\"subtract_b_dec\":false,\"k\":\"4\"}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "topk-without-k",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"arch\":\"topk\",\"subtract_b_dec\":false}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "No default k."
+    },
+    {
+      "id": "no-subtract-b-dec",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"arch\":\"relu\"}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "subtract_b_dec has no default (rule json.hashed-object)."
+    },
+    {
+      "id": "subtract-b-dec-number",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"arch\":\"relu\",\"subtract_b_dec\":0}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "subtract-b-dec-string",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"arch\":\"relu\",\"subtract_b_dec\":\"false\"}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "no-arch",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"subtract_b_dec\":false}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "arch-uppercase",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"arch\":\"TopK\",\"subtract_b_dec\":false,\"k\":4}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "Not of id.arch's form, so malformed rather than unsupported."
+    },
+    {
+      "id": "arch-starting-with-a-digit",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"arch\":\"2topk\",\"subtract_b_dec\":false}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "arch-one-letter",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object",
+        "id.arch"
+      ],
+      "input": {
+        "text": "{\"arch\":\"a\",\"subtract_b_dec\":false}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      },
+      "note": "One letter is of id.arch's form."
+    },
+    {
+      "id": "arch-matryoshka",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"arch\":\"matryoshka\",\"subtract_b_dec\":false}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      },
+      "note": "A well-formed arch this appendix doesn't define."
+    },
+    {
+      "id": "unknown-arch-with-k",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"arch\":\"gated\",\"subtract_b_dec\":false,\"k\":4}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "unknown-arch-without-subtract-b-dec",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"arch\":\"gated\"}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A missing key is malformed even when the arch is unknown."
+    },
+    {
+      "id": "relu-with-k",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"arch\":\"relu\",\"subtract_b_dec\":false,\"k\":4}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      },
+      "note": "k is defined for topk only; elsewhere it is a key this appendix doesn't define for the encoder's arch."
+    },
+    {
+      "id": "relu-with-bad-k",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"arch\":\"relu\",\"subtract_b_dec\":false,\"k\":0}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "k's form is checked wherever it appears."
+    },
+    {
+      "id": "unknown-key",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"arch\":\"relu\",\"subtract_b_dec\":false,\"input_normalization\":null}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      },
+      "note": "An unknown key in a hashed object is rejected, not ignored."
+    },
+    {
+      "id": "unknown-key-and-missing-key",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"arch\":\"relu\",\"input_normalization\":null}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "Malformed is found before unsupported."
+    },
+    {
+      "id": "duplicate-key",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"arch\":\"relu\",\"arch\":\"relu\",\"subtract_b_dec\":false}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "not-json",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"arch\":\"relu\",\"subtract_b_dec\":false,}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "array",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "[\"relu\", false]",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "empty-object",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{}",
+        "width": 8
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "arch-with-trailing-newline",
+      "rules": [
+        "dict.encoder",
+        "id.arch"
+      ],
+      "input": {
+        "text": "{\"arch\": \"relu\\n\", \"subtract_b_dec\": true}",
+        "width": 4
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A newline is not a lowercase ASCII letter or digit."
+    },
+    {
+      "id": "topk-arch-with-trailing-newline",
+      "rules": [
+        "dict.encoder",
+        "id.arch"
+      ],
+      "input": {
+        "text": "{\"arch\": \"topk\\n\", \"subtract_b_dec\": false, \"k\": 2}",
+        "width": 4
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A newline is not a lowercase ASCII letter or digit."
+    },
+    {
+      "id": "unknown-arch-with-bad-k",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"arch\": \"gated\", \"subtract_b_dec\": false, \"k\": 0}",
+        "width": 4
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A malformed k is malformed even when the arch is unsupported: malformed wins."
+    },
+    {
+      "id": "unknown-key-beyond-f64",
+      "rules": [
+        "json.hashed-object",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"arch\": \"relu\", \"subtract_b_dec\": false, \"x\": 1e400}",
+        "width": 4
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "The unknown key's value breaks rule json.canonical, so the object is malformed before the key is unsupported."
+    },
+    {
+      "id": "unknown-key-nested-too-deep",
+      "rules": [
+        "json.hashed-object",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"arch\": \"relu\", \"subtract_b_dec\": false, \"x\": [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}",
+        "width": 4
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "The unknown key's value is nested 33 deep, counting the encoder as 1: malformed before unsupported."
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"op": "json.format-number", "vectors": [{"id": "a", "rules": ["json.f32-exact"], "input": {"bits": "3DCCCCCD"}, "expected": {"outcome": "accept"}}]}

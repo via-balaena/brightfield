@@ -1,0 +1,249 @@
+{
+  "op": "id.parse-feature",
+  "vectors": [
+    {
+      "id": "single-model-spec-example",
+      "rules": [
+        "id.feature",
+        "id.model-ref",
+        "id.site",
+        "hook.resid-post",
+        "id.dict-id",
+        "id.arch",
+        "id.width",
+        "id.hash12",
+        "id.index"
+      ],
+      "input": {
+        "text": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-3f9a1c08b2d4:4821"
+      },
+      "expected": {
+        "outcome": "accept",
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 12,
+        "hook": "resid_post",
+        "arch": "topk",
+        "width": 16384,
+        "seed": 42,
+        "hash12": "3f9a1c08b2d4",
+        "index": 4821
+      }
+    },
+    {
+      "id": "two-model-spec-example",
+      "rules": [
+        "id.feature",
+        "id.width"
+      ],
+      "input": {
+        "text": "smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s42-9c0d1e5a7f31:17"
+      },
+      "expected": {
+        "outcome": "accept",
+        "models": [
+          {
+            "model_short": "smollm2-135m",
+            "rev7": "12ab34c"
+          },
+          {
+            "model_short": "smollm2-135m-instruct",
+            "rev7": "56de78f"
+          }
+        ],
+        "layer": 6,
+        "hook": "resid_post",
+        "arch": "topk",
+        "width": 4096,
+        "seed": 42,
+        "hash12": "9c0d1e5a7f31",
+        "index": 17
+      }
+    },
+    {
+      "id": "dict-ref-synthetic-non-k-width",
+      "rules": [
+        "id.feature",
+        "id.site",
+        "hook.synthetic",
+        "id.width"
+      ],
+      "input": {
+        "text": "toy-case@abcdef0/0.synthetic/jumprelu-16000-s0-0123456789ab"
+      },
+      "expected": {
+        "outcome": "accept",
+        "models": [
+          {
+            "model_short": "toy-case",
+            "rev7": "abcdef0"
+          }
+        ],
+        "layer": 0,
+        "hook": "synthetic",
+        "arch": "jumprelu",
+        "width": 16000,
+        "seed": 0,
+        "hash12": "0123456789ab",
+        "index": null
+      }
+    },
+    {
+      "id": "synthetic-nonzero-layer-malformed",
+      "rules": [
+        "id.site",
+        "hook.synthetic"
+      ],
+      "input": {
+        "text": "toy@abcdef0/1.synthetic/relu-1k-s0-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "leading-zero-layer-malformed-not-reserved",
+      "rules": [
+        "id.site",
+        "id.number"
+      ],
+      "input": {
+        "text": "toy@abcdef0/01.resid_post/relu-1k-s0-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "exact-1024-without-k-malformed",
+      "rules": [
+        "id.width"
+      ],
+      "input": {
+        "text": "toy@abcdef0/0.resid_pre/relu-16384-s0-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "width-k-overflow-malformed",
+      "rules": [
+        "id.width",
+        "id.number"
+      ],
+      "input": {
+        "text": "toy@abcdef0/0.resid_pre/relu-8796093022208k-s0-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "unknown-hook-unsupported",
+      "rules": [
+        "id.site"
+      ],
+      "input": {
+        "text": "toy@abcdef0/0.attn_scores/relu-1k-s0-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "reserved-site-unsupported",
+      "rules": [
+        "id.site-reserved"
+      ],
+      "input": {
+        "text": "toy@abcdef0/6.mlp_in-6.mlp_out/relu-1k-s0-0123456789ab:1023"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "unknown-arch-unsupported",
+      "rules": [
+        "id.arch"
+      ],
+      "input": {
+        "text": "toy@abcdef0/0.mlp_out/gated-1k-s0-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "unsupported-hook-with-index-out-of-bounds-is-malformed",
+      "rules": [
+        "id.site",
+        "id.index"
+      ],
+      "input": {
+        "text": "toy@abcdef0/0.attn_scores/relu-1k-s0-0123456789ab:1024"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "short-form-malformed",
+      "rules": [
+        "id.feature"
+      ],
+      "input": {
+        "text": ":17"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "all-remaining-hooks-accepted",
+      "rules": [
+        "hook.resid-pre",
+        "hook.attn-out",
+        "hook.mlp-in",
+        "hook.mlp-out"
+      ],
+      "input": {
+        "text": "m@0000000~m@0000000/0.mlp_in/batchtopk-1-s0-000000000000:0"
+      },
+      "expected": {
+        "outcome": "accept",
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "0000000"
+          },
+          {
+            "model_short": "m",
+            "rev7": "0000000"
+          }
+        ],
+        "layer": 0,
+        "hook": "mlp_in",
+        "arch": "batchtopk",
+        "width": 1,
+        "seed": 0,
+        "hash12": "000000000000",
+        "index": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,212 @@
+{
+  "op": "dict.check-tensors",
+  "vectors": [
+    {
+      "id": "reconstruct-jumprelu-valid",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "jumprelu",
+        "objective": "reconstruct",
+        "width": 16,
+        "d_in": 8,
+        "d_out": 8,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              8,
+              16
+            ]
+          },
+          "b_enc": {
+            "dtype": "F32",
+            "shape": [
+              16
+            ]
+          },
+          "W_dec": {
+            "dtype": "F32",
+            "shape": [
+              16,
+              8
+            ]
+          },
+          "b_dec": {
+            "dtype": "F32",
+            "shape": [
+              8
+            ]
+          },
+          "threshold": {
+            "dtype": "F32",
+            "shape": [
+              16
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "crosscode-batchtopk-bf16-valid",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "batchtopk",
+        "objective": "crosscode",
+        "width": 32,
+        "d_in": 8,
+        "d_out": 8,
+        "tensors": {
+          "W_enc": {
+            "dtype": "BF16",
+            "shape": [
+              16,
+              32
+            ]
+          },
+          "b_enc": {
+            "dtype": "BF16",
+            "shape": [
+              32
+            ]
+          },
+          "W_dec.A": {
+            "dtype": "BF16",
+            "shape": [
+              32,
+              8
+            ]
+          },
+          "W_dec.B": {
+            "dtype": "BF16",
+            "shape": [
+              32,
+              8
+            ]
+          },
+          "b_dec.A": {
+            "dtype": "BF16",
+            "shape": [
+              8
+            ]
+          },
+          "b_dec.B": {
+            "dtype": "BF16",
+            "shape": [
+              8
+            ]
+          },
+          "threshold": {
+            "dtype": "BF16",
+            "shape": [
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "mixed-dtypes-rejected",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "relu",
+        "objective": "diff",
+        "width": 16,
+        "d_in": 8,
+        "d_out": 8,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              8,
+              16
+            ]
+          },
+          "b_enc": {
+            "dtype": "BF16",
+            "shape": [
+              16
+            ]
+          },
+          "W_dec": {
+            "dtype": "F32",
+            "shape": [
+              16,
+              8
+            ]
+          },
+          "b_dec": {
+            "dtype": "F32",
+            "shape": [
+              8
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "unexpected-threshold-on-topk-rejected",
+      "rules": [
+        "dict.tensors"
+      ],
+      "input": {
+        "arch": "topk",
+        "objective": "transcode",
+        "width": 16,
+        "d_in": 4,
+        "d_out": 8,
+        "tensors": {
+          "W_enc": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              16
+            ]
+          },
+          "b_enc": {
+            "dtype": "F32",
+            "shape": [
+              16
+            ]
+          },
+          "W_dec": {
+            "dtype": "F32",
+            "shape": [
+              16,
+              8
+            ]
+          },
+          "b_dec": {
+            "dtype": "F32",
+            "shape": [
+              8
+            ]
+          },
+          "threshold": {
+            "dtype": "F32",
+            "shape": [
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    }
+  ]
+}

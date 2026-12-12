@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A synthetic generator's generator.json (SPEC.md §B.12.4, rule synth.config)",
+  "$comment": "A hashed object (rule json.hashed-object). This schema can't check that low is at most high, or that an integer is written as rule json.integer says: brightfield-formats' validator decides (§B.13).",
+  "type": "object",
+  "required": [
+    "n_features",
+    "d",
+    "n_samples",
+    "samples_per_document",
+    "seed",
+    "noise_std",
+    "magnitude"
+  ],
+  "properties": {
+    "n_features": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "d": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "n_samples": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "samples_per_document": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "noise_std": {
+      "type": "number",
+      "minimum": 0
+    },
+    "magnitude": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "low",
+            "high"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "uniform"
+            },
+            "low": {
+              "type": "number"
+            },
+            "high": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "mean"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "exponential"
+            },
+            "mean": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "additionalProperties": false
+}

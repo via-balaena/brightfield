@@ -9,8 +9,10 @@ use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use brightfield_formats::id::{self, IdError};
+use brightfield_formats::dict::{self, EncoderError, HashedTensor, Objective, TensorInfo};
+use brightfield_formats::id::{self, Arch, IdError};
 use brightfield_formats::json as bf_json;
+use brightfield_formats::synth::{self, ConfigError};
 use brightfield_formats::version::{self, FormatVersion, VersionError};
 use serde::de::{self, Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde_json::{Map, Value, json};
@@ -18,9 +20,14 @@ use serde_json::{Map, Value, json};
 /// §B.13; the top-level object is depth 1.
 const MAX_DEPTH: usize = 32;
 
+/// `formats/<name>` in the repository, or under `BF_FORMATS_DIR` when it is set, so candidate
+/// vector files can be run before they are added.
 fn formats_dir(name: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../formats")
+    std::env::var_os("BF_FORMATS_DIR")
+        .map_or_else(
+            || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../formats"),
+            PathBuf::from,
+        )
         .join(name)
 }
 
@@ -144,6 +151,21 @@ fn load(bytes: &[u8]) -> Result<Value, Invalid> {
         return Err(("depth", format!("nested more than {MAX_DEPTH} deep")));
     }
     Ok(doc)
+}
+
+/// §B.13: a rule ID is two or more segments joined by `.`, each of lowercase ASCII letters and
+/// digits with single hyphens between words.
+fn is_rule_id(s: &str) -> bool {
+    let segment = |seg: &str| {
+        !seg.is_empty()
+            && seg.split('-').all(|word| {
+                !word.is_empty()
+                    && word
+                        .bytes()
+                        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+            })
+    };
+    s.split('.').count() >= 2 && s.split('.').all(segment)
 }
 
 /// Valid input for `version.check` (§B.2).
@@ -309,6 +331,320 @@ fn id_parse_package_ref(input: &Value) -> Value {
     }
 }
 
+/// The largest integer in JSON, 2^53 − 1 (rule `json.integer`).
+const MAX_INTEGER: u64 = (1 << 53) - 1;
+
+fn bad_input<T>(m: &str) -> Result<T, Invalid> {
+    Err(("input", m.to_owned()))
+}
+
+/// An object with exactly the keys `keys`.
+fn exact_keys<'a>(input: &'a Value, keys: &[&str]) -> Result<&'a Map<String, Value>, Invalid> {
+    match input.as_object() {
+        Some(o) if o.len() == keys.len() && keys.iter().all(|k| o.contains_key(*k)) => Ok(o),
+        _ => bad_input(&format!(
+            "input must be an object with exactly the keys {keys:?}"
+        )),
+    }
+}
+
+fn integer_in(v: &Value, lo: i64, hi: i64) -> Option<i64> {
+    v.as_i64().filter(|i| (lo..=hi).contains(i))
+}
+
+fn count(v: &Value) -> Option<u64> {
+    v.as_u64().filter(|n| (1..=MAX_INTEGER).contains(n))
+}
+
+/// A `tensors` object of `dict.check-tensors` and `synth.check`: names mapping to
+/// `{"dtype": <string>, "shape": [<integer from 0 to 2^53 − 1>, …]}`.
+fn tensor_infos(v: &Value) -> Result<Vec<TensorInfo>, Invalid> {
+    let Some(object) = v.as_object() else {
+        return bad_input("tensors must be an object");
+    };
+    object
+        .iter()
+        .map(|(name, t)| {
+            let t = exact_keys(t, &["dtype", "shape"])?;
+            let dtype = t["dtype"].as_str();
+            let shape: Option<Vec<u64>> = t["shape"].as_array().and_then(|dims| {
+                dims.iter()
+                    .map(|d| d.as_u64().filter(|d| *d <= MAX_INTEGER))
+                    .collect()
+            });
+            match (dtype, shape) {
+                (Some(dtype), Some(shape)) => Ok(TensorInfo {
+                    name: name.clone(),
+                    dtype: dtype.to_owned(),
+                    shape,
+                }),
+                _ => bad_input("a tensor needs a string dtype and a shape of integers"),
+            }
+        })
+        .collect()
+}
+
+/// Valid input for `dict.check-tensors` (§B.6.3).
+fn check_tensors_input(input: &Value) -> Result<(), Invalid> {
+    let o = exact_keys(
+        input,
+        &["arch", "objective", "width", "d_in", "d_out", "tensors"],
+    )?;
+    if o["arch"].as_str().and_then(Arch::from_name).is_none() {
+        return bad_input("arch must be one of the four arch values");
+    }
+    if o["objective"]
+        .as_str()
+        .and_then(Objective::from_name)
+        .is_none()
+    {
+        return bad_input("objective must be one of the four objective values");
+    }
+    if !["width", "d_in", "d_out"]
+        .iter()
+        .all(|k| count(&o[*k]).is_some())
+    {
+        return bad_input("width, d_in and d_out must be integers from 1 to 2^53 − 1");
+    }
+    tensor_infos(&o["tensors"]).map(|_| ())
+}
+
+/// Operation `dict.check-tensors` (§B.6.3).
+fn dict_check_tensors(input: &Value) -> Value {
+    let ok = dict::tensors_ok(
+        Arch::from_name(input["arch"].as_str().unwrap()).unwrap(),
+        Objective::from_name(input["objective"].as_str().unwrap()).unwrap(),
+        input["width"].as_u64().unwrap(),
+        input["d_in"].as_u64().unwrap(),
+        input["d_out"].as_u64().unwrap(),
+        &tensor_infos(&input["tensors"]).unwrap(),
+    );
+    if ok {
+        json!({"outcome": "accept"})
+    } else {
+        reject()
+    }
+}
+
+/// Valid input for `dict.check-encoder` (§B.6.3).
+fn check_encoder_input(input: &Value) -> Result<(), Invalid> {
+    let o = exact_keys(input, &["text", "width"])?;
+    if !o["text"].is_string() || count(&o["width"]).is_none() {
+        return bad_input("text must be a string and width an integer from 1 to 2^53 − 1");
+    }
+    Ok(())
+}
+
+/// Operation `dict.check-encoder` (§B.6.3).
+fn dict_check_encoder(input: &Value) -> Value {
+    match dict::parse_encoder(
+        input["text"].as_str().unwrap(),
+        input["width"].as_u64().unwrap(),
+    ) {
+        Ok((_, canonical)) => json!({"outcome": "accept", "canonical": canonical}),
+        Err(EncoderError::Malformed(_)) => json!({"outcome": "reject", "reason": "malformed"}),
+        Err(EncoderError::Unsupported(_)) => {
+            json!({"outcome": "reject", "reason": "unsupported"})
+        }
+    }
+}
+
+fn bytes_from_hex(s: &str) -> Option<Vec<u8>> {
+    if !s.len().is_multiple_of(2) || !s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
+        return None;
+    }
+    (0..s.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&s[i..i + 2], 16).ok())
+        .collect()
+}
+
+/// Valid input for `dict.weights-hash` (§B.4.2).
+fn weights_hash_input(input: &Value) -> Result<(), Invalid> {
+    let o = exact_keys(input, &["encoder", "tensors"])?;
+    if !o["encoder"].is_object() {
+        return bad_input("encoder must be an object");
+    }
+    let Some(tensors) = o["tensors"].as_array() else {
+        return bad_input("tensors must be an array");
+    };
+    let mut names = BTreeSet::new();
+    for t in tensors {
+        let t = exact_keys(t, &["name", "dtype", "shape", "data"])?;
+        let size = match t["dtype"].as_str() {
+            Some("F32") => 4,
+            Some("BF16") => 2,
+            _ => return bad_input("dtype must be F32 or BF16"),
+        };
+        let Some(name) = t["name"].as_str() else {
+            return bad_input("name must be a string");
+        };
+        if !names.insert(name) {
+            return bad_input("two tensors have the same name");
+        }
+        // Every dimension is read before multiplying, so a 0 anywhere gives 0 elements even when
+        // the dimensions before it overflow a u64.
+        let dims: Option<Vec<u64>> = t["shape"].as_array().and_then(|dims| {
+            dims.iter()
+                .map(|d| d.as_u64().filter(|d| *d <= MAX_INTEGER))
+                .collect()
+        });
+        let elements = dims.and_then(|dims| {
+            if dims.contains(&0) {
+                Some(0)
+            } else {
+                dims.iter().try_fold(1u64, |n, d| n.checked_mul(*d))
+            }
+        });
+        let data = t["data"].as_str().and_then(bytes_from_hex);
+        match (elements, data) {
+            (Some(n), Some(data)) if n.checked_mul(size) == Some(data.len() as u64) => {}
+            _ => return bad_input("data must be lowercase hex of the shape's size"),
+        }
+    }
+    Ok(())
+}
+
+/// Operation `dict.weights-hash` (§B.4.2).
+fn dict_weights_hash(input: &Value) -> Value {
+    let encoder = bf_json::canonicalize(&input["encoder"].to_string()).unwrap();
+    let owned: Vec<(String, String, Vec<u64>, Vec<u8>)> = input["tensors"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| {
+            (
+                t["name"].as_str().unwrap().to_owned(),
+                t["dtype"].as_str().unwrap().to_owned(),
+                t["shape"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|d| d.as_u64().unwrap())
+                    .collect(),
+                bytes_from_hex(t["data"].as_str().unwrap()).unwrap(),
+            )
+        })
+        .collect();
+    let tensors: Vec<HashedTensor<'_>> = owned
+        .iter()
+        .map(|(name, dtype, shape, data)| HashedTensor {
+            name,
+            dtype,
+            shape,
+            data,
+        })
+        .collect();
+    let hash = dict::hex(&dict::weights_hash(&tensors, &encoder));
+    json!({"outcome": "accept", "weights_hash": hash, "hash12": &hash[..12]})
+}
+
+fn small_ints(v: &Value, len: usize) -> Option<Vec<i64>> {
+    let items = v.as_array().filter(|a| a.len() == len)?;
+    items.iter().map(|i| integer_in(i, -64, 64)).collect()
+}
+
+/// The parts of a `dict.encode` input, or why it isn't valid input (§B.6.3).
+#[allow(clippy::type_complexity)]
+fn encode_parts(
+    input: &Value,
+) -> Result<
+    (
+        dict::Encoder,
+        Vec<Vec<i64>>,
+        Vec<i64>,
+        Vec<i64>,
+        Vec<i64>,
+        Vec<i64>,
+    ),
+    Invalid,
+> {
+    let Some(o) = input.as_object() else {
+        return bad_input("input must be an object");
+    };
+    let w_enc = o.get("W_enc").and_then(Value::as_array);
+    let d_in = w_enc.map_or(0, Vec::len);
+    let width = o.get("b_enc").and_then(Value::as_array).map_or(0, Vec::len);
+    if !(1..=16).contains(&d_in) || !(1..=16).contains(&width) {
+        return bad_input("d_in and width must be from 1 to 16");
+    }
+    let Some(encoder) = o.get("encoder").filter(|e| e.is_object()) else {
+        return bad_input("encoder must be an object");
+    };
+    let Ok((encoder, _)) = dict::parse_encoder(&encoder.to_string(), width as u64) else {
+        return bad_input("dict.check-encoder must accept encoder");
+    };
+    let threshold_len = match encoder.arch {
+        Arch::JumpRelu => Some(width),
+        Arch::BatchTopK => Some(1),
+        Arch::Relu | Arch::TopK => None,
+    };
+    let mut keys = vec!["encoder", "W_enc", "b_enc", "b_dec", "x"];
+    if threshold_len.is_some() {
+        keys.push("threshold");
+    }
+    exact_keys(input, &keys)?;
+    let rows: Option<Vec<Vec<i64>>> = w_enc
+        .unwrap()
+        .iter()
+        .map(|r| small_ints(r, width))
+        .collect();
+    let threshold = match threshold_len {
+        Some(n) => small_ints(&o["threshold"], n),
+        None => Some(Vec::new()),
+    };
+    match (
+        rows,
+        small_ints(&o["b_enc"], width),
+        small_ints(&o["b_dec"], d_in),
+        threshold,
+        small_ints(&o["x"], d_in),
+    ) {
+        (Some(w), Some(b_enc), Some(b_dec), Some(t), Some(x)) => {
+            Ok((encoder, w, b_enc, b_dec, t, x))
+        }
+        _ => bad_input("every array must have its length and integers from -64 to 64"),
+    }
+}
+
+/// Valid input for `dict.encode` (§B.6.3).
+fn encode_input(input: &Value) -> Result<(), Invalid> {
+    encode_parts(input).map(|_| ())
+}
+
+/// Operation `dict.encode` (§B.6.3).
+fn dict_encode(input: &Value) -> Value {
+    let (encoder, w, b_enc, b_dec, threshold, x) = encode_parts(input).unwrap();
+    let a = dict::encode(&encoder, &w, &b_enc, &b_dec, &threshold, &x);
+    json!({"outcome": "accept", "activations": a})
+}
+
+/// Valid input for `synth.check` (§B.12.4).
+fn synth_check_input(input: &Value) -> Result<(), Invalid> {
+    let o = exact_keys(input, &["text", "tensors"])?;
+    if !o["text"].is_string() {
+        return bad_input("text must be a string");
+    }
+    tensor_infos(&o["tensors"]).map(|_| ())
+}
+
+/// Operation `synth.check` (§B.12.4).
+fn synth_check(input: &Value) -> Value {
+    match synth::parse_config(input["text"].as_str().unwrap()) {
+        Err(ConfigError::Malformed(_)) => json!({"outcome": "reject", "reason": "malformed"}),
+        Err(ConfigError::Unsupported(_)) => {
+            json!({"outcome": "reject", "reason": "unsupported"})
+        }
+        Ok(config) => {
+            if synth::tensors_ok(&config, &tensor_infos(&input["tensors"]).unwrap()) {
+                json!({"outcome": "accept"})
+            } else {
+                json!({"outcome": "reject", "reason": "malformed"})
+            }
+        }
+    }
+}
+
 type Operation = (fn(&Value) -> Result<(), Invalid>, fn(&Value) -> Value);
 
 fn operation(op: &str) -> Option<Operation> {
@@ -321,11 +657,17 @@ fn operation(op: &str) -> Option<Operation> {
         "id.model-short" => Some((repo_input, id_model_short)),
         "id.rev7" => Some((revision_input, id_rev7)),
         "id.parse-package-ref" => Some((text_input, id_parse_package_ref)),
+        "dict.check-tensors" => Some((check_tensors_input, dict_check_tensors)),
+        "dict.check-encoder" => Some((check_encoder_input, dict_check_encoder)),
+        "dict.weights-hash" => Some((weights_hash_input, dict_weights_hash)),
+        "dict.encode" => Some((encode_input, dict_encode)),
+        "synth.check" => Some((synth_check_input, synth_check)),
         _ => None,
     }
 }
 
-/// Checks a parsed vector file's structure (§B.13), in the order the Python reference does.
+/// Checks a parsed vector file's structure (§B.13). Each invalid file has one defect, so the order
+/// of the checks doesn't change its reason; the Python reference checks in its own order.
 fn validate(doc: &Value) -> Result<(Operation, &Vec<Value>), Invalid> {
     let shape = |m: String| ("shape", m);
     let Some(doc) = doc.as_object() else {
@@ -367,10 +709,10 @@ fn validate(doc: &Value) -> Result<(Operation, &Vec<Value>), Invalid> {
         }
         let rules_ok = vector["rules"]
             .as_array()
-            .is_some_and(|r| !r.is_empty() && r.iter().all(Value::is_string));
+            .is_some_and(|r| !r.is_empty() && r.iter().all(|r| r.as_str().is_some_and(is_rule_id)));
         if !rules_ok {
             return Err(shape(format!(
-                "{id}: rules must be a non-empty array of strings"
+                "{id}: rules must be a non-empty array of rule IDs"
             )));
         }
         if vector.get("note").is_some_and(|n| !n.is_string()) {
@@ -476,4 +818,31 @@ fn every_invalid_file_is_rejected_for_the_reason_its_name_gives() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
     println!("{} invalid files rejected", files.len());
+}
+
+/// Not a conformance check: computes operations on inputs a person chooses, so the results can
+/// be compared with another implementation's (`docs/pilots/`). `BF_COMPUTE_IN` names a file
+/// `{"op": OP, "inputs": [...]}`, read as vector files are; `BF_COMPUTE_OUT` names the file to
+/// write, a JSON array holding one result per input: the operation's result, or
+/// `{"invalid_input": true}` for an input that isn't valid input for `OP`. Run with
+/// `cargo test -p brightfield-formats --test conformance -- --ignored compute`.
+#[test]
+#[ignore = "run on demand, with BF_COMPUTE_IN and BF_COMPUTE_OUT set"]
+fn compute() {
+    let input = std::env::var("BF_COMPUTE_IN").expect("BF_COMPUTE_IN");
+    let output = std::env::var("BF_COMPUTE_OUT").expect("BF_COMPUTE_OUT");
+    let doc = load(&fs::read(&input).unwrap()).unwrap_or_else(|(code, m)| panic!("{m} [{code}]"));
+    let op = doc["op"].as_str().expect("op must be a string");
+    let (valid, run) = operation(op).unwrap_or_else(|| panic!("operation {op} is not implemented"));
+    let results: Vec<Value> = doc["inputs"]
+        .as_array()
+        .expect("inputs must be an array")
+        .iter()
+        .map(|i| match valid(i) {
+            Ok(()) => run(i),
+            Err(_) => json!({"invalid_input": true}),
+        })
+        .collect();
+    fs::write(&output, serde_json::to_string(&results).unwrap()).unwrap();
+    println!("{} results written to {output}", results.len());
 }

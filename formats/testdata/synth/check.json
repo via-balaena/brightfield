@@ -1,0 +1,1454 @@
+{
+  "op": "synth.check",
+  "vectors": [
+    {
+      "id": "uniform",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "exponential",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"exponential\", \"mean\": 1}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "scalar-sparsity",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}, \"sparsity\": 0.1}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      },
+      "note": "sparsity is a tensor now, not a key of generator.json."
+    },
+    {
+      "id": "no-seed",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "seed-zero",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 0, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "seed-at-the-integer-limit",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 9007199254740991, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "seed-above-the-integer-limit",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object",
+        "json.integer"
+      ],
+      "input": {
+        "text": "{\"n_features\":4,\"d\":3,\"n_samples\":100,\"samples_per_document\":10,\"seed\":9007199254740992,\"noise_std\":0.01,\"magnitude\":{\"kind\":\"uniform\",\"low\":0.5,\"high\":1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "seed-negative",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": -1, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "seed-with-fraction-zero",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object",
+        "json.integer"
+      ],
+      "input": {
+        "text": "{\"n_features\":4,\"d\":3,\"n_samples\":100,\"samples_per_document\":10,\"seed\":42.0,\"noise_std\":0.01,\"magnitude\":{\"kind\":\"uniform\",\"low\":0.5,\"high\":1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "noise-std-zero",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "note": "An integer is a number too."
+    },
+    {
+      "id": "noise-std-negative-zero",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\":4,\"d\":3,\"n_samples\":100,\"samples_per_document\":10,\"seed\":42,\"noise_std\":-0.0,\"magnitude\":{\"kind\":\"uniform\",\"low\":0.5,\"high\":1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "note": "-0.0 equals 0, so it is at least 0."
+    },
+    {
+      "id": "noise-std-negative",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": -0.1, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "noise-std-string",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": \"0.1\", \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "low-equals-high",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 1, \"high\": 1}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "low-above-high",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 2, \"high\": 1}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "uniform-without-high",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 1}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "uniform-without-high-with-mean",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 1, \"mean\": 0.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "Malformed is found before unsupported, inside magnitude too."
+    },
+    {
+      "id": "uniform-with-mean",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0, \"high\": 1, \"mean\": 0.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "exponential-mean-zero",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"exponential\", \"mean\": 0}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "unknown-kind",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"normal\", \"mean\": 0, \"std\": 1}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "unknown-kind-missing-nothing-it-could-need",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"normal\"}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      },
+      "note": "Which keys an unknown kind needs isn't known, so none is missing."
+    },
+    {
+      "id": "no-kind",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"low\": 0, \"high\": 1}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "kind-not-a-string",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": 1, \"low\": 0, \"high\": 1}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "magnitude-not-an-object",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": \"uniform\"}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "n-features-zero",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 0, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "d-with-fraction-zero",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object",
+        "json.integer"
+      ],
+      "input": {
+        "text": "{\"n_features\":4,\"d\":3.0,\"n_samples\":100,\"samples_per_document\":10,\"seed\":42,\"noise_std\":0.01,\"magnitude\":{\"kind\":\"uniform\",\"low\":0.5,\"high\":1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "documents-not-dividing-samples",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 7, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "note": "The rule doesn't require samples_per_document to divide n_samples."
+    },
+    {
+      "id": "unknown-key",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}, \"comment\": \"toy\"}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "unknown-key-and-missing-key",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}, \"comment\": \"toy\"}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "Malformed is found before unsupported."
+    },
+    {
+      "id": "duplicate-key",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"n_features\":4,\"n_features\":4,\"d\":3,\"n_samples\":100,\"samples_per_document\":10,\"seed\":42,\"noise_std\":0.01,\"magnitude\":{\"kind\":\"uniform\",\"low\":0.5,\"high\":1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "e-transposed",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              3,
+              4
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "E is [n_features, d]."
+    },
+    {
+      "id": "no-sparsity-tensor",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "extra-tensor",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          },
+          "noise": {
+            "dtype": "F32",
+            "shape": [
+              3
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "e-bf16",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "BF16",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "sparsity-as-column",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "fewer-samples-than-one-document",
+      "rules": [
+        "synth.config"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 2, \"n_samples\": 5, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              2
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.12.md, synth.config, point 1."
+    },
+    {
+      "id": "seed-minus-zero",
+      "rules": [
+        "synth.config",
+        "json.integer"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 2, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": -0, \"noise_std\": -0, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              2
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.12.md, synth.config, point 2a."
+    },
+    {
+      "id": "noise-std-minus-zero-integer",
+      "rules": [
+        "synth.config"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 2, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 0, \"noise_std\": -0, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              2
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.12.md, synth.config, point 2b."
+    },
+    {
+      "id": "mean-underflows-to-zero",
+      "rules": [
+        "synth.config"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 2, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"exponential\", \"mean\": 1e-400}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              2
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.12.md, synth.config, point 3."
+    },
+    {
+      "id": "unknown-kind-with-underscore",
+      "rules": [
+        "synth.config"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 2, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"log_normal\"}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              2
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      },
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.12.md, synth.config, point 4b."
+    },
+    {
+      "id": "unknown-key-and-no-tensors",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 2, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}, \"future_key\": 1}",
+        "tensors": {}
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      },
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.12.md, synth.check, point 1."
+    },
+    {
+      "id": "exponential-with-unknown-key",
+      "rules": [
+        "json.hashed-object",
+        "synth.config"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"exponential\", \"mean\": 1, \"extra\": 2}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      },
+      "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.3.md, json.hashed-object, point 2."
+    },
+    {
+      "id": "e-lowercase-f32",
+      "rules": [
+        "synth.tensors"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "f32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "Dtype names are case-sensitive. Named in Reading A of docs/blind-reference/readings/B.12.md, synth.tensors, point 1."
+    },
+    {
+      "id": "low-and-high-equal-after-rounding",
+      "rules": [
+        "synth.config"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 9007199254740993, \"high\": 9007199254740992}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "note": "Both read as 2^53, the nearest f64, so low ≤ high holds."
+    },
+    {
+      "id": "noise-std-negative-underflows-to-zero",
+      "rules": [
+        "synth.config"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": -1e-400, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "note": "-1e-400 reads as -0.0, the nearest f64, which is at least 0."
+    },
+    {
+      "id": "uniform-with-negative-mean",
+      "rules": [
+        "json.hashed-object",
+        "synth.config"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5, \"mean\": -1}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      },
+      "note": "mean isn't a uniform key: unsupported."
+    },
+    {
+      "id": "uniform-with-string-mean",
+      "rules": [
+        "json.hashed-object",
+        "synth.config"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5, \"mean\": \"x\"}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      },
+      "note": "mean isn't a uniform key: unsupported."
+    },
+    {
+      "id": "negative-low-and-high",
+      "rules": [
+        "synth.config"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": -5, \"high\": -1}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "note": "No rule bounds low and high below."
+    },
+    {
+      "id": "unknown-key-beyond-f64",
+      "rules": [
+        "json.hashed-object",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"x\": 1e400, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "The unknown key's value breaks rule json.canonical, so the object is malformed before the key is unsupported."
+    }
+  ]
+}

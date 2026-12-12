@@ -1,0 +1,18 @@
+{
+  "op": "json.read-integer",
+  "vectors": [
+    {
+      "id": "v1",
+      "rules": [
+        "rule:json.integer"
+      ],
+      "input": {
+        "text": "1"
+      },
+      "expected": {
+        "outcome": "accept",
+        "value": 1
+      }
+    }
+  ]
+}

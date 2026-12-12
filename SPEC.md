@@ -1,6 +1,6 @@
 # Brightfield — Genome-Style Mapping for Neural Networks
 
-**Status:** Draft v0.21 (see §17 changelog)
+**Status:** Draft v0.22 (see §17 changelog)
 **Formats:** normative definitions live in Appendix B, versioned separately (§5.5)
 **Language:** Rust, edition 2024, for everything users run. Python only in `scripts/`, where Rust has no reasonable equivalent (§5.4). Toolchain pinned in `rust-toolchain.toml` (candle-mi currently needs Rust 1.95+)
 **Primary dev workflow:** Claude Code
@@ -192,7 +192,7 @@ The formats, quality fields, and truth sets are meant to outlive any one tool, a
 - **`brightfield-formats` is a small, standalone crate.** It reads, writes, and validates every format, and depends only on light crates (`serde`, `serde_json`, `arrow`/`parquet`, `safetensors`, `sha2`). It MUST NOT depend on candle, candle-mi, CUDA, or any other Brightfield crate, so another Rust project can use the formats without pulling in the pipeline. It is published to crates.io on its own, and its version tracks the format versions.
 - **All other `brightfield-*` crates use `brightfield-formats`** for every file they read or write; no `brightfield-*` crate writes a format by hand.
 - **Truth sets are released as standalone data packages** (§B.12): versioned, with their own licenses and a documented scoring protocol, so any tool can be scored against them, not just Brightfield.
-- **Conformance:** `formats/` holds the conformance vectors and the JSON Schemas (§B.13). `brightfield validate <path>` checks any output against the schemas.
+- **Conformance:** `formats/` holds the conformance vectors and the JSON Schemas (§B.13). `brightfield validate <path>` checks any output with `brightfield-formats`' validator, which decides where a schema can't (§B.13).
 - **`goodhart-gate` stands apart too** (owner, 2026-12-11). It is meant to be the only way that an agent which changes models, and keeps the changes that score better, learns how they score on held-out evaluations. Whether it is depends on how it is deployed. It answers with coarse decisions, counts and caps the submissions, and logs everything for people. It has its own spec and version, `crates/goodhart-gate/SPEC.md`, and depends on no Brightfield crate, so that it can move to its own repository. Its code is in the same crate, and an independent Python reference, `scripts/goodhart-gate/check.py` (§5.4), checks its conformance vectors.
 
 ## 6. Pipeline stages
@@ -220,6 +220,7 @@ Each stage reads and writes files on disk, so stages can be rerun independently.
 - **Default architecture, in two steps:** Phase 1 picks a **provisional** default on SmolLM2-135M from loss recovered, dead-feature fraction, `toy-v0` recall, and the **seed-replicate match rate** (fraction of features with a match above threshold in a second seed; this needs only two training runs, not the full pan-dictionary). Phase 1 uses **basic matching**: decoder cosine only, one-to-one (Hungarian or greedy), fixed threshold 0.7. The full match score of §6.5.2 arrives in Phase 2b. Phase 4 **freezes** the default after SAEBench runs on a supported model (e.g. Gemma-2-2B) and pan-dictionary stability results.
 - **Diff-SAE** (for `diff`, §6.5): an SAE trained on the *difference* between two models' activations on the same tokens (B − A), read from an fp32 difference store (§6.1). Training refuses bf16 inputs. It takes the same `--arch` options; its manifest records `objective: diff` (§B.6.3). At least two seeds are trained, because diff latents must be seed-stable to pass `FILTER` (§6.5.3).
 - **Later:** transcoders (Phase 5) and BatchTopK crosscoders (Phase 4).
+- **Input scaling:** a trainer that multiplies its inputs or targets by constants folds them into the tensors before writing them (§B.6.3), so every dictionary acts on the model's own activations.
 - Track and log: reconstruction MSE, fraction of variance explained, mean L0, dead-feature fraction, and **loss recovered** (downstream loss when reconstructions are spliced back into the model).
 - Checkpoint regularly; support resume.
 - `brightfield dict import` loads compatible pretrained dictionaries (Gemma Scope, SAELens format) into the Brightfield format.
@@ -324,11 +325,11 @@ An FVF file with its manifest (§7.3, §B.11) plus an HTML summary ranked by eff
 - **Clamp / steer to value c:** `h' = h + (c − a_i(h)) · W_dec[i]`, with `c` in the dictionary's own activation units.
 - **Mean-ablation** (optional): replace `a_i(h)` with its corpus mean instead of 0.
 
-**Input normalization:** if the dictionary was trained on normalized activations (e.g. scaled to a fixed norm), compute `a_i` on the normalized input and scale the correction back to the model's activation space before applying it. The dictionary manifest records the normalization so this is automatic.
+**Input normalization:** none to undo. A dictionary's tensors act on the model's own activations: a trainer that scaled its inputs folds the constant into the tensors before writing them, and a dictionary normalized token by token is unsupported (§B.6.3).
 
 **Positions:** interventions apply at all token positions by default, or at positions selected with `--positions` (indices, or a rule such as "last token" or "tokens matching a pattern"). The positions used are recorded with each result.
 
-The dictionary's reconstruction error stays in `h'` untouched, so every measured effect comes from the targeted feature, not from swapping in an approximate reconstruction. Tests verify this for every dictionary architecture, including non-unit-norm decoders and normalized inputs.
+The dictionary's reconstruction error stays in `h'` untouched, so every measured effect comes from the targeted feature, not from swapping in an approximate reconstruction. Tests verify this for every dictionary architecture, including non-unit-norm decoders, such as those of dictionaries whose input scale was folded in (§B.6.3).
 
 - Report the change in loss, top-token changes, and KL divergence vs the unmodified model.
 - **Efficiency:** cache activations up to the dictionary's layer and run only the remaining layers for each intervention, if candle-mi can start a forward pass from a given layer's activations (a Phase 0 check, §11). Otherwise, run full forward passes with the intervention applied by a hook.
@@ -346,7 +347,7 @@ The formats are defined normatively in **Appendix B** (§5.5). This section summ
 A directory with a manifest, dictionary weights, and Parquet tables for features, activating examples, annotations, and human overrides (§B.6.1).
 
 ### 7.2 Feature IDs
-`<model_short>@<rev7>/<layer>.<hook>/<dict_id>:<index>`, where `dict_id` is `<arch>-<width>-s<seed>-<hash12>` and `hash12` comes from a canonical hash of the dictionary's weights and of the encoder and normalization settings that change what it computes, so dictionaries that compute different things get different IDs unless their hashes collide (§B.4.2). Local models without a repository revision use a content hash of their weight files plus a `--model-name` alias; dictionaries trained on two models (diff-SAEs, crosscoders) use both model references (§B.4.3).
+`<model_short>@<rev7>/<layer>.<hook>/<dict_id>:<index>`, where `dict_id` is `<arch>-<width>-s<seed>-<hash12>` and `hash12` comes from a canonical hash of the dictionary's weights and of the encoder settings that change what it computes, so dictionaries that compute different things get different IDs unless their hashes collide (§B.4.2). Local models without a repository revision use a content hash of their weight files plus a `--model-name` alias; dictionaries trained on two models (diff-SAEs, crosscoders) use both model references (§B.4.3).
 
 Example: `gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-3f9a1c08b2d4:4821`
 
@@ -582,7 +583,7 @@ Each milestone ends with tests passing on CPU and a short report in `docs/milest
 - Gemma-2-2B access: `HF_TOKEN` read from the environment (§7.4), model loads, and a bf16 forward pass fits in GPU memory on Metal and on CUDA.
 - InterpBench test load: one model loaded, via a conversion script if needed (§5.4, §10.3); the result decides whether InterpBench stays in the plan.
 - Reference fixtures: first cross-check candle-mi against candle-transformers' own implementation of the same model (two independent Rust code paths) and hand-computed tiny models. If an external reference is still needed, generate it once with a script in `scripts/` (§5.4) and commit the outputs, so tests never need Python.
-- Acceptance: `brightfield-formats` passes its test vectors and builds without candle; every checklist item is confirmed or has a documented workaround; SmolLM2-135M logits match the reference fixtures within tolerance on CPU, and on Metal and CUDA except a backend with the go/no-go's documented workaround; tests prove secrets never reach logs or provenance; re-saving an identical dictionary reproduces its ID, and changing any weight, encoder setting, or normalization setting changes the weights hash (checked with test vectors).
+- Acceptance: `brightfield-formats` passes its test vectors and builds without candle; every checklist item is confirmed or has a documented workaround; SmolLM2-135M logits match the reference fixtures within tolerance on CPU, and on Metal and CUDA except a backend with the go/no-go's documented workaround; tests prove secrets never reach logs or provenance; re-saving an identical dictionary in the same dtype reproduces its ID, and changing any weight or encoder setting changes the weights hash (checked with test vectors).
 
 **Phase 1 — MVP pipeline and first truth set (weeks 3–7)**
 - `reads` (store and stream modes, shuffling, evaluation stores with `--sampling none`, `--synthetic`); `dict train` (ReLU + L1, TopK, BatchTopK, Matryoshka); `map`; `stats` (including residual magnitude by layer and token type, §10.8); `export --format saelens`.
@@ -599,7 +600,7 @@ Each milestone ends with tests passing on CPU and a short report in `docs/milest
 - `diff --mode same-dict` with the statistics of §6.5.3 (document bootstrap, effect floor, minimum count, FDR family), the validity check, and KL recovery against the random-feature baseline (§6.5.4).
 - FVF and its sidecar manifest implemented in `brightfield-formats` per §B.11, with test vectors; HTML report.
 - `knockout` using the exact ablation method in §6.6; knockout log format (§B.6.4).
-- Acceptance: unit tests prove knockouts leave the reconstruction error term intact, including for non-unit-norm decoders and normalized inputs; the KL-recovery sanity test (`Δ = h_B − h_A` gives recovery 1) passes; `same-dict` runs end-to-end on SmolLM2-135M vs Instruct; the Phase 2a go/no-go passes.
+- Acceptance: unit tests prove knockouts leave the reconstruction error term intact, including for non-unit-norm decoders; the KL-recovery sanity test (`Δ = h_B − h_A` gives recovery 1) passes; `same-dict` runs end-to-end on SmolLM2-135M vs Instruct; the Phase 2a go/no-go passes.
 
 **Review checkpoints.** The variant statistics were redesigned twice on paper (v0.12, v0.13) without code, so each part is reviewed before the first phase that builds it. Each checkpoint runs an **independent review**: the reviewer starts fresh, with no part in drafting the spec, on the strongest available model, and checks the sections against what earlier phases actually built, using the milestone reports in `docs/milestones/` for real numbers. Critical and Major findings are fixed in the spec (and in Appendix B, with a formats version bump) before the next phase starts, and the review and the changes are recorded in `docs/milestones/` and the changelog.
 - **Checkpoint 1, before Phase 2a:** §6.5.3 as `same-dict` uses it (the paired document bootstrap, effect floor, minimum count, FDR family), §6.5.4 (KL recovery), and §B.11 (FVF), checked against Phases 0–1 (e.g. measured store sizes, firing counts, and runtimes).
@@ -642,7 +643,7 @@ Put the following in `CLAUDE.md` at the repo root:
 - **Stop at the review checkpoints.** Don't start Phase 2a until checkpoint 1 in §11 has been run and its Critical and Major findings are fixed in the spec, and don't start Phase 2b until checkpoint 2 has. Say so in the milestone report of the phase before each.
 - Prefer building on candle-mi and existing formats over reimplementing them. If candle-mi lacks something, note whether it should be upstreamed. Always depend on candle-mi with `default-features = false`.
 - Numerical code needs tests against small hand-computed or reference fixtures; use `proptest` for format round-trips and `insta` snapshots for report output.
-- Interventions always modify the real activation as specified in §6.6 (raw decoder rows, input normalization undone), never the dictionary reconstruction. Every new intervention gets a test proving the error term is preserved.
+- Interventions always modify the real activation as specified in §6.6 (raw decoder rows), never the dictionary reconstruction. Every new intervention gets a test proving the error term is preserved.
 - Format changes start in Appendix B: update the spec text and its changelog, bump the format version per §B.2, update schemas and test vectors in `formats/`, then implement in `brightfield-formats`. Never read or write a format outside `brightfield-formats`.
 - `brightfield-formats` must never depend on candle, candle-mi, CUDA, or other Brightfield crates.
 - **From Phase 1 onward** (once `brightfield bench` exists), any change to dictionary training or matching must be re-run against `brightfield bench`; **from Phase 3 onward** (once it scores diffs on truth sets), so must any change to diffing or scoring. Put before/after results in the commit message. Don't merge changes that reduce benchmark precision or recall without an explanation.
@@ -734,6 +735,12 @@ Brightfield builds on or interoperates with:
 | Ripple-65B Preview (Ricursive Intelligence, Dec 2026; huggingface.co/ricursiveAI/Ripple-65B-Preview; ricursive.com/ripple) | Open-weight dense 65B model with a 1,048,576-token context, released in BF16 and NVFP4, with a BF16 base model | Example target model (§3) |
 
 ## 17. Changelog
+
+**v0.22**
+- Layer L3 of `docs/plan-spec-fixes.md`: the schemas of the content that gets hashed. Appendix B goes to formats 0.6 (§B.14). The owner's decisions behind it are in `docs/open-questions.md` (2026-12-11).
+- §5.5: `brightfield validate` uses `brightfield-formats`' validator, which decides where a schema can't.
+- §6.2, §6.6, §7.2, §11 and §12: a dictionary holds no input normalization. A trainer that scales its inputs folds the constant into the tensors, so knockout has no normalization to undo, and the weights hash covers no normalization settings.
+- §11: in Phase 0's acceptance, re-saving a dictionary reproduces its ID when the dtype is the same.
 
 **v0.21**
 - §5.4: a row for `scripts/goodhart-gate/check.py`, the independent reference for `goodhart-gate`'s conformance vectors (GQ8, owner, 2026-12-11). §5.5: `goodhart-gate` has code, with its contract at v0.2; that version's changes are in `crates/goodhart-gate/SPEC.md` §11.
@@ -906,7 +913,7 @@ Brightfield builds on or interoperates with:
 
 ## Appendix B. Formats specification (normative)
 
-**Formats version:** Draft 0.5, versioned separately from the rest of this spec (§B.2).
+**Formats version:** Draft 0.6, versioned separately from the rest of this spec (§B.2).
 **Scope:** file formats, identifiers, quality fields, and benchmark packages for mapping and diffing neural-network features.
 **Relationship to the tool:** this appendix is normative and independent of any implementation. The Brightfield tool described in the rest of this spec is one implementation; any program that reads and writes these formats and passes the conformance tests (§B.13) is conformant. When the formats reach 1.0, this appendix is published as a standalone document so other tools can adopt it without the rest of the spec.
 
@@ -932,18 +939,18 @@ The key words MUST, MUST NOT, SHOULD, and MAY are used as in RFC 2119.
 
 | `format` (§B.5) | Defined in | Version | Status |
 |---|---|---|---|
-| `activation-store` | §B.6.2 | 0.5 | core |
-| `bfdict` | §B.6.3 | 0.5 | core; crosscoder dictionaries provisional until Phase 4 |
-| `bfmap` | §B.6.1 | 0.5 | core |
-| `knockout-log` | §B.6.4 | 0.5 | core |
-| `fvf` | §B.11 | 0.8 | core; variant types first used in Phase 4 provisional until then |
-| `bench-package` | §B.12 | 0.5 | core |
-| `bench-results` | §B.12.3 | 0.5 | core |
-| `screen` | §B.6.5 | 0.5 | provisional until Phase 4 |
-| `pan-graph` | §B.6.6 | 0.5 | provisional until Phase 4 |
-| `invariance-report` | §B.6.7 | 0.5 | provisional until Phase 4 |
+| `activation-store` | §B.6.2 | 0.6 | core |
+| `bfdict` | §B.6.3 | 0.6 | core; crosscoder dictionaries provisional until Phase 4 |
+| `bfmap` | §B.6.1 | 0.6 | core |
+| `knockout-log` | §B.6.4 | 0.6 | core |
+| `fvf` | §B.11 | 0.9 | core; variant types first used in Phase 4 provisional until then |
+| `bench-package` | §B.12 | 0.6 | core |
+| `bench-results` | §B.12.3 | 0.6 | core |
+| `screen` | §B.6.5 | 0.6 | provisional until Phase 4 |
+| `pan-graph` | §B.6.6 | 0.6 | provisional until Phase 4 |
+| `invariance-report` | §B.6.7 | 0.6 | provisional until Phase 4 |
 
-- **Hash scheme:** the hashes and identifiers this appendix defines (§B.4, §B.9), and §B.3's rules for the JSON they hash (`json.integer`, `json.canonical`, `json.f32-exact`), form one hash scheme, with an integer version, currently `2`. The version changes whenever one of those rules changes what it computes. Every manifest records, as `hash_scheme` (§B.5), the version its hashes and IDs were computed with. Before 1.0, a formats bump may change the scheme, and with it the IDs of existing dictionaries and features. From 1.0, a scheme change is a MAJOR change of every format. `rule:version.hash-scheme-recorded`
+- **Hash scheme:** the hashes and identifiers this appendix defines (§B.4, §B.9), and §B.3's rules for the JSON they hash (`json.integer`, `json.canonical`, `json.f32-exact`, `json.hashed-object`), form one hash scheme, with an integer version, currently `3`. The version changes whenever one of those rules changes what it computes. Every manifest records, as `hash_scheme` (§B.5), the version its hashes and IDs were computed with. Before 1.0, a formats bump may change the scheme, and with it the IDs of existing dictionaries and features. From 1.0, a scheme change is a MAJOR change of every format. `rule:version.hash-scheme-recorded`
 
 ### B.3 Common conventions
 
@@ -954,6 +961,7 @@ The key words MUST, MUST NOT, SHOULD, and MAY are used as in RFC 2119.
 - **Integers in JSON:** a number with no fraction, no exponent and no minus sign on zero, from −9007199254740991 to 9007199254740991 (2^53 − 1), so that every implementation reads it exactly. `rule:json.integer`
 - **Canonical JSON:** where this appendix hashes JSON, it hashes the UTF-8 bytes of the value's canonical form, as RFC 8785 (the JSON Canonicalization Scheme) defines it: no whitespace; object members sorted by the UTF-16 code units of their names; strings and numbers written as ECMAScript writes them, so `-0` is written `0`, 10^−7 is written `1e-7`, and `é` is written as itself, not escaped. Hashed JSON has no duplicate member names, no unpaired surrogates, no number that rounds to an infinite f64, and no value nested more than 32 deep, counting the top-level value as depth 1. `rule:json.canonical`
 - **f32 values in JSON:** a value stored as an f32 is written as the exact f64 value of that f32, so 0.1 stored as an f32 is written `0.10000000149011612`. `rule:json.f32-exact`
+- **Hashed objects:** the objects whose contents this appendix hashes, the `encoder` of a dictionary (§B.6.3) and a synthetic generator's `generator.json` (§B.12.4), have no default values: each holds every key this appendix defines for it, and no other. A reader rejects one that lacks a key, or in which a key's value has the wrong form, as malformed. Otherwise it rejects one that holds a key this appendix doesn't define for it as unsupported, where §B.1 has readers ignore unknown fields elsewhere. Adding a key to a hashed object changes the hash scheme (§B.2). `rule:json.hashed-object`
 - **Operations on JSON** (§B.13). Each result is `{"outcome": "reject"}`, or an object whose `outcome` is `"accept"`:
   - `json.canonicalize`: the input is an object with exactly one key, `text`, a string holding JSON text (RFC 8259). The text is carried as a string so that the vector file's own parser can't change it first. Each number in it is rounded to the nearest f64, ties to even, so `9007199254740993` becomes `9007199254740992`. The text is rejected when it isn't JSON or breaks rule `json.canonical`; otherwise the result's `canonical` is its canonical form, as a string.
   - `json.format-number`: the input is an object with exactly one key, `bits`: 8 lowercase hex digits, the bits of an f32 with the most significant first, or 16 for an f64. NaN and the infinities are rejected; otherwise the result's `canonical` is the number as canonical JSON writes it.
@@ -980,9 +988,10 @@ The key words MUST, MUST NOT, SHOULD, and MAY are used as in RFC 2119.
 - `arch`: how the encoder computes its activations: `relu`, `topk`, `batchtopk`, or `jumprelu`. Any other `arch` made of lowercase ASCII letters and digits, starting with a letter, is unsupported, not malformed. `rule:id.arch` Training choices that don't change what the encoder computes, such as an L1 penalty or Matryoshka training, aren't part of `arch`; Matryoshka's prefix sizes are recorded in the manifest (§B.6.3). What the dictionary was trained *for* (`objective`) and where it came from (`origin`) are recorded in its manifest too, not in the ID.
 - `width`: the number of features, from 1 to 9007199254740991. It is written `<n>k`, meaning n × 1,024, if and only if it is an exact multiple of 1,024: 16,384 is written `16k`, never `16384`, and 16,000 is written `16000`. `rule:id.width`
 - `seed`: training seed, or `0` for imported dictionaries without one.
-- `hash12`: the first 12 hex characters (48 bits) of the **weights hash**. The full hash is in the dictionary manifest. Collisions are improbable at any realistic number of dictionaries; the validator still checks the full hash and reports a collision as an error rather than changing the ID.
+- `hash12`: the first 12 hex characters (48 bits) of the **weights hash**. The full hash is in the dictionary manifest. `rule:id.hash12` Collisions are improbable at any realistic number of dictionaries; the validator still checks the full hash and reports a collision as an error rather than changing the ID.
 
-**Weights hash:** SHA-256 over the dictionary's tensors and settings in a canonical form, so re-saving the same dictionary doesn't change it and dictionaries that behave differently get different hashes. Sort tensor names by their UTF-8 bytes. For each tensor, append, in order: the name's byte length (u64 little-endian) and bytes; the dtype name's byte length (u64 little-endian) and bytes; the rank (u64 little-endian); each dimension (u64 little-endian); the data's byte length (u64 little-endian) and its raw little-endian bytes. Then append the byte length (u64 little-endian) and bytes of the canonical JSON (§B.3) of the manifest's `encoder` and `input_normalization` objects (§B.6.3), since those change what the dictionary computes.
+**Weights hash:** SHA-256 over the dictionary's tensors and its `encoder` in a canonical form, so re-saving the same dictionary in the same dtype doesn't change it, and dictionaries that compute different things get different hashes. A dictionary re-saved in another dtype gets a different hash. Sort tensor names by their UTF-8 bytes. For each tensor, append, in order: the name's byte length (u64 little-endian) and bytes; the dtype name's byte length (u64 little-endian) and bytes; the rank (u64 little-endian); each dimension (u64 little-endian); the data's byte length (u64 little-endian) and its raw little-endian bytes. Then append the byte length (u64 little-endian) and bytes of the canonical JSON (§B.3) of the manifest's `encoder` object (§B.6.3), since it changes what the dictionary computes. Nothing else is hashed. `rule:dict.weights-hash`
+- **Operation `dict.weights-hash`** (§B.13): the input is an object with exactly two keys: `encoder`, an object; and `tensors`, an array of objects, each with exactly the keys `name`, a string; `dtype`, `F32` or `BF16`; `shape`, an array of integers from 0 to 2^53 − 1; and `data`, a string of lowercase hex digits holding the tensor's raw little-endian bytes, two digits for each byte, as many bytes as the shape and dtype require. No two tensors have the same name. The result is `{"outcome": "accept", "weights_hash": …, "hash12": …}`: the weights hash of those tensors and that `encoder`, as 64 lowercase hex characters, and its first 12. The operation checks neither the tensors (rule `dict.tensors`) nor the `encoder` (rule `dict.encoder`).
 
 #### B.4.3 Feature ID
 - **Single-model dictionaries:** `<model_ref>/<site>/<dict_id>:<index>`, e.g. `gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-3f9a1c08b2d4:4821`.
@@ -995,7 +1004,7 @@ The key words MUST, MUST NOT, SHOULD, and MAY are used as in RFC 2119.
 - **Operation `id.parse-feature`** (§B.13): the input is an object with exactly one key, `text`, a string. The result is `{"outcome": "reject", "reason": "malformed"}` when the text isn't a feature ID or a dictionary reference as §B.4 defines them; otherwise `{"outcome": "reject", "reason": "unsupported"}` when its `arch`, hook or site is one this appendix doesn't define; otherwise `{"outcome": "accept"}` with the parts: `models`, an array holding `{"model_short": …, "rev7": …}` for each model reference; `layer`, `hook`, `arch`, `width`, `seed` and `hash12`; and `index`, which is null for a dictionary reference. Numbers are integers, and `width` is the number of features.
 
 #### B.4.4 Hooks
-A hook names a tensor of `d_model` values per token position, at one layer `n` of a transformer whose layers each apply attention and then an MLP, each adding a tensor to the residual stream. A model whose layers are built otherwise isn't supported until its hooks are defined here.
+A hook names a tensor of `d_model` values per token position, at one layer `n` of a transformer whose layers each apply attention and then an MLP, or a mixture-of-experts block in the MLP's place (below), each adding a tensor to the residual stream. A model whose layers are built otherwise isn't supported until its hooks are defined here.
 
 | Hook | Tensor at layer `n` |
 |---|---|
@@ -1005,6 +1014,8 @@ A hook names a tensor of `d_model` values per token position, at one layer `n` o
 | `mlp_out` | The tensor the MLP sublayer adds to the residual stream. `rule:hook.mlp-out` |
 | `resid_post` | The residual stream leaving the layer, after both additions. `rule:hook.resid-post` |
 | `synthetic` | Not a model tensor: the activations a synthetic generator produces (§B.12.4), always at layer `0`. Only stores of synthetic activations, and the dictionaries and maps built from them, use it. `rule:hook.synthetic` |
+
+**Mixture-of-experts layers:** in a layer with a mixture-of-experts block in the MLP's place, `mlp_in` is the tensor the block's router and its experts receive, and `mlp_out` is the tensor the block adds to the residual stream, after its experts' outputs are combined, including any shared expert's. One expert's output and the router's choices have no hooks. A block whose router and experts receive different tensors isn't supported until its hooks are defined here. `rule:hook.moe-block`
 
 #### B.4.5 Truth-set package reference
 `<package>@<version>`: the package's name, which is a name (§B.4), and its version in §B.2's `MAJOR.MINOR` syntax, e.g. `planted-v1@1.0`. The string holds exactly one `@`. `rule:id.package-ref`
@@ -1073,6 +1084,7 @@ my_store.reads/
     └── ...
 ```
 - Each shard holds one tensor per `(layer, hook)`, named `L<layer>.<hook>` (e.g. `L6.resid_post`), each of shape `[rows, d_model]`. A store of synthetic activations holds one, `L0.synthetic` (§B.4.4). Row `r` of every tensor in a shard is the same indexed position.
+- **Positions:** in a store of a model's activations, `token_pos` is a token's zero-based position in the sequence of token IDs the model received for its document, counting every token it received, so a BOS, when there is one, is at position 0. A store that leaves positions out, as a sampled one does, keeps the others' numbers. `rule:store.token-pos`
 - **Manifest additions:** `dtype` (storage: `BF16` or `F32`); `capture_dtype` (the precision the model ran in); `d_model`; `layers` and `hooks` (lists); `sampling` (`none`, or the sampling rules and seed); `shuffled` (bool, with the seed if true); `synthetic` (bool).
 - **Evaluation stores** have `sampling: none` and `shuffled: false`, so every position of every document is present in order.
 - **Difference stores** (`.diffreads`) hold `h_B − h_A`. They MUST have `dtype: F32` and `capture_dtype: F32` for both models, unless the manifest records a passed bf16 check (`bf16_check: {documents, median_relative_error}`). They carry `comparability_a` and `comparability_b`.
@@ -1083,15 +1095,31 @@ my_dict.bfdict/
 ├── manifest.json
 └── weights.safetensors
 ```
-- **Tensor names** (normative): `W_enc` `[d_in, width]`, `b_enc` `[width]`, `W_dec` `[width, d_out]`, `b_dec` `[d_out]`; plus `threshold` `[width]` for `jumprelu`. Crosscoders read the concatenation `[h_A; h_B]`, so their encoder is `W_enc` `[2·d_in, width]` with `b_enc` `[width]`, and they store per-model decoders as `W_dec.A`, `W_dec.B`, `b_dec.A`, `b_dec.B`. The weights hash (§B.4.2) is computed over exactly these tensors.
+- **Tensors:** `weights.safetensors` holds exactly the tensors below, all of one dtype, `F32` or `BF16`, and no others. `rule:dict.tensors`
+  - For `objective` `reconstruct`, `diff` or `transcode`: `W_enc` `[d_in, width]`, `b_enc` `[width]`, `W_dec` `[width, d_out]`, and `b_dec` `[d_out]`.
+  - For `crosscode`, which reads the concatenation `[h_A; h_B]`: `W_enc` `[2·d_in, width]` and `b_enc` `[width]`, and a decoder for each model, `W_dec.A` and `W_dec.B` `[width, d_out]` and `b_dec.A` and `b_dec.B` `[d_out]`.
+  - And `threshold`: `[width]` for `jumprelu`, `[1]` for `batchtopk`, and none for `relu` and `topk`.
+
+  The weights hash (§B.4.2) covers these tensors and the `encoder`. The safetensors header's `__metadata__` isn't hashed, and readers take no behaviour from it. `rule:dict.metadata-ignored`
+- **Operation `dict.check-tensors`** (§B.13): the input is an object with exactly six keys: `arch`, one of the four `arch` values (§B.4.2); `objective`, one of the four `objective` values below; `width`, `d_in` and `d_out`, integers from 1 to 2^53 − 1; and `tensors`, an object whose keys are tensor names, each mapping to an object with exactly the keys `dtype`, a string, and `shape`, an array of integers from 0 to 2^53 − 1. The result is `{"outcome": "accept"}` when the tensors are as rule `dict.tensors` requires, and `{"outcome": "reject"}` otherwise.
+- **No input normalization:** a dictionary's tensors act on the model's activations as they are. A trainer that multiplies its inputs or its targets by constants folds them in when it writes the tensors: it multiplies each row of `W_enc` by the constant its input was multiplied by, and divides each `W_dec` and `b_dec` by the constant its target was multiplied by. The folded tensors give the same feature activations on the model's own activations, up to rounding. It records the constants with its training statistics. A dictionary can't be written this way, and is unsupported, when its inputs are normalized token by token, or when `subtract_b_dec` is true and a `b_dec` was divided by a constant other than the one the inputs it is subtracted from were multiplied by. `rule:dict.no-input-normalization`
+- **Encoder:** the manifest's `encoder`, a hashed object (§B.3, rule `json.hashed-object`) with exactly these keys: `arch`, one of the four `arch` values (§B.4.2); `subtract_b_dec`, a boolean, whether `b_dec` is subtracted from the input before encoding; and, for `topk` only, `k`, an integer from 1 to `width`. The manifest has no top-level `arch` key. `rule:dict.encoder`
+- **What the encoder computes**, for an input `x` of `d_in` values (`2·d_in` for a crosscoder): the pre-activations are `z = (x − b_dec)·W_enc + b_enc` when `subtract_b_dec` is true, and `z = x·W_enc + b_enc` when it is false. A crosscoder subtracts the concatenation `[b_dec.A; b_dec.B]`. `rule:dict.pre-activation` `subtract_b_dec` is true only when `d_out` equals `d_in`, and a manifest that breaks this is malformed. `rule:dict.subtract-b-dec-dims` Then, for each feature `j`:
+  - `relu`: `a_j = max(z_j, 0)`. `rule:dict.encode-relu`
+  - `topk`: the `k` features with the largest `z_j` are kept, and of two features with equal `z_j` the one with the lower index ranks higher. A kept feature has `a_j = max(z_j, 0)`, and every other feature has `a_j = 0`. `rule:dict.encode-topk`
+  - `jumprelu`: `a_j = z_j` when `z_j > threshold[j]`, and `a_j = 0` otherwise. `rule:dict.encode-jumprelu`
+  - `batchtopk`: `a_j = z_j` when `z_j > threshold[0]`, and `a_j = 0` otherwise. Training keeps the top `k` pre-activations across a batch; the single threshold replaces that at inference, and the training `k` is recorded with the training statistics, not in `encoder`. `rule:dict.encode-batchtopk`
+
+  These rules define the values exactly; an implementation that computes in floating point rounds them.
+- **Operation `dict.check-encoder`** (§B.13): the input is an object with exactly two keys: `text`, a string holding the `encoder`'s JSON text; and `width`, an integer from 1 to 2^53 − 1. The result is `{"outcome": "reject", "reason": "malformed"}` when the text isn't JSON or breaks rule `json.canonical`; when the value isn't an object; when it lacks `arch` or `subtract_b_dec`, or lacks `k` while `arch` is `topk`; or when `arch` isn't a string of lowercase ASCII letters and digits starting with a letter (rule `id.arch`), `subtract_b_dec` isn't a boolean, or `k`, where present, isn't an integer (rule `json.integer`) from 1 to `width`. Otherwise it is `{"outcome": "reject", "reason": "unsupported"}` when `arch` isn't one of the four `arch` values, or the object holds a key that rule `dict.encoder` doesn't define for its `arch`; and otherwise `{"outcome": "accept", "canonical": …}`, with the object's canonical JSON as a string.
+- **Operation `dict.encode`** (§B.13): the input is an object with `encoder`, an object that `dict.check-encoder` accepts for the width below; `W_enc`, an array of `d_in` arrays of `width` integers each; `b_enc`, an array of `width` integers; `b_dec`, an array of `d_in` integers; `threshold`, an array of `width` integers for `jumprelu` or of one integer for `batchtopk`, and absent otherwise; `x`, an array of `d_in` integers; and no other key. `d_in` and `width` are from 1 to 16, and every integer is from −64 to 64, so that computing in f32 gives the exact values. The result is `{"outcome": "accept", "activations": …}`, an array of the `width` values `a_j`, as integers.
 - **Manifest additions:**
-  - `dict_id`, `weights_hash` (full), `arch`, `width`, `d_in`, `d_out`;
+  - `dict_id`, `weights_hash` (full), `width`, `d_in`, `d_out`;
   - `objective`: `reconstruct`, `diff`, `crosscode`, or `transcode`;
   - `origin`: `trained` or `imported` (with the source and its license);
-  - `encoder`: everything needed to run the encoder exactly: activation function; `k` for TopK; for BatchTopK, the batch-level `k` used in training and the per-token threshold used at inference; JumpReLU threshold handling;
-  - `input_normalization`: method and constants, or null;
+  - `encoder`, above;
   - `decoder_unit_norm`: bool;
-  - training stats (loss recovered, fraction of variance explained, mean L0, dead fraction), the training store's comparability key, and, for Matryoshka training, its prefix sizes.
+  - training stats (loss recovered, fraction of variance explained, mean L0, dead fraction), the training store's comparability key, the constants folded in, if any, BatchTopK's training `k` and how its `threshold` was estimated, and, for Matryoshka training, its prefix sizes.
 
 #### B.6.4 Knockout log (`.knockouts.parquet`, with sidecar manifest)
 One row per intervention × prompt: `feature_id`, `mode` (`zero`, `clamp`, `mean`), `clamp_value`, `positions` (rule or list), `prompt_id`, `delta_loss`, `kl`, `top_token_before`, `top_token_after`, `control` (null, `random_feature`, or `random_direction`).
@@ -1141,14 +1169,16 @@ Every manifest's `comparability` object (or `comparability_a` and `comparability
 | `layers`, `hooks` | Where activations were read (lists; single-layer outputs have one entry each) |
 | `capture_dtype` | Precision the model ran in during capture |
 | `quantization` | `none` or the method used |
-| `tokenizer_hash` | SHA-256 of the canonical JSON (§B.3) of the tokenizer's `model` (vocabulary and merges), `normalizer`, `pre_tokenizer`, and `added_tokens` sections from `tokenizer.json`. Chat templates and other configuration are excluded, since they don't change how text is tokenized. Null for synthetic models. |
+| `tokenizer_hash` | SHA-256 of the canonical JSON (§B.3) of the tokenizer's `model` (vocabulary and merges), `normalizer`, `pre_tokenizer`, `added_tokens` and `post_processor` sections from `tokenizer.json`. `rule:comparability.tokenizer-sections` Its `decoder`, `truncation` and `padding`, chat templates and other configuration are excluded: decoding doesn't change the token IDs a model receives, and truncation and padding are off (below). Null for synthetic models. |
 | `corpus` | `{id, hash, sampling}`; null for synthetic models |
 | `synthetic` | Whether activations came from a truth-set generator rather than a language model |
+
+**Tokenization:** a tool tokenizes with the tokenizer's truncation and padding off, and refuses a language model that has no `tokenizer.json`. `rule:comparability.tokenizer-settings`
 
 Rules for tools that compare or combine outputs:
 - **Refuse** when `model_revision` differs, unless the operation is defined across models (diffing; comparing model families).
 - **Refuse** when the operation needs a `(layer, hook)` that isn't present in every input.
-- **Refuse** when `tokenizer_hash` differs, unless the operation is a cross-family comparison (§10.6) or a cross-model diff where the diffed documents tokenize to identical token IDs under both tokenizers. That per-document check is the real gate for lineage diffs (§6.5.1): models that differ only by added special tokens or extended vocabularies pass it on documents that don't use the added tokens.
+- **Refuse** when `tokenizer_hash` differs, unless the operation is a cross-family comparison (§10.6) or a cross-model diff where, for each diffed document, the sequences of token IDs both models receive are identical, special tokens included. `rule:comparability.token-gate` That per-document check is the real gate for lineage diffs (§6.5.1): models that differ only by added special tokens or extended vocabularies pass it on documents that don't use the added tokens.
 - **Warn and record** when `capture_dtype`, `quantization`, or `corpus` differ.
 - Outputs with different `quantization` values MUST NOT be merged into one aggregate without being marked. Synthetic outputs are only compared with outputs from the same truth-set case.
 
@@ -1219,7 +1249,7 @@ Space-aligned here for readability; real files use tabs. Rows are excerpts, so t
 
 A `same-dict` file (Phase 2a):
 ```
-##fvf_version=0.8
+##fvf_version=0.9
 ##diff_mode=same-dict
 ##map_a=smollm2-135m@12ab34c/6.resid_post/topk-16k-s42-3f9a1c08b2d4
 ##model_b=smollm2-135m-instruct@56de78f
@@ -1242,7 +1272,7 @@ SHIFT  :640       :640       .      .     .       low_count              0.00000
 
 A `diff-sae` file (Phase 2b):
 ```
-##fvf_version=0.8
+##fvf_version=0.9
 ##diff_mode=diff-sae
 ##diff_dicts=smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s42-9c0d1e5a7f31,smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s43-77a0b2c4e9d6
 ##model_a=smollm2-135m@12ab34c
@@ -1299,23 +1329,35 @@ A `bench-results` output (manifest §B.5) containing the package name and versio
 
 #### B.12.4 Synthetic generators (`toy-v0`)
 A `generator/` directory holds `generator.json` and `embedding.safetensors`, and fully determines the activations, so any tool can reproduce them:
-- `generator.json`: `n_features`, `d` (activation dimension), `sparsity` (each feature's independent probability of being active per sample), `magnitude` (distribution of active values: `{"kind": "uniform", "low", "high"}` or `{"kind": "exponential", "mean"}`), `noise_std` (Gaussian noise added to each activation), `n_samples`, `samples_per_document` (consecutive samples grouped into a pseudo-document, so document-level rules apply), and `seed`.
-- `embedding.safetensors`: tensor `E` `[n_features, d]` with unit-norm rows: the ground-truth feature directions (also written to `truth/features.parquet`).
-- **Sampling:** the random number generator is ChaCha8 (as in the `rand_chacha` crate) seeded from `seed`. For each sample, in order: for each feature in index order, draw a uniform number to decide whether it's active, then, if active, draw its magnitude; then draw `d` Gaussian noise values. The activation is `x = Σ mᵢ·E[i] + noise`. Token IDs are null and positions are sample indices within the pseudo-document. The activations are stored at layer 0, hook `synthetic` (§B.4.4).
+- `generator.json`, a hashed object (§B.3, rule `json.hashed-object`) with exactly these keys: `n_features`, `d` (the activation dimension), `n_samples`, and `samples_per_document` (consecutive samples grouped into a pseudo-document, so document-level rules apply), each an integer of at least 1; `seed`, an integer of at least 0; `noise_std`, the standard deviation of the Gaussian noise added to each activation value, a number of at least 0; and `magnitude`, the distribution of active values, an object that is either `{"kind": "uniform", "low": …, "high": …}` with `low ≤ high`, or `{"kind": "exponential", "mean": …}` with `mean > 0`. Integers are written as rule `json.integer` says; other numbers are any JSON number, read as the nearest f64. A `kind` other than these two is unsupported. `rule:synth.config`
+- `embedding.safetensors`: exactly two tensors, both `F32`: `E` `[n_features, d]`, the ground-truth feature directions (also written to `truth/features.parquet`); and `sparsity` `[n_features]`, each feature's probability of being active in a sample. `rule:synth.tensors` Each row of `E` has unit norm, and each value in `sparsity` is from 0 to 1. `rule:synth.values`
+- **Operation `synth.check`** (§B.13): the input is an object with exactly two keys: `text`, a string holding `generator.json`'s text; and `tensors`, an object whose keys are tensor names, each mapping to an object with exactly the keys `dtype`, a string, and `shape`, an array of integers from 0 to 2^53 − 1. The result is `{"outcome": "reject", "reason": "malformed"}` when the text isn't JSON, breaks rule `json.canonical`, or breaks rule `synth.config` other than by an unsupported key or `kind`; otherwise `{"outcome": "reject", "reason": "unsupported"}` when it holds a key or a `kind` this appendix doesn't define (rule `json.hashed-object`); otherwise `{"outcome": "reject", "reason": "malformed"}` when the tensors break rule `synth.tensors`; otherwise `{"outcome": "accept"}`.
+- **Sampling:** the random number generator is ChaCha8 (as in the `rand_chacha` crate) seeded from `seed`. For each sample, in order: for each feature `i` in index order, draw a uniform number to decide whether it's active, with probability `sparsity[i]`, then, if active, draw its magnitude; then draw `d` Gaussian noise values. The activation is `x = Σ mᵢ·E[i] + noise`. Token IDs are null, and positions are zero-based sample indices within the pseudo-document. The activations are stored at layer 0, hook `synthetic` (§B.4.4).
 
 ### B.13 Conformance
 
 - **Rules:** a requirement that has an ID ends with it in a code span, after the prefix `rule:`. IDs are added section by section; `cargo xtask trace` lists the sections that have them. An ID is two or more segments joined by `.`; each segment is lowercase ASCII letters and digits, with single hyphens between words, as in `version.syntax`. IDs are names, not section numbers, so renumbering doesn't change them; a rule whose requirement changes gets a new ID. Statements about how this appendix itself changes carry no ID.
-- **Test vectors:** `formats/testdata/` holds vector files. A vector file is UTF-8 JSON, without a byte-order mark, with no duplicate keys, no unpaired surrogates in strings, no number other than an integer (§B.3, rule `json.integer`), and no value nested more than 32 deep, counting the top-level object as depth 1. It is an object with exactly two keys: `op`, the operation its vectors exercise, and `vectors`, a non-empty array. Each vector is an object with `id`, a string unique in its file; `rules`, a non-empty array of the IDs it tests; `input`, valid input for the operation; `expected`; optionally `note`, a string; and no other keys. Both implementations reject a file that breaks any of this; `formats/invalid-vectors/` holds examples, each named for the reason it is rejected. Each operation is defined next to the rules it tests, as `version.check` is in §B.2. Validating a file is an operation too: each format's validation vectors give an input and the expected outcome.
+- **Test vectors:** `formats/testdata/` holds vector files. A vector file is UTF-8 JSON, without a byte-order mark, with no duplicate keys, no unpaired surrogates in strings, no number other than an integer (§B.3, rule `json.integer`), and no value nested more than 32 deep, counting the top-level object as depth 1. It is an object with exactly two keys: `op`, the operation its vectors exercise, and `vectors`, a non-empty array. Each vector is an object with `id`, a string unique in its file; `rules`, a non-empty array of the IDs it tests; `input`, valid input for the operation; `expected`; optionally `note`, a string; and no other keys. Both implementations reject a file that breaks any of this. `formats/invalid-vectors/` holds examples, each with one defect, named `<reason>--<name>.json`. The reasons are `json` (not UTF-8 JSON as above: a byte-order mark, an unpaired surrogate, or text that isn't JSON), `duplicate-key`, `number`, `depth`, `shape` (keys or value types that break the rules above, including a rule ID's form), `duplicate-id`, `op` (an operation this appendix doesn't define) and `input` (an `input` that isn't valid input for the operation). Each operation is defined next to the rules it tests, as `version.check` is in §B.2. Validating a file is an operation too: each format's validation vectors give an input and the expected outcome.
 - **Every rule has a vector**, except the rules listed in `formats/pending.json`, each with the reason it has none yet.
 - **Two implementations:** a vector belongs to the conformance suite only when two independent implementations, written in different languages, compute its `expected` value: `brightfield-formats` and a reference implementation.
 - **Matching:** a result matches `expected` when the two are the same JSON value. Vectors check what an operation returns; the wording of error messages is tested by `brightfield-formats`' own tests.
 - **Vectors win:** when this text and a vector in the suite disagree, the vector is authoritative, and the next version of this appendix corrects the text.
-- **Schemas:** JSON Schemas for every manifest live in `formats/schemas/`.
+- **Schemas:** `formats/schemas/` holds a JSON Schema for each hashed object (§B.3). A schema checks an object's structure, but not every rule: JSON Schema's `integer` accepts `1.0`, which rule `json.integer` rejects. So the validator decides, and every object a schema rejects, the validator rejects too.
 - **Validator:** the `brightfield-formats` crate provides readers, writers, and validators with no dependency on models or GPUs.
 - **Conformant implementation:** one whose result matches `expected` for every vector in the suite, and whose outputs pass the validator.
 
 ### B.14 Changelog
+
+**0.6** — The schemas of the content that gets hashed, with operations that test them (§B.13).
+- §B.3: a hashed object has no default values. It holds every key defined for it and no other: a reader rejects one that lacks a key, or holds a value of the wrong form, as malformed, and otherwise one with an unknown key as unsupported. Adding a key to one changes the hash scheme.
+- §B.4.2: the weights hash covers the tensors and the `encoder` only; nothing else is hashed. A dictionary re-saved in another dtype gets a different hash.
+- §B.4.4: in a layer with a mixture-of-experts block, `mlp_in` is what its router and experts receive, and `mlp_out` is what it adds to the residual stream. One expert's output and the router's choices have no hooks. A block whose router and experts receive different tensors isn't supported. This changes L2's hook text.
+- §B.6.2: `token_pos` counts every token the model received, so a BOS is at position 0. A store that leaves positions out, as a sampled one does, keeps the others' numbers.
+- §B.6.3: a dictionary holds exactly the tensors its `arch` and `objective` require, all `F32` or all `BF16`. BatchTopK's threshold is one tensor of shape `[1]`. `encoder` has the keys `arch`, `subtract_b_dec` and, for `topk`, `k`, and the manifest has no top-level `arch` key. What each `arch` computes is defined, including how TopK breaks ties; `subtract_b_dec` is true only when `d_out` equals `d_in`. There is no `input_normalization`: a scale is folded into the tensors. A dictionary is unsupported when its inputs are normalized token by token, or when `subtract_b_dec` is true and a `b_dec` was divided by a constant other than the one the inputs it is subtracted from were multiplied by. The constants folded in, BatchTopK's training `k` and how its threshold was estimated are recorded beside the training stats. Readers take no behaviour from the safetensors `__metadata__`.
+- §B.9: the tokenizer hash also covers `post_processor`. Tokenization runs with truncation and padding off, and a language model without a `tokenizer.json` is refused. The per-document gate compares the token IDs the models receive, special tokens included.
+- §B.12.4: each feature has its own probability of being active, in a tensor `sparsity`, and `generator.json`'s keys and values are defined. `embedding.safetensors` holds exactly two tensors, both `F32`. Sample positions are zero-based.
+- §B.13: a schema doesn't decide where the validator does, and `formats/schemas/` holds one for each hashed object. The reasons an invalid vector file is rejected are listed, and each example has one defect.
+- The hash scheme goes to `3` (§B.2), and covers rule `json.hashed-object`. Every format's version goes up: FVF to 0.9 and the others to 0.6.
 
 **0.5** — JSON atoms and identifier grammars, with operations that test them (§B.13).
 - §B.3: integers in JSON are limited to ±(2^53 − 1); hashed JSON is canonical as RFC 8785 defines it, and nested at most 32 deep; a value stored as an f32 is written as its exact f64 value. Vector files may hold integers (§B.13).

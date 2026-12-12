@@ -1,0 +1,97 @@
+{
+  "op": "dict.check-encoder",
+  "vectors": [
+    {
+      "id": "topk-valid-canonicalized",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object",
+        "json.canonical"
+      ],
+      "input": {
+        "width": 16,
+        "text": "{ \"subtract_b_dec\" : true , \"k\" : 4 , \"arch\" : \"topk\" }"
+      },
+      "expected": {
+        "outcome": "accept",
+        "canonical": "{\"arch\":\"topk\",\"k\":4,\"subtract_b_dec\":true}"
+      }
+    },
+    {
+      "id": "k-with-decimal-point-malformed",
+      "rules": [
+        "dict.encoder",
+        "json.integer"
+      ],
+      "input": {
+        "width": 16,
+        "text": "{\"arch\":\"topk\",\"subtract_b_dec\":false,\"k\":4.0}"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "valid-k-on-relu-is-unsupported",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "width": 16,
+        "text": "{\"arch\":\"relu\",\"subtract_b_dec\":false,\"k\":4}"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "invalid-k-on-relu-is-malformed",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "width": 16,
+        "text": "{\"arch\":\"relu\",\"subtract_b_dec\":false,\"k\":0}"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "unknown-valid-arch-unsupported",
+      "rules": [
+        "dict.encoder",
+        "id.arch",
+        "json.hashed-object"
+      ],
+      "input": {
+        "width": 16,
+        "text": "{\"arch\":\"gated2\",\"subtract_b_dec\":true}"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "missing-required-plus-extra-key-is-malformed",
+      "rules": [
+        "dict.encoder",
+        "json.hashed-object"
+      ],
+      "input": {
+        "width": 16,
+        "text": "{\"arch\":\"relu\",\"extra\":1}"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    }
+  ]
+}

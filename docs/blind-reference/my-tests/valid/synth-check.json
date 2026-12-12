@@ -1,0 +1,191 @@
+{
+  "op": "synth.check",
+  "vectors": [
+    {
+      "id": "valid-uniform",
+      "rules": [
+        "synth.config",
+        "synth.tensors",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\": 8, \"d\": 4, \"n_samples\": 5, \"samples_per_document\": 10, \"seed\": 0, \"noise_std\": 0.05, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 2.0}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              8,
+              4
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              8
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "valid-exponential-minus-zero-noise",
+      "rules": [
+        "synth.config",
+        "synth.tensors"
+      ],
+      "input": {
+        "text": "{\"n_features\":4,\"d\":2,\"n_samples\":10,\"samples_per_document\":5,\"seed\":1,\"noise_std\":-0.0,\"magnitude\":{\"kind\":\"exponential\",\"mean\":1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              4,
+              2
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "float-seed-malformed",
+      "rules": [
+        "synth.config",
+        "json.integer"
+      ],
+      "input": {
+        "text": "{\"n_features\":8,\"d\":4,\"n_samples\":5,\"samples_per_document\":10,\"seed\":0.0,\"noise_std\":0,\"magnitude\":{\"kind\":\"exponential\",\"mean\":1}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              8,
+              4
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              8
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "underflow-zero-mean-malformed",
+      "rules": [
+        "synth.config"
+      ],
+      "input": {
+        "text": "{\"n_features\":8,\"d\":4,\"n_samples\":5,\"samples_per_document\":10,\"seed\":0,\"noise_std\":0,\"magnitude\":{\"kind\":\"exponential\",\"mean\":1e-400}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              8,
+              4
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              8
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "unknown-kind-precedes-bad-tensors-unsupported",
+      "rules": [
+        "synth.config",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\":8,\"d\":4,\"n_samples\":5,\"samples_per_document\":10,\"seed\":0,\"noise_std\":0,\"magnitude\":{\"kind\":\"lognormal\",\"mu\":0,\"sigma\":1}}",
+        "tensors": {}
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "extra-key-in-magnitude-unsupported",
+      "rules": [
+        "synth.config",
+        "json.hashed-object"
+      ],
+      "input": {
+        "text": "{\"n_features\":8,\"d\":4,\"n_samples\":5,\"samples_per_document\":10,\"seed\":0,\"noise_std\":0,\"magnitude\":{\"kind\":\"exponential\",\"mean\":1,\"extra\":2}}",
+        "tensors": {
+          "E": {
+            "dtype": "F32",
+            "shape": [
+              8,
+              4
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              8
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "bf16-tensor-malformed",
+      "rules": [
+        "synth.tensors"
+      ],
+      "input": {
+        "text": "{\"n_features\": 8, \"d\": 4, \"n_samples\": 5, \"samples_per_document\": 10, \"seed\": 0, \"noise_std\": 0.05, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 2.0}}",
+        "tensors": {
+          "E": {
+            "dtype": "BF16",
+            "shape": [
+              8,
+              4
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              8
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    }
+  ]
+}

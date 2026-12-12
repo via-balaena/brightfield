@@ -580,3 +580,23 @@ fn the_gemma_token_pattern_needs_the_model_name() {
     ));
     assert!(!found("SmolLM2 needs at least 10–20M tokens."));
 }
+
+#[test]
+fn inputs_keeps_the_op_and_inputs_only() {
+    let doc = serde_json::json!({
+        "op": "id.rev7",
+        "vectors": [
+            {"id": "a", "rules": ["id.rev7-from-revision"], "input": {"revision": "x"},
+             "expected": {"outcome": "reject"}, "note": "says the answer"},
+            {"id": "b", "rules": ["id.rev7-from-revision"], "input": {"revision": "y"},
+             "expected": {"outcome": "reject"}}
+        ]
+    });
+    assert_eq!(
+        crate::inputs::strip(&doc).unwrap(),
+        serde_json::json!({"op": "id.rev7", "inputs": [{"revision": "x"}, {"revision": "y"}]})
+    );
+    assert!(crate::inputs::strip(&serde_json::json!({"op": "id.rev7"})).is_err());
+    let no_input = serde_json::json!({"op": "id.rev7", "vectors": [{"id": "a"}]});
+    assert!(crate::inputs::strip(&no_input).is_err());
+}

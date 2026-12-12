@@ -1,0 +1,1193 @@
+[
+ {
+  "category": "hit:combining",
+  "input": {
+   "repo": "Cafe\u0301"
+  },
+  "rust": {
+   "model_short": "cafe-",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "cafe-"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "cafe-"
+  }
+ },
+ {
+  "category": "hit:combining",
+  "input": {
+   "repo": "org/Re\u0301sume\u0301"
+  },
+  "rust": {
+   "model_short": "re-sume-",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "re-sume-"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "re-sume-"
+  }
+ },
+ {
+  "category": "hit:combining",
+  "input": {
+   "repo": "a\u0300\u0301b"
+  },
+  "rust": {
+   "model_short": "a--b",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "a--b"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "a--b"
+  }
+ },
+ {
+  "category": "hit:combining",
+  "input": {
+   "repo": "\u0301a"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "hit:combining",
+  "input": {
+   "repo": "x/n\u0303o"
+  },
+  "rust": {
+   "model_short": "n-o",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "n-o"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "n-o"
+  }
+ },
+ {
+  "category": "hit:combining",
+  "input": {
+   "repo": "e\u0301"
+  },
+  "rust": {
+   "model_short": "e-",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "e-"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "e-"
+  }
+ },
+ {
+  "category": "hit:zwj-emoji",
+  "input": {
+   "repo": "a\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67b"
+  },
+  "rust": {
+   "model_short": "a-----b",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "a-----b"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "a-----b"
+  }
+ },
+ {
+  "category": "hit:zwj-emoji",
+  "input": {
+   "repo": "org/\ud83d\udc69\u200d\ud83d\udcbbdev"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "hit:zwj-emoji",
+  "input": {
+   "repo": "x\u200dy"
+  },
+  "rust": {
+   "model_short": "x-y",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "x-y"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "x-y"
+  }
+ },
+ {
+  "category": "hit:zwj-emoji",
+  "input": {
+   "repo": "\ud83c\udff3\ufe0f\u200d\ud83c\udf08model"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "hit:zwj-emoji",
+  "input": {
+   "repo": "m\ud83d\udc4d\ud83c\udffd"
+  },
+  "rust": {
+   "model_short": "m--",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "m--"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "m--"
+  }
+ },
+ {
+  "category": "hit:nfc",
+  "input": {
+   "repo": "Caf\u00e9"
+  },
+  "rust": {
+   "model_short": "caf-",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "caf-"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "caf-"
+  }
+ },
+ {
+  "category": "hit:nfd",
+  "input": {
+   "repo": "Cafe\u0301"
+  },
+  "rust": {
+   "model_short": "cafe-",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "cafe-"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "cafe-"
+  }
+ },
+ {
+  "category": "hit:nfc",
+  "input": {
+   "repo": "org/\u00c5ngstr\u00f6m"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "hit:nfd",
+  "input": {
+   "repo": "org/A\u030angstro\u0308m"
+  },
+  "rust": {
+   "model_short": "a-ngstro-m",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "a-ngstro-m"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "a-ngstro-m"
+  }
+ },
+ {
+  "category": "hit:nfc",
+  "input": {
+   "repo": "\uac00x"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "hit:nfd",
+  "input": {
+   "repo": "\u1100\u1161x"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "hit:nfc",
+  "input": {
+   "repo": "x/\u00f1"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "hit:nfd",
+  "input": {
+   "repo": "x/n\u0303"
+  },
+  "rust": {
+   "model_short": "n-",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "n-"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "n-"
+  }
+ },
+ {
+  "category": "hit:nfc",
+  "input": {
+   "repo": "\u1e09b"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "hit:nfd",
+  "input": {
+   "repo": "c\u0327\u0301b"
+  },
+  "rust": {
+   "model_short": "c--b",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "c--b"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "c--b"
+  }
+ },
+ {
+  "category": "other:non-ascii-upper",
+  "input": {
+   "repo": "\u00c9cole"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "other:non-ascii-upper",
+  "input": {
+   "repo": "\u00c4B"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "other:non-ascii-upper",
+  "input": {
+   "repo": "\u1e9ea"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "other:non-ascii-upper",
+  "input": {
+   "repo": "\u0130stanbul"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "other:non-ascii-upper",
+  "input": {
+   "repo": "\u03a3\u0391x"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "other:non-ascii-upper",
+  "input": {
+   "repo": "x/\u0416"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "other:non-bmp",
+  "input": {
+   "repo": "a\ud83d\ude00"
+  },
+  "rust": {
+   "model_short": "a-",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "a-"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "a-"
+  }
+ },
+ {
+  "category": "other:non-bmp",
+  "input": {
+   "repo": "\ud835\udc00bc"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "other:non-bmp",
+  "input": {
+   "repo": "x/\ud801\udc00"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "other:non-bmp",
+  "input": {
+   "repo": "\ud840\udc00z"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "other:crlf",
+  "input": {
+   "repo": "a\r\nb"
+  },
+  "rust": {
+   "model_short": "a--b",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "a--b"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "a--b"
+  }
+ },
+ {
+  "category": "other:crlf",
+  "input": {
+   "repo": "org/model\r\n"
+  },
+  "rust": {
+   "model_short": "model--",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "model--"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "model--"
+  }
+ },
+ {
+  "category": "other:crlf",
+  "input": {
+   "repo": "\r\nx"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "other:compat",
+  "input": {
+   "repo": "\uff21\uff22\uff23"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "other:compat",
+  "input": {
+   "repo": "a\uff21"
+  },
+  "rust": {
+   "model_short": "a-",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "a-"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "a-"
+  }
+ },
+ {
+  "category": "other:compat",
+  "input": {
+   "repo": "\u212a"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "other:compat",
+  "input": {
+   "repo": "a\u212ab"
+  },
+  "rust": {
+   "model_short": "a-b",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "a-b"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "a-b"
+  }
+ },
+ {
+  "category": "other:compat",
+  "input": {
+   "repo": "\ufb01le"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "other:compat",
+  "input": {
+   "repo": "x\u00b2"
+  },
+  "rust": {
+   "model_short": "x-",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "x-"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "x-"
+  }
+ },
+ {
+  "category": "other:compat",
+  "input": {
+   "repo": "\u2126m"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "other:slashes",
+  "input": {
+   "repo": "a/b/c"
+  },
+  "rust": {
+   "model_short": "c",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "c"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "c"
+  }
+ },
+ {
+  "category": "other:slashes",
+  "input": {
+   "repo": "org/"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "other:slashes",
+  "input": {
+   "repo": "/"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "other:slashes",
+  "input": {
+   "repo": "//"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "other:slashes",
+  "input": {
+   "repo": "org//model"
+  },
+  "rust": {
+   "model_short": "model",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "model"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "model"
+  }
+ },
+ {
+  "category": "other:slashes",
+  "input": {
+   "repo": "/model"
+  },
+  "rust": {
+   "model_short": "model",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "model"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "model"
+  }
+ },
+ {
+  "category": "other:slashes",
+  "input": {
+   "repo": "a/b/"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "other:slashes",
+  "input": {
+   "repo": ""
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "vector:spec-example",
+  "input": {
+   "repo": "google/gemma-2-2b"
+  },
+  "rust": {
+   "model_short": "gemma-2-2b",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "gemma-2-2b"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "gemma-2-2b"
+  }
+ },
+ {
+  "category": "vector:spec-example-uppercase",
+  "input": {
+   "repo": "HuggingFaceTB/SmolLM2-135M"
+  },
+  "rust": {
+   "model_short": "smollm2-135m",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "smollm2-135m"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "smollm2-135m"
+  }
+ },
+ {
+  "category": "vector:uppercase-instruct",
+  "input": {
+   "repo": "HuggingFaceTB/SmolLM2-135M-Instruct"
+  },
+  "rust": {
+   "model_short": "smollm2-135m-instruct",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "smollm2-135m-instruct"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "smollm2-135m-instruct"
+  }
+ },
+ {
+  "category": "vector:no-slash",
+  "input": {
+   "repo": "gpt2"
+  },
+  "rust": {
+   "model_short": "gpt2",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "gpt2"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "gpt2"
+  }
+ },
+ {
+  "category": "vector:no-slash-uppercase",
+  "input": {
+   "repo": "SmolLM2-135M"
+  },
+  "rust": {
+   "model_short": "smollm2-135m",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "smollm2-135m"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "smollm2-135m"
+  }
+ },
+ {
+  "category": "vector:organization-ignored",
+  "input": {
+   "repo": "Some_Org/model"
+  },
+  "rust": {
+   "model_short": "model",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "model"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "model"
+  }
+ },
+ {
+  "category": "vector:two-slashes",
+  "input": {
+   "repo": "a/b/c"
+  },
+  "rust": {
+   "model_short": "c",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "c"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "c"
+  }
+ },
+ {
+  "category": "vector:trailing-slash",
+  "input": {
+   "repo": "org/"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "vector:two-replaced-in-a-row",
+  "input": {
+   "repo": "a__b"
+  },
+  "rust": {
+   "model_short": "a--b",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "a--b"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "a--b"
+  }
+ },
+ {
+  "category": "vector:dots-kept",
+  "input": {
+   "repo": "Qwen2.5-0.5B"
+  },
+  "rust": {
+   "model_short": "qwen2.5-0.5b",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "qwen2.5-0.5b"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "qwen2.5-0.5b"
+  }
+ },
+ {
+  "category": "vector:underscore",
+  "input": {
+   "repo": "foo_bar"
+  },
+  "rust": {
+   "model_short": "foo-bar",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "foo-bar"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "foo-bar"
+  }
+ },
+ {
+  "category": "vector:space",
+  "input": {
+   "repo": "a b"
+  },
+  "rust": {
+   "model_short": "a-b",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "a-b"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "a-b"
+  }
+ },
+ {
+  "category": "vector:accented-letter",
+  "input": {
+   "repo": "caf\u00e9"
+  },
+  "rust": {
+   "model_short": "caf-",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "caf-"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "caf-"
+  }
+ },
+ {
+  "category": "vector:non-ascii-first",
+  "input": {
+   "repo": "\u00dcnicode"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "vector:kelvin-sign",
+  "input": {
+   "repo": "\u212aelvin"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "vector:dotted-capital-i",
+  "input": {
+   "repo": "\u0130stanbul"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "vector:emoji-last",
+  "input": {
+   "repo": "x\ud83d\ude00"
+  },
+  "rust": {
+   "model_short": "x-",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "x-"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "x-"
+  }
+ },
+ {
+  "category": "vector:emoji-first",
+  "input": {
+   "repo": "\ud83d\ude00x"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "vector:leading-dot",
+  "input": {
+   "repo": ".hidden"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "vector:leading-hyphen",
+  "input": {
+   "repo": "-x"
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "vector:trailing-dot",
+  "input": {
+   "repo": "model."
+  },
+  "rust": {
+   "model_short": "model.",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "model."
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "model."
+  }
+ },
+ {
+  "category": "vector:empty",
+  "input": {
+   "repo": ""
+  },
+  "rust": {
+   "outcome": "reject"
+  },
+  "fable": {
+   "outcome": "reject"
+  },
+  "opus": {
+   "outcome": "reject"
+  }
+ },
+ {
+  "category": "vector:digits",
+  "input": {
+   "repo": "2025"
+  },
+  "rust": {
+   "model_short": "2025",
+   "outcome": "accept"
+  },
+  "fable": {
+   "outcome": "accept",
+   "model_short": "2025"
+  },
+  "opus": {
+   "outcome": "accept",
+   "model_short": "2025"
+  }
+ }
+]

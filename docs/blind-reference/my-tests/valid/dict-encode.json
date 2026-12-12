@@ -1,0 +1,210 @@
+{
+  "op": "dict.encode",
+  "vectors": [
+    {
+      "id": "relu-subtract-b-dec",
+      "rules": [
+        "dict.pre-activation",
+        "dict.encode-relu"
+      ],
+      "input": {
+        "encoder": {
+          "arch": "relu",
+          "subtract_b_dec": true
+        },
+        "W_enc": [
+          [
+            2,
+            -1
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "b_enc": [
+          -1,
+          0
+        ],
+        "b_dec": [
+          1,
+          2
+        ],
+        "x": [
+          4,
+          3
+        ]
+      },
+      "expected": {
+        "outcome": "accept",
+        "activations": [
+          6,
+          0
+        ]
+      }
+    },
+    {
+      "id": "topk-ties-and-negative-kept",
+      "rules": [
+        "dict.pre-activation",
+        "dict.encode-topk"
+      ],
+      "input": {
+        "encoder": {
+          "arch": "topk",
+          "subtract_b_dec": false,
+          "k": 3
+        },
+        "W_enc": [
+          [
+            1,
+            1,
+            1,
+            1
+          ]
+        ],
+        "b_enc": [
+          5,
+          -2,
+          5,
+          4
+        ],
+        "b_dec": [
+          10
+        ],
+        "x": [
+          0
+        ]
+      },
+      "expected": {
+        "outcome": "accept",
+        "activations": [
+          5,
+          0,
+          5,
+          4
+        ]
+      }
+    },
+    {
+      "id": "topk-negative-kept-clamped-to-zero",
+      "rules": [
+        "dict.encode-topk"
+      ],
+      "input": {
+        "encoder": {
+          "arch": "topk",
+          "subtract_b_dec": false,
+          "k": 2
+        },
+        "W_enc": [
+          [
+            1,
+            1,
+            1
+          ]
+        ],
+        "b_enc": [
+          3,
+          -2,
+          -2
+        ],
+        "b_dec": [
+          0
+        ],
+        "x": [
+          0
+        ]
+      },
+      "expected": {
+        "outcome": "accept",
+        "activations": [
+          3,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "jumprelu-strict-and-negative-threshold",
+      "rules": [
+        "dict.encode-jumprelu"
+      ],
+      "input": {
+        "encoder": {
+          "arch": "jumprelu",
+          "subtract_b_dec": false
+        },
+        "W_enc": [
+          [
+            1,
+            1,
+            1
+          ]
+        ],
+        "b_enc": [
+          3,
+          -3,
+          4
+        ],
+        "b_dec": [
+          0
+        ],
+        "x": [
+          0
+        ],
+        "threshold": [
+          3,
+          -5,
+          2
+        ]
+      },
+      "expected": {
+        "outcome": "accept",
+        "activations": [
+          0,
+          -3,
+          4
+        ]
+      }
+    },
+    {
+      "id": "batchtopk-strict-threshold",
+      "rules": [
+        "dict.encode-batchtopk"
+      ],
+      "input": {
+        "encoder": {
+          "arch": "batchtopk",
+          "subtract_b_dec": false
+        },
+        "W_enc": [
+          [
+            1,
+            1
+          ]
+        ],
+        "b_enc": [
+          2,
+          3
+        ],
+        "b_dec": [
+          0
+        ],
+        "x": [
+          0
+        ],
+        "threshold": [
+          2
+        ]
+      },
+      "expected": {
+        "outcome": "accept",
+        "activations": [
+          0,
+          3
+        ]
+      }
+    }
+  ]
+}
