@@ -1246,6 +1246,35 @@
         "reason": "unsupported"
       },
       "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.3.md, json.hashed-object, point 2."
+    },
+    {
+      "id": "e-lowercase-f32",
+      "rules": [
+        "synth.tensors"
+      ],
+      "input": {
+        "text": "{\"n_features\": 4, \"d\": 3, \"n_samples\": 100, \"samples_per_document\": 10, \"seed\": 42, \"noise_std\": 0.01, \"magnitude\": {\"kind\": \"uniform\", \"low\": 0.5, \"high\": 1.5}}",
+        "tensors": {
+          "E": {
+            "dtype": "f32",
+            "shape": [
+              4,
+              3
+            ]
+          },
+          "sparsity": {
+            "dtype": "F32",
+            "shape": [
+              4
+            ]
+          }
+        }
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "Dtype names are case-sensitive. Named in Reading A of docs/blind-reference/readings/B.12.md, synth.tensors, point 1."
     }
   ]
 }

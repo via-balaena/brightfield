@@ -40,6 +40,7 @@ const WIDER: [(&str, &[&str]); 2] = [
             "no-sparsity-tensor",
             "extra-tensor",
             "e-bf16",
+            "e-lowercase-f32",
             "sparsity-as-column",
         ],
     ),
