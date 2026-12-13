@@ -117,6 +117,7 @@ The plan points here. With the Decided section above, this table holds every "Ow
 | S22 | Should `toy-v0` and `planted-v1` hold back cases that development never runs? | L9 (`toy-v0`), L12 (`planted-v1`) |
 | K1 | Which kernels have a base version, and how a fast version is graded against it (SPEC §5.2) | L9 |
 | H4 | May a later layer change sections that a review checkpoint has reviewed, with no checkpoint reviewing the change before the phase that builds them? | L9 |
+| H6 | Do checkpoints 1 and 2, and fixing their Critical and Major findings, count toward a phase's time box, and if so which phase's? | L9 |
 | U3 | What must a report state when a diff makes no calls, and must it give no verdict or single score? | L10, with detection rates from L12 |
 | U4 | What do Brightfield's documentation and interfaces say about using knockout to remove a behaviour, and does an agent interface expose steering? | L10, the interface's part with U1 at L13 |
 | N12 | The evidence-flag criteria (P, K, R, C) arrive in Phase 4. `.bfmap` could reach 1.0 at the end of Phase 3. Fix the criteria first, or keep those fields provisional? | L12 |
@@ -274,6 +275,9 @@ SPEC v0.23 (§11) makes Phase 3's go/no-go a hard gate and adds review checkpoin
 - **H5.** Do checkpoint 3, fixing its Critical and Major findings, and the run after those fixes count toward Phase 3's time box? Phase 3's estimate is weeks 16–21, and a phase that takes more than twice its estimate pauses and is re-scoped (§11). §11 places checkpoint 3 "at the end of Phase 3", and core formats 1.0, which waits for it, is one of Phase 3's bullets; Phase 3's acceptance names neither.
   - Settled by: the owner's decision, asked at the start of L12 (see the owner table).
   - When: L12.
+- **H6.** Do checkpoints 1 and 2, and fixing their Critical and Major findings, count toward a phase's time box, and if so which phase's? §11 runs checkpoint 1 before Phase 2a, at the end of Phase 1 in P2a-1's decision, and checkpoint 2 before Phase 2b. Phase 1's estimate is weeks 3–7 and Phase 2a's is weeks 8–11; a phase that takes more than twice its estimate pauses and is re-scoped (§11). H5 asks the same for checkpoint 3. PR #13's review raised this one (finding R5).
+  - Settled by: the owner's decision, asked at the start of L9 (see the owner table).
+  - When: L9, before checkpoint 1.
 
 ## Expected revisits
 

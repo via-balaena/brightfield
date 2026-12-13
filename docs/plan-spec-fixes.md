@@ -133,7 +133,7 @@ Where everything else lives:
   - For P1-2b: generator samplers specified bit by bit, golden samples, and ChaCha8 keystream vectors.
   - For P1-8: a matched-L0 sweep.
   - `brightfield-kernels` first: K1 decided at the start, then Phase 1's base versions and the tests that grade their candle versions against them (SPEC §5.2), with K1's numbers pre-registered.
-  - Questions: S22 (for `toy-v0`), S23, K1, H4.
+  - Questions: S22 (for `toy-v0`), S23, K1, H4, H6.
   - Before any run, a pre-registration file is committed, with its hash.
   - Then review checkpoint 1 (before Phase 2a).
 - **L10 — Phase 2a statistics.**
