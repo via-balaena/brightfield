@@ -1,0 +1,308 @@
+{
+  "op": "comparability.tokenizer-hash",
+  "vectors": [
+    {
+      "id": "review-fixture",
+      "rules": [
+        "comparability.tokenizer-hash",
+        "comparability.tokenizer-sections"
+      ],
+      "input": {
+        "text": "{\"version\": \"1.0\", \"added_tokens\": [{\"id\": 0, \"content\": \"<|endoftext|>\", \"special\": true, \"lstrip\": false, \"rstrip\": false, \"normalized\": false, \"single_word\": false}], \"normalizer\": null, \"pre_tokenizer\": {\"type\": \"ByteLevel\", \"add_prefix_space\": false, \"trim_offsets\": true, \"use_regex\": true}, \"post_processor\": null, \"model\": {\"type\": \"Unigram\", \"unk_id\": 0, \"vocab\": [[\"<unk>\", 0.0], [\"\\u2581the\", -3.0], [\"\\u0120of\", -4.25]]}}"
+      },
+      "expected": {
+        "outcome": "accept",
+        "tokenizer_hash": "d5d8ac2d1191c14e79de267a96f8f904d96dc2bba27d27da7a8ec64bc6454fe0"
+      },
+      "note": "The tokenizer.json of tokenizer_hash.py (the v0.14 review's scripts/formats/, SHA-256 e022e57b…), written as Python's json.dumps writes it. Its eight readings gave eight hashes; none is this one. Checked by the readings test."
+    },
+    {
+      "id": "review-fixture-raw-utf8",
+      "rules": [
+        "comparability.tokenizer-hash",
+        "comparability.tokenizer-sections"
+      ],
+      "input": {
+        "text": "{\n  \"version\": \"1.0\",\n  \"added_tokens\": [\n    {\n      \"id\": 0,\n      \"content\": \"<|endoftext|>\",\n      \"special\": true,\n      \"lstrip\": false,\n      \"rstrip\": false,\n      \"normalized\": false,\n      \"single_word\": false\n    }\n  ],\n  \"normalizer\": null,\n  \"pre_tokenizer\": {\n    \"type\": \"ByteLevel\",\n    \"add_prefix_space\": false,\n    \"trim_offsets\": true,\n    \"use_regex\": true\n  },\n  \"post_processor\": null,\n  \"model\": {\n    \"type\": \"Unigram\",\n    \"unk_id\": 0,\n    \"vocab\": [\n      [\n        \"<unk>\",\n        0.0\n      ],\n      [\n        \"▁the\",\n        -3.0\n      ],\n      [\n        \"Ġof\",\n        -4.25\n      ]\n    ]\n  }\n}\n"
+      },
+      "expected": {
+        "outcome": "accept",
+        "tokenizer_hash": "d5d8ac2d1191c14e79de267a96f8f904d96dc2bba27d27da7a8ec64bc6454fe0"
+      },
+      "note": "Same hash as review-fixture: whitespace and escapes in the file don't change the canonical form."
+    },
+    {
+      "id": "absent-section-is-null",
+      "rules": [
+        "comparability.tokenizer-hash",
+        "comparability.tokenizer-sections"
+      ],
+      "input": {
+        "text": "{\"version\": \"1.0\", \"added_tokens\": [{\"id\": 0, \"content\": \"<|endoftext|>\", \"special\": true, \"lstrip\": false, \"rstrip\": false, \"normalized\": false, \"single_word\": false}], \"pre_tokenizer\": {\"type\": \"ByteLevel\", \"add_prefix_space\": false, \"trim_offsets\": true, \"use_regex\": true}, \"model\": {\"type\": \"Unigram\", \"unk_id\": 0, \"vocab\": [[\"<unk>\", 0.0], [\"\\u2581the\", -3.0], [\"\\u0120of\", -4.25]]}}"
+      },
+      "expected": {
+        "outcome": "accept",
+        "tokenizer_hash": "d5d8ac2d1191c14e79de267a96f8f904d96dc2bba27d27da7a8ec64bc6454fe0"
+      },
+      "note": "Same hash as review-fixture, which has normalizer and post_processor null: a section the file lacks is null."
+    },
+    {
+      "id": "other-members-left-out",
+      "rules": [
+        "comparability.tokenizer-hash",
+        "comparability.tokenizer-sections"
+      ],
+      "input": {
+        "text": "{\"version\": \"2.0\", \"added_tokens\": [{\"id\": 0, \"content\": \"<|endoftext|>\", \"special\": true, \"lstrip\": false, \"rstrip\": false, \"normalized\": false, \"single_word\": false}], \"normalizer\": null, \"pre_tokenizer\": {\"type\": \"ByteLevel\", \"add_prefix_space\": false, \"trim_offsets\": true, \"use_regex\": true}, \"post_processor\": null, \"model\": {\"type\": \"Unigram\", \"unk_id\": 0, \"vocab\": [[\"<unk>\", 0.0], [\"\\u2581the\", -3.0], [\"\\u0120of\", -4.25]]}, \"decoder\": {\"type\": \"ByteLevel\"}, \"truncation\": {\"max_length\": 8}, \"padding\": {\"pad_id\": 0}}"
+      },
+      "expected": {
+        "outcome": "accept",
+        "tokenizer_hash": "d5d8ac2d1191c14e79de267a96f8f904d96dc2bba27d27da7a8ec64bc6454fe0"
+      },
+      "note": "Same hash as review-fixture: only the five sections are hashed."
+    },
+    {
+      "id": "post-processor-hashed",
+      "rules": [
+        "comparability.tokenizer-hash",
+        "comparability.tokenizer-sections"
+      ],
+      "input": {
+        "text": "{\"version\": \"1.0\", \"added_tokens\": [{\"id\": 0, \"content\": \"<|endoftext|>\", \"special\": true, \"lstrip\": false, \"rstrip\": false, \"normalized\": false, \"single_word\": false}], \"normalizer\": null, \"pre_tokenizer\": {\"type\": \"ByteLevel\", \"add_prefix_space\": false, \"trim_offsets\": true, \"use_regex\": true}, \"post_processor\": {\"type\": \"TemplateProcessing\", \"single\": [{\"SpecialToken\": {\"id\": \"<bos>\", \"type_id\": 0}}, {\"Sequence\": {\"id\": \"A\", \"type_id\": 0}}]}, \"model\": {\"type\": \"Unigram\", \"unk_id\": 0, \"vocab\": [[\"<unk>\", 0.0], [\"\\u2581the\", -3.0], [\"\\u0120of\", -4.25]]}}"
+      },
+      "expected": {
+        "outcome": "accept",
+        "tokenizer_hash": "cd5af24ac5cd15776da1bf7bde3751b50d9dc261442772097ab3abee933dddae"
+      },
+      "note": "Differs from review-fixture: post_processor is hashed (P0-6a)."
+    },
+    {
+      "id": "scores-written-otherwise",
+      "rules": [
+        "comparability.tokenizer-hash",
+        "comparability.tokenizer-sections"
+      ],
+      "input": {
+        "text": "{\"version\": \"1.0\", \"added_tokens\": [{\"id\": 0, \"content\": \"<|endoftext|>\", \"special\": true, \"lstrip\": false, \"rstrip\": false, \"normalized\": false, \"single_word\": false}], \"normalizer\": null, \"pre_tokenizer\": {\"type\": \"ByteLevel\", \"add_prefix_space\": false, \"trim_offsets\": true, \"use_regex\": true}, \"post_processor\": null, \"model\": {\"type\": \"Unigram\", \"unk_id\": 0, \"vocab\": [[\"<unk>\", 0], [\"\\u2581the\", -3.00], [\"\\u0120of\", -425e-2]]}}"
+      },
+      "expected": {
+        "outcome": "accept",
+        "tokenizer_hash": "d5d8ac2d1191c14e79de267a96f8f904d96dc2bba27d27da7a8ec64bc6454fe0"
+      },
+      "note": "Same hash as review-fixture: 0, -3.00 and -425e-2 are the numbers 0.0, -3.0 and -4.25."
+    },
+    {
+      "id": "added-tokens-reordered",
+      "rules": [
+        "comparability.tokenizer-hash",
+        "comparability.tokenizer-sections"
+      ],
+      "input": {
+        "text": "{\"version\": \"1.0\", \"added_tokens\": [{\"id\": 0, \"content\": \"<|endoftext|>\", \"special\": true, \"lstrip\": false, \"rstrip\": false, \"normalized\": false, \"single_word\": false}, {\"id\": 1, \"content\": \"<pad>\", \"special\": true, \"lstrip\": false, \"rstrip\": false, \"normalized\": false, \"single_word\": false}], \"normalizer\": null, \"pre_tokenizer\": {\"type\": \"ByteLevel\", \"add_prefix_space\": false, \"trim_offsets\": true, \"use_regex\": true}, \"post_processor\": null, \"model\": {\"type\": \"Unigram\", \"unk_id\": 0, \"vocab\": [[\"<unk>\", 0.0], [\"\\u2581the\", -3.0], [\"\\u0120of\", -4.25]]}}"
+      },
+      "expected": {
+        "outcome": "accept",
+        "tokenizer_hash": "bb82e288f60552ccfa996448b780809e90a3064260f585558a1920a368ba3b71"
+      }
+    },
+    {
+      "id": "added-tokens-reordered-back",
+      "rules": [
+        "comparability.tokenizer-hash",
+        "comparability.tokenizer-sections"
+      ],
+      "input": {
+        "text": "{\"version\": \"1.0\", \"added_tokens\": [{\"id\": 1, \"content\": \"<pad>\", \"special\": true, \"lstrip\": false, \"rstrip\": false, \"normalized\": false, \"single_word\": false}, {\"id\": 0, \"content\": \"<|endoftext|>\", \"special\": true, \"lstrip\": false, \"rstrip\": false, \"normalized\": false, \"single_word\": false}], \"normalizer\": null, \"pre_tokenizer\": {\"type\": \"ByteLevel\", \"add_prefix_space\": false, \"trim_offsets\": true, \"use_regex\": true}, \"post_processor\": null, \"model\": {\"type\": \"Unigram\", \"unk_id\": 0, \"vocab\": [[\"<unk>\", 0.0], [\"\\u2581the\", -3.0], [\"\\u0120of\", -4.25]]}}"
+      },
+      "expected": {
+        "outcome": "accept",
+        "tokenizer_hash": "50369a2de494a972d968fc084e8bb82da6a82c7720a9903fc86e1765fdf4e176"
+      },
+      "note": "Differs from added-tokens-reordered: arrays keep their order."
+    },
+    {
+      "id": "empty-object",
+      "rules": [
+        "comparability.tokenizer-hash",
+        "comparability.tokenizer-sections"
+      ],
+      "input": {
+        "text": "{}"
+      },
+      "expected": {
+        "outcome": "accept",
+        "tokenizer_hash": "7c9b98326fc145b371965d371f8ca1a370a34a1043b3afbad274ee01279ac999"
+      },
+      "note": "Every section is null."
+    },
+    {
+      "id": "section-holds-a-string",
+      "rules": [
+        "comparability.tokenizer-hash",
+        "comparability.tokenizer-sections"
+      ],
+      "input": {
+        "text": "{\"model\":\"x\"}"
+      },
+      "expected": {
+        "outcome": "accept",
+        "tokenizer_hash": "82bedb865921acc86a1cf62d0f54c1dd579756cb5e001c22362dc3df31588c60"
+      },
+      "note": "A section may hold any JSON value."
+    },
+    {
+      "id": "big-integer-rounded",
+      "rules": [
+        "comparability.tokenizer-hash",
+        "comparability.tokenizer-sections"
+      ],
+      "input": {
+        "text": "{\"added_tokens\":[{\"id\":9007199254740993}]}"
+      },
+      "expected": {
+        "outcome": "accept",
+        "tokenizer_hash": "72196587e107e13005f79efcdfa86c231b46a4ec2de74b3ab7ce60f086de6033"
+      },
+      "note": "Numbers are read as the nearest f64, so 9007199254740993 is written 9007199254740992: the same hash as big-integer-rounded-down."
+    },
+    {
+      "id": "big-integer-rounded-down",
+      "rules": [
+        "comparability.tokenizer-hash",
+        "comparability.tokenizer-sections"
+      ],
+      "input": {
+        "text": "{\"added_tokens\":[{\"id\":9007199254740992}]}"
+      },
+      "expected": {
+        "outcome": "accept",
+        "tokenizer_hash": "72196587e107e13005f79efcdfa86c231b46a4ec2de74b3ab7ce60f086de6033"
+      }
+    },
+    {
+      "id": "not-json",
+      "rules": [
+        "comparability.tokenizer-hash"
+      ],
+      "input": {
+        "text": "{\"model\": }"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "top-level-array",
+      "rules": [
+        "comparability.tokenizer-hash"
+      ],
+      "input": {
+        "text": "[]"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "duplicate-key-outside-sections",
+      "rules": [
+        "comparability.tokenizer-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"model\":null,\"decoder\":{\"type\":\"a\",\"type\":\"b\"}}"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "The whole file must keep rule json.canonical, not only the sections hashed."
+    },
+    {
+      "id": "depth-32-outside-sections",
+      "rules": [
+        "comparability.tokenizer-hash",
+        "comparability.tokenizer-sections",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"decoder\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}"
+      },
+      "expected": {
+        "outcome": "accept",
+        "tokenizer_hash": "7c9b98326fc145b371965d371f8ca1a370a34a1043b3afbad274ee01279ac999"
+      },
+      "note": "Same hash as empty-object: 32 levels counting the top-level object, the most rule json.canonical allows, in decoder, which isn't hashed."
+    },
+    {
+      "id": "deeper-than-32-outside-sections",
+      "rules": [
+        "comparability.tokenizer-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"decoder\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "33 levels counting the top-level object, in decoder, which isn't hashed: the whole file must keep rule json.canonical. A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.9.md, comparability.tokenizer-hash, point 2."
+    },
+    {
+      "id": "depth-32-in-a-section",
+      "rules": [
+        "comparability.tokenizer-hash",
+        "comparability.tokenizer-sections",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"model\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}"
+      },
+      "expected": {
+        "outcome": "accept",
+        "tokenizer_hash": "41b207d52874f2e34c6f51c277fd887e51a5dc5cd6f9bd3b7eda0129ab6399d6"
+      },
+      "note": "32 levels counting the top-level object, in tokenizer.json and in the object hashed. A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.9.md, comparability.tokenizer-hash, point 2."
+    },
+    {
+      "id": "nested-member-not-a-section",
+      "rules": [
+        "comparability.tokenizer-hash",
+        "comparability.tokenizer-sections"
+      ],
+      "input": {
+        "text": "{\"decoder\":{\"model\":1}}"
+      },
+      "expected": {
+        "outcome": "accept",
+        "tokenizer_hash": "7c9b98326fc145b371965d371f8ca1a370a34a1043b3afbad274ee01279ac999"
+      },
+      "note": "Same hash as empty-object: only members of the top-level object are sections. A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.9.md, comparability.tokenizer-sections, point 2."
+    },
+    {
+      "id": "null",
+      "rules": [
+        "comparability.tokenizer-hash"
+      ],
+      "input": {
+        "text": "null"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "Not an object. A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.9.md, operation comparability.tokenizer-hash, point 2."
+    },
+    {
+      "id": "byte-order-mark",
+      "rules": [
+        "comparability.tokenizer-hash"
+      ],
+      "input": {
+        "text": "﻿{}"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "The text starts with U+FEFF: the text of tokenizer.json is its bytes as UTF-8, with nothing removed."
+    }
+  ]
+}

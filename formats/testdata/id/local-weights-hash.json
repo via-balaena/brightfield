@@ -1,0 +1,1351 @@
+{
+  "op": "id.local-weights-hash",
+  "vectors": [
+    {
+      "id": "single-file",
+      "rules": [
+        "id.local-weights-hash",
+        "id.local-files",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": "model.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          }
+        ]
+      },
+      "expected": {
+        "local_weights_hash": "5da040b722a43707b8266c45f19b1d1cd598cc01d8a6e47ece67b133b91d753f",
+        "outcome": "accept",
+        "rev7": "5da040b"
+      }
+    },
+    {
+      "id": "sharded-with-index",
+      "rules": [
+        "id.local-weights-hash",
+        "id.local-files",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": "model-00001-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "model-00002-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "101112131415161718191a1b1c1d1e1f2021222324252627"
+          },
+          {
+            "path": "model.safetensors.index.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b226d65746164617461223a7b22746f74616c5f73697a65223a34307d2c227765696768745f6d6170223a7b2261223a226d6f64656c2d30303030312d6f662d30303030322e7361666574656e736f7273222c2262223a226d6f64656c2d30303030322d6f662d30303030322e7361666574656e736f7273227d7d0a"
+          }
+        ]
+      },
+      "expected": {
+        "local_weights_hash": "638e8ca26dce49ed5e7178b65ff53ae20a25d1d0e75b80e6e9bac74fba1e5991",
+        "outcome": "accept",
+        "rev7": "638e8ca"
+      }
+    },
+    {
+      "id": "entries-in-another-order",
+      "rules": [
+        "id.local-weights-hash",
+        "id.local-files",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "model.safetensors.index.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b226d65746164617461223a7b22746f74616c5f73697a65223a34307d2c227765696768745f6d6170223a7b2261223a226d6f64656c2d30303030312d6f662d30303030322e7361666574656e736f7273222c2262223a226d6f64656c2d30303030322d6f662d30303030322e7361666574656e736f7273227d7d0a"
+          },
+          {
+            "path": "model-00002-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "101112131415161718191a1b1c1d1e1f2021222324252627"
+          },
+          {
+            "path": "model-00001-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          }
+        ]
+      },
+      "expected": {
+        "local_weights_hash": "638e8ca26dce49ed5e7178b65ff53ae20a25d1d0e75b80e6e9bac74fba1e5991",
+        "outcome": "accept",
+        "rev7": "638e8ca"
+      },
+      "note": "Same hash as sharded-with-index: files are sorted by the bytes of their names."
+    },
+    {
+      "id": "ds-store-left-out",
+      "rules": [
+        "id.local-weights-hash",
+        "id.local-files",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": "model-00001-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "model-00002-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "101112131415161718191a1b1c1d1e1f2021222324252627"
+          },
+          {
+            "path": "model.safetensors.index.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b226d65746164617461223a7b22746f74616c5f73697a65223a34307d2c227765696768745f6d6170223a7b2261223a226d6f64656c2d30303030312d6f662d30303030322e7361666574656e736f7273222c2262223a226d6f64656c2d30303030322d6f662d30303030322e7361666574656e736f7273227d7d0a"
+          },
+          {
+            "path": ".DS_Store",
+            "kind": "file",
+            "link": false,
+            "data": "0000000142756431"
+          }
+        ]
+      },
+      "expected": {
+        "local_weights_hash": "638e8ca26dce49ed5e7178b65ff53ae20a25d1d0e75b80e6e9bac74fba1e5991",
+        "outcome": "accept",
+        "rev7": "638e8ca"
+      },
+      "note": "Same hash as sharded-with-index: .DS_Store isn't an identity file (P0-8, P0-7)."
+    },
+    {
+      "id": "appledouble-left-out",
+      "rules": [
+        "id.local-weights-hash",
+        "id.local-files",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": "model-00001-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "model-00002-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "101112131415161718191a1b1c1d1e1f2021222324252627"
+          },
+          {
+            "path": "model.safetensors.index.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b226d65746164617461223a7b22746f74616c5f73697a65223a34307d2c227765696768745f6d6170223a7b2261223a226d6f64656c2d30303030312d6f662d30303030322e7361666574656e736f7273222c2262223a226d6f64656c2d30303030322d6f662d30303030322e7361666574656e736f7273227d7d0a"
+          },
+          {
+            "path": "._model-00001-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "00051607"
+          }
+        ]
+      },
+      "expected": {
+        "local_weights_hash": "638e8ca26dce49ed5e7178b65ff53ae20a25d1d0e75b80e6e9bac74fba1e5991",
+        "outcome": "accept",
+        "rev7": "638e8ca"
+      },
+      "note": "Same hash as sharded-with-index: a name that ends in .safetensors but starts with . isn't an identity file, such as the ._ file macOS writes beside a file on a volume without extended attributes."
+    },
+    {
+      "id": "other-files-left-out",
+      "rules": [
+        "id.local-weights-hash",
+        "id.local-files",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": "model-00001-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "model-00002-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "101112131415161718191a1b1c1d1e1f2021222324252627"
+          },
+          {
+            "path": "model.safetensors.index.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b226d65746164617461223a7b22746f74616c5f73697a65223a34307d2c227765696768745f6d6170223a7b2261223a226d6f64656c2d30303030312d6f662d30303030322e7361666574656e736f7273222c2262223a226d6f64656c2d30303030322d6f662d30303030322e7361666574656e736f7273227d7d0a"
+          },
+          {
+            "path": "pytorch_model.bin",
+            "kind": "file",
+            "link": false,
+            "data": "8002"
+          },
+          {
+            "path": "pytorch_model.bin.index.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b7d"
+          },
+          {
+            "path": "model.gguf",
+            "kind": "file",
+            "link": false,
+            "data": "47475546"
+          },
+          {
+            "path": "consolidated.pth",
+            "kind": "file",
+            "link": false,
+            "data": "8002"
+          },
+          {
+            "path": "model.pt",
+            "kind": "file",
+            "link": false,
+            "data": "8002"
+          },
+          {
+            "path": "training_args.bin",
+            "kind": "file",
+            "link": false,
+            "data": "8002"
+          },
+          {
+            "path": "tokenizer.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b7d"
+          },
+          {
+            "path": "generation_config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b7d"
+          },
+          {
+            "path": "README.md",
+            "kind": "file",
+            "link": false,
+            "data": "23206d6f64656c0a"
+          },
+          {
+            "path": "model.safetensors.bak",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "extra.SAFETENSORS",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          }
+        ]
+      },
+      "expected": {
+        "local_weights_hash": "638e8ca26dce49ed5e7178b65ff53ae20a25d1d0e75b80e6e9bac74fba1e5991",
+        "outcome": "accept",
+        "rev7": "638e8ca"
+      },
+      "note": "Same hash as sharded-with-index: weights in other formats, their index files, training_args.bin, the tokenizer and a name ending in .SAFETENSORS (no case folding) aren't identity files. v0.14 hashed *.bin, *.pth, *.pt and *.gguf too."
+    },
+    {
+      "id": "subdirectories-left-out",
+      "rules": [
+        "id.local-weights-hash",
+        "id.local-files",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": "model-00001-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "model-00002-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "101112131415161718191a1b1c1d1e1f2021222324252627"
+          },
+          {
+            "path": "model.safetensors.index.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b226d65746164617461223a7b22746f74616c5f73697a65223a34307d2c227765696768745f6d6170223a7b2261223a226d6f64656c2d30303030312d6f662d30303030322e7361666574656e736f7273222c2262223a226d6f64656c2d30303030322d6f662d30303030322e7361666574656e736f7273227d7d0a"
+          },
+          {
+            "path": "original",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "original/model.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "onnx",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "onnx/model.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "101112131415161718191a1b1c1d1e1f2021222324252627"
+          },
+          {
+            "path": "x.safetensors.d",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "x.safetensors.d/config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          }
+        ]
+      },
+      "expected": {
+        "local_weights_hash": "638e8ca26dce49ed5e7178b65ff53ae20a25d1d0e75b80e6e9bac74fba1e5991",
+        "outcome": "accept",
+        "rev7": "638e8ca"
+      },
+      "note": "Same hash as sharded-with-index: nothing in a subdirectory is an identity file."
+    },
+    {
+      "id": "config-differs",
+      "rules": [
+        "id.local-weights-hash",
+        "id.local-files",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a3132387d0a"
+          },
+          {
+            "path": "model-00001-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "model-00002-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "101112131415161718191a1b1c1d1e1f2021222324252627"
+          },
+          {
+            "path": "model.safetensors.index.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b226d65746164617461223a7b22746f74616c5f73697a65223a34307d2c227765696768745f6d6170223a7b2261223a226d6f64656c2d30303030312d6f662d30303030322e7361666574656e736f7273222c2262223a226d6f64656c2d30303030322d6f662d30303030322e7361666574656e736f7273227d7d0a"
+          }
+        ]
+      },
+      "expected": {
+        "local_weights_hash": "8e2c58f7fcdd06604fd0fed433db1c99c5e9b69c656d5d10b26f84c4f75324a5",
+        "outcome": "accept",
+        "rev7": "8e2c58f"
+      },
+      "note": "Differs from sharded-with-index in config.json only: config.json is an identity file."
+    },
+    {
+      "id": "config-whitespace-differs",
+      "rules": [
+        "id.local-weights-hash",
+        "id.local-files",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b0a20202261726368697465637475726573223a205b0a20202020224c6c616d61466f7243617573616c4c4d220a20205d2c0a20202268696464656e5f73697a65223a2036340a7d0a"
+          },
+          {
+            "path": "model-00001-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "model-00002-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "101112131415161718191a1b1c1d1e1f2021222324252627"
+          },
+          {
+            "path": "model.safetensors.index.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b226d65746164617461223a7b22746f74616c5f73697a65223a34307d2c227765696768745f6d6170223a7b2261223a226d6f64656c2d30303030312d6f662d30303030322e7361666574656e736f7273222c2262223a226d6f64656c2d30303030322d6f662d30303030322e7361666574656e736f7273227d7d0a"
+          }
+        ]
+      },
+      "expected": {
+        "local_weights_hash": "26d87627707d31585153247c6c93b0b801637a751e7b54ecb2265098c51f3379",
+        "outcome": "accept",
+        "rev7": "26d8762"
+      },
+      "note": "Differs from sharded-with-index: identity files are hashed as their bytes, so a config.json written with other whitespace changes the hash, though its JSON value is the same."
+    },
+    {
+      "id": "no-index",
+      "rules": [
+        "id.local-weights-hash",
+        "id.local-files",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": "model-00001-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "model-00002-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "101112131415161718191a1b1c1d1e1f2021222324252627"
+          }
+        ]
+      },
+      "expected": {
+        "local_weights_hash": "35d5d74089e6484883d6923b6a60f72ccd86fd4c1764f21cb26b9bbac4cefb16",
+        "outcome": "accept",
+        "rev7": "35d5d74"
+      },
+      "note": "Differs from sharded-with-index: the index, when there is one, is an identity file."
+    },
+    {
+      "id": "links-to-files",
+      "rules": [
+        "id.local-weights-hash",
+        "id.local-files",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": true,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": "model-00001-of-00002.safetensors",
+            "kind": "file",
+            "link": true,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "model-00002-of-00002.safetensors",
+            "kind": "file",
+            "link": true,
+            "data": "101112131415161718191a1b1c1d1e1f2021222324252627"
+          },
+          {
+            "path": "model.safetensors.index.json",
+            "kind": "file",
+            "link": true,
+            "data": "7b226d65746164617461223a7b22746f74616c5f73697a65223a34307d2c227765696768745f6d6170223a7b2261223a226d6f64656c2d30303030312d6f662d30303030322e7361666574656e736f7273222c2262223a226d6f64656c2d30303030322d6f662d30303030322e7361666574656e736f7273227d7d0a"
+          }
+        ]
+      },
+      "expected": {
+        "local_weights_hash": "638e8ca26dce49ed5e7178b65ff53ae20a25d1d0e75b80e6e9bac74fba1e5991",
+        "outcome": "accept",
+        "rev7": "638e8ca"
+      },
+      "note": "Same hash as sharded-with-index: a symbolic link counts as the file it resolves to, under its own name, as in a Hugging Face cache snapshot whose files link to blobs."
+    },
+    {
+      "id": "broken-link-elsewhere",
+      "rules": [
+        "id.local-weights-hash",
+        "id.local-files",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": "model-00001-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "model-00002-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "101112131415161718191a1b1c1d1e1f2021222324252627"
+          },
+          {
+            "path": "model.safetensors.index.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b226d65746164617461223a7b22746f74616c5f73697a65223a34307d2c227765696768745f6d6170223a7b2261223a226d6f64656c2d30303030312d6f662d30303030322e7361666574656e736f7273222c2262223a226d6f64656c2d30303030322d6f662d30303030322e7361666574656e736f7273227d7d0a"
+          },
+          {
+            "path": "README.md",
+            "kind": "missing",
+            "link": true
+          },
+          {
+            "path": "socket",
+            "kind": "other",
+            "link": false
+          }
+        ]
+      },
+      "expected": {
+        "local_weights_hash": "638e8ca26dce49ed5e7178b65ff53ae20a25d1d0e75b80e6e9bac74fba1e5991",
+        "outcome": "accept",
+        "rev7": "638e8ca"
+      },
+      "note": "Same hash as sharded-with-index: entries that aren't identity files are left out, whatever they are."
+    },
+    {
+      "id": "empty-files",
+      "rules": [
+        "id.local-weights-hash",
+        "id.local-files",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": ""
+          },
+          {
+            "path": "model.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": ""
+          }
+        ]
+      },
+      "expected": {
+        "local_weights_hash": "b43d5dbc1a4c64986e93abf1db1c49e659e177a54666cddb9f38c8900494353c",
+        "outcome": "accept",
+        "rev7": "b43d5db"
+      },
+      "note": "The rule doesn't read what an identity file holds: an empty one contributes its name, length 0 and the SHA-256 of no bytes."
+    },
+    {
+      "id": "name-not-ascii-nfc",
+      "rules": [
+        "id.local-weights-hash",
+        "id.local-files",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": "modèle.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          }
+        ]
+      },
+      "expected": {
+        "local_weights_hash": "5f82ed82b9d2dd3515f41312a78a670d89589740e0855b5bc16754ffa32c9626",
+        "outcome": "accept",
+        "rev7": "5f82ed8"
+      },
+      "note": "The name holds U+00E8 (precomposed): its byte length, 19, is counted in UTF-8 bytes, not 18 characters."
+    },
+    {
+      "id": "name-not-ascii-nfd",
+      "rules": [
+        "id.local-weights-hash",
+        "id.local-files",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": "modèle.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          }
+        ]
+      },
+      "expected": {
+        "local_weights_hash": "1c048dbbdce9e817d975ca5578bd0511e5cddaf285c3cf218f91f0da139c34e2",
+        "outcome": "accept",
+        "rev7": "1c048db"
+      },
+      "note": "As name-not-ascii-nfc, with the name decomposed (e, then U+0300): a different hash, since names aren't normalized."
+    },
+    {
+      "id": "names-sorted-by-utf8-bytes",
+      "rules": [
+        "id.local-weights-hash",
+        "id.local-files",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": "😀.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "｡.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "101112131415161718191a1b1c1d1e1f2021222324252627"
+          }
+        ]
+      },
+      "expected": {
+        "local_weights_hash": "2cbefa1abc750cff19860b19275c5d38025081adf530606e282cb6c1aa563a9a",
+        "outcome": "accept",
+        "rev7": "2cbefa1"
+      },
+      "note": "U+FF61 sorts before U+1F600 by UTF-8 bytes (EF BD A1 before F0 9F 98 80), and after it by UTF-16 code units (FF61 after D83D)."
+    },
+    {
+      "id": "uppercase-sorts-first",
+      "rules": [
+        "id.local-weights-hash",
+        "id.local-files",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": "a.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "B.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "101112131415161718191a1b1c1d1e1f2021222324252627"
+          }
+        ]
+      },
+      "expected": {
+        "local_weights_hash": "f4c88351db5683d5b5fd62dd39c33ec613e655ea23989780564e615cf0b81a48",
+        "outcome": "accept",
+        "rev7": "f4c8835"
+      },
+      "note": "By bytes, B (0x42) sorts before a (0x61) and config.json; ignoring case, a comes first."
+    },
+    {
+      "id": "review-fixture",
+      "rules": [
+        "id.local-weights-hash",
+        "id.local-files",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "model-00001-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "01010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101"
+          },
+          {
+            "path": "model-00002-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "02020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202020202"
+          },
+          {
+            "path": "model.safetensors.index.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b227765696768745f6d6170223a7b7d7d"
+          },
+          {
+            "path": "original",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "original/consolidated.00.pth",
+            "kind": "file",
+            "link": false,
+            "data": "0303030303030303030303030303030303030303030303030303030303030303"
+          },
+          {
+            "path": "onnx",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "onnx/model.bin",
+            "kind": "file",
+            "link": false,
+            "data": "04040404040404040404040404040404"
+          },
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b7d"
+          }
+        ]
+      },
+      "expected": {
+        "local_weights_hash": "1f0535680671d425003af744843c02658028ceb79e48bac416f649f418361f9d",
+        "outcome": "accept",
+        "rev7": "1f05356"
+      },
+      "note": "The model directory local_hash.py builds (the v0.14 review's scripts/formats/, SHA-256 4efd96c3…). Its three readings of v0.14's rule gave rev7 e0526d0 (top-level weights, no index), 3feffe6 (with the index) and 9dbff1f (recursive); none is this one. Checked by the readings test."
+    },
+    {
+      "id": "no-config",
+      "rules": [
+        "id.local-files"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "model-00001-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "model-00002-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "101112131415161718191a1b1c1d1e1f2021222324252627"
+          },
+          {
+            "path": "model.safetensors.index.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b226d65746164617461223a7b22746f74616c5f73697a65223a34307d2c227765696768745f6d6170223a7b2261223a226d6f64656c2d30303030312d6f662d30303030322e7361666574656e736f7273222c2262223a226d6f64656c2d30303030322d6f662d30303030322e7361666574656e736f7273227d7d0a"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "config.json is required."
+    },
+    {
+      "id": "uppercase-config",
+      "rules": [
+        "id.local-files"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "Config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": "model.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "Config.json isn't config.json: names aren't case-folded, so the directory has no config.json."
+    },
+    {
+      "id": "no-safetensors",
+      "rules": [
+        "id.local-files"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": "model.safetensors.index.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b226d65746164617461223a7b22746f74616c5f73697a65223a34307d2c227765696768745f6d6170223a7b2261223a226d6f64656c2d30303030312d6f662d30303030322e7361666574656e736f7273222c2262223a226d6f64656c2d30303030322d6f662d30303030322e7361666574656e736f7273227d7d0a"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "At least one identity file must end in .safetensors."
+    },
+    {
+      "id": "only-dot-safetensors",
+      "rules": [
+        "id.local-files"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": ".safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "._x.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "Names starting with . aren't identity files, so there is no .safetensors file."
+    },
+    {
+      "id": "uppercase-extension-only",
+      "rules": [
+        "id.local-files"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": "model.SAFETENSORS",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "model.SAFETENSORS doesn't end in .safetensors."
+    },
+    {
+      "id": "config-is-a-directory",
+      "rules": [
+        "id.local-files"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "model.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "directory-named-safetensors",
+      "rules": [
+        "id.local-files"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": "model-00001-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "model-00002-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "101112131415161718191a1b1c1d1e1f2021222324252627"
+          },
+          {
+            "path": "model.safetensors.index.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b226d65746164617461223a7b22746f74616c5f73697a65223a34307d2c227765696768745f6d6170223a7b2261223a226d6f64656c2d30303030312d6f662d30303030322e7361666574656e736f7273222c2262223a226d6f64656c2d30303030322d6f662d30303030322e7361666574656e736f7273227d7d0a"
+          },
+          {
+            "path": "extra.safetensors",
+            "kind": "directory",
+            "link": false
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "link-to-directory-named-safetensors",
+      "rules": [
+        "id.local-files"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": "model-00001-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "model-00002-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "101112131415161718191a1b1c1d1e1f2021222324252627"
+          },
+          {
+            "path": "model.safetensors.index.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b226d65746164617461223a7b22746f74616c5f73697a65223a34307d2c227765696768745f6d6170223a7b2261223a226d6f64656c2d30303030312d6f662d30303030322e7361666574656e736f7273222c2262223a226d6f64656c2d30303030322d6f662d30303030322e7361666574656e736f7273227d7d0a"
+          },
+          {
+            "path": "extra.safetensors",
+            "kind": "directory",
+            "link": true
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "broken-link-named-safetensors",
+      "rules": [
+        "id.local-files"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": "model-00001-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "model-00002-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "101112131415161718191a1b1c1d1e1f2021222324252627"
+          },
+          {
+            "path": "model.safetensors.index.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b226d65746164617461223a7b22746f74616c5f73697a65223a34307d2c227765696768745f6d6170223a7b2261223a226d6f64656c2d30303030312d6f662d30303030322e7361666574656e736f7273222c2262223a226d6f64656c2d30303030322d6f662d30303030322e7361666574656e736f7273227d7d0a"
+          },
+          {
+            "path": "model-00003-of-00002.safetensors",
+            "kind": "missing",
+            "link": true
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "broken-link-index",
+      "rules": [
+        "id.local-files"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": "model-00001-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "model-00002-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "101112131415161718191a1b1c1d1e1f2021222324252627"
+          },
+          {
+            "path": "model.safetensors.index.json",
+            "kind": "missing",
+            "link": true
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "other-named-safetensors",
+      "rules": [
+        "id.local-files"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": "model-00001-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "model-00002-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "101112131415161718191a1b1c1d1e1f2021222324252627"
+          },
+          {
+            "path": "model.safetensors.index.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b226d65746164617461223a7b22746f74616c5f73697a65223a34307d2c227765696768745f6d6170223a7b2261223a226d6f64656c2d30303030312d6f662d30303030322e7361666574656e736f7273222c2262223a226d6f64656c2d30303030322d6f662d30303030322e7361666574656e736f7273227d7d0a"
+          },
+          {
+            "path": "pipe.safetensors",
+            "kind": "other",
+            "link": false
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "broken-link-config",
+      "rules": [
+        "id.local-files"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "missing",
+            "link": true
+          },
+          {
+            "path": "model-00001-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "model-00002-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "101112131415161718191a1b1c1d1e1f2021222324252627"
+          },
+          {
+            "path": "model.safetensors.index.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b226d65746164617461223a7b22746f74616c5f73697a65223a34307d2c227765696768745f6d6170223a7b2261223a226d6f64656c2d30303030312d6f662d30303030322e7361666574656e736f7273222c2262223a226d6f64656c2d30303030322d6f662d30303030322e7361666574656e736f7273227d7d0a"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "non-identity-entries-not-checked",
+      "rules": [
+        "id.local-weights-hash",
+        "id.local-files",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": "model-00001-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "model-00002-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "101112131415161718191a1b1c1d1e1f2021222324252627"
+          },
+          {
+            "path": "model.safetensors.index.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b226d65746164617461223a7b22746f74616c5f73697a65223a34307d2c227765696768745f6d6170223a7b2261223a226d6f64656c2d30303030312d6f662d30303030322e7361666574656e736f7273222c2262223a226d6f64656c2d30303030322d6f662d30303030322e7361666574656e736f7273227d7d0a"
+          },
+          {
+            "path": ".hidden.safetensors",
+            "kind": "missing",
+            "link": true
+          },
+          {
+            "path": "pipe",
+            "kind": "other",
+            "link": false
+          },
+          {
+            "path": "sub",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "sub/config.json",
+            "kind": "missing",
+            "link": true
+          }
+        ]
+      },
+      "expected": {
+        "local_weights_hash": "638e8ca26dce49ed5e7178b65ff53ae20a25d1d0e75b80e6e9bac74fba1e5991",
+        "outcome": "accept",
+        "rev7": "638e8ca"
+      },
+      "note": "Same hash as sharded-with-index: only entries directly in the directory with an identity file's name are checked. A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.4.md, id.local-files, point 2."
+    },
+    {
+      "id": "dot-safetensors-link-left-out",
+      "rules": [
+        "id.local-weights-hash",
+        "id.local-files",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": "model-00001-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "model-00002-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "101112131415161718191a1b1c1d1e1f2021222324252627"
+          },
+          {
+            "path": "model.safetensors.index.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b226d65746164617461223a7b22746f74616c5f73697a65223a34307d2c227765696768745f6d6170223a7b2261223a226d6f64656c2d30303030312d6f662d30303030322e7361666574656e736f7273222c2262223a226d6f64656c2d30303030322d6f662d30303030322e7361666574656e736f7273227d7d0a"
+          },
+          {
+            "path": ".safetensors",
+            "kind": "missing",
+            "link": true
+          }
+        ]
+      },
+      "expected": {
+        "local_weights_hash": "638e8ca26dce49ed5e7178b65ff53ae20a25d1d0e75b80e6e9bac74fba1e5991",
+        "outcome": "accept",
+        "rev7": "638e8ca"
+      },
+      "note": "Same hash as sharded-with-index: .safetensors starts with . so it isn't an identity file's name, and a broken link with that name is left out. A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.4.md, id.local-files, point 3."
+    }
+  ]
+}

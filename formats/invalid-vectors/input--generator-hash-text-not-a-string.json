@@ -1,0 +1,1 @@
+{"op": "id.generator-hash", "vectors": [{"id": "a", "rules": ["id.generator-hash"], "input": {"text": {}, "tensors": []}, "expected": {"outcome": "accept"}}]}

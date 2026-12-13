@@ -1,0 +1,548 @@
+{
+  "op": "id.generator-hash",
+  "vectors": [
+    {
+      "id": "compact",
+      "rules": [
+        "id.generator-hash"
+      ],
+      "input": {
+        "text": "{\"n_features\":2,\"d\":2,\"n_samples\":4,\"samples_per_document\":2,\"seed\":7,\"noise_std\":0.01,\"magnitude\":{\"kind\":\"uniform\",\"low\":0.5,\"high\":1.0}}",
+        "tensors": [
+          {
+            "name": "E",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803f00000000000000000000803f"
+          },
+          {
+            "name": "sparsity",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "0000003f0000803e"
+          }
+        ]
+      },
+      "expected": {
+        "generator_hash": "596bff759294e2b34a49995fa7c50873de6d5aaed3a0e602779308437f23c458",
+        "outcome": "accept",
+        "rev7": "596bff7"
+      }
+    },
+    {
+      "id": "pretty-printed",
+      "rules": [
+        "id.generator-hash"
+      ],
+      "input": {
+        "text": "{\n    \"n_features\": 2,\n    \"d\": 2,\n    \"n_samples\": 4,\n    \"samples_per_document\": 2,\n    \"seed\": 7,\n    \"noise_std\": 0.01,\n    \"magnitude\": {\n        \"kind\": \"uniform\",\n        \"low\": 0.5,\n        \"high\": 1.0\n    }\n}\n",
+        "tensors": [
+          {
+            "name": "E",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803f00000000000000000000803f"
+          },
+          {
+            "name": "sparsity",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "0000003f0000803e"
+          }
+        ]
+      },
+      "expected": {
+        "generator_hash": "596bff759294e2b34a49995fa7c50873de6d5aaed3a0e602779308437f23c458",
+        "outcome": "accept",
+        "rev7": "596bff7"
+      },
+      "note": "Same hash as compact: generator.json is hashed in its canonical form (P0-8)."
+    },
+    {
+      "id": "members-in-another-order",
+      "rules": [
+        "id.generator-hash"
+      ],
+      "input": {
+        "text": "{\"magnitude\":{\"kind\":\"uniform\",\"low\":0.5,\"high\":1.0},\"noise_std\":0.01,\"seed\":7,\"samples_per_document\":2,\"n_samples\":4,\"d\":2,\"n_features\":2}",
+        "tensors": [
+          {
+            "name": "E",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803f00000000000000000000803f"
+          },
+          {
+            "name": "sparsity",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "0000003f0000803e"
+          }
+        ]
+      },
+      "expected": {
+        "generator_hash": "596bff759294e2b34a49995fa7c50873de6d5aaed3a0e602779308437f23c458",
+        "outcome": "accept",
+        "rev7": "596bff7"
+      },
+      "note": "Same hash as compact."
+    },
+    {
+      "id": "numbers-written-otherwise",
+      "rules": [
+        "id.generator-hash"
+      ],
+      "input": {
+        "text": "{\"n_features\":2,\"d\":2,\"n_samples\":4,\"samples_per_document\":2,\"seed\":7,\"noise_std\":1e-2,\"magnitude\":{\"kind\":\"uniform\",\"low\":0.50,\"high\":1.0}}",
+        "tensors": [
+          {
+            "name": "E",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803f00000000000000000000803f"
+          },
+          {
+            "name": "sparsity",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "0000003f0000803e"
+          }
+        ]
+      },
+      "expected": {
+        "generator_hash": "596bff759294e2b34a49995fa7c50873de6d5aaed3a0e602779308437f23c458",
+        "outcome": "accept",
+        "rev7": "596bff7"
+      },
+      "note": "Same hash as compact: 1e-2 and 0.50 are written 0.01 and 0.5, and 1.0 is written 1, in canonical JSON."
+    },
+    {
+      "id": "tensors-in-another-order",
+      "rules": [
+        "id.generator-hash"
+      ],
+      "input": {
+        "text": "{\"n_features\":2,\"d\":2,\"n_samples\":4,\"samples_per_document\":2,\"seed\":7,\"noise_std\":0.01,\"magnitude\":{\"kind\":\"uniform\",\"low\":0.5,\"high\":1.0}}",
+        "tensors": [
+          {
+            "name": "sparsity",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "0000003f0000803e"
+          },
+          {
+            "name": "E",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803f00000000000000000000803f"
+          }
+        ]
+      },
+      "expected": {
+        "generator_hash": "596bff759294e2b34a49995fa7c50873de6d5aaed3a0e602779308437f23c458",
+        "outcome": "accept",
+        "rev7": "596bff7"
+      },
+      "note": "Same hash as compact: tensors are sorted by name."
+    },
+    {
+      "id": "seed-differs",
+      "rules": [
+        "id.generator-hash"
+      ],
+      "input": {
+        "text": "{\"n_features\":2,\"d\":2,\"n_samples\":4,\"samples_per_document\":2,\"seed\":8,\"noise_std\":0.01,\"magnitude\":{\"kind\":\"uniform\",\"low\":0.5,\"high\":1.0}}",
+        "tensors": [
+          {
+            "name": "E",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803f00000000000000000000803f"
+          },
+          {
+            "name": "sparsity",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "0000003f0000803e"
+          }
+        ]
+      },
+      "expected": {
+        "generator_hash": "1598e2c8ba40fc60745adcc54f31d2489ef3b4bb321e761bf6814d84801f8c60",
+        "outcome": "accept",
+        "rev7": "1598e2c"
+      },
+      "note": "Differs from compact in seed only."
+    },
+    {
+      "id": "tensor-differs",
+      "rules": [
+        "id.generator-hash"
+      ],
+      "input": {
+        "text": "{\"n_features\":2,\"d\":2,\"n_samples\":4,\"samples_per_document\":2,\"seed\":7,\"noise_std\":0.01,\"magnitude\":{\"kind\":\"uniform\",\"low\":0.5,\"high\":1.0}}",
+        "tensors": [
+          {
+            "name": "E",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803f00000000000000000000803f"
+          },
+          {
+            "name": "sparsity",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "0000003f0000003e"
+          }
+        ]
+      },
+      "expected": {
+        "generator_hash": "824cbf219e6b4cda388e242e82a2e7db23af2df68f39773005545d1d2fb0200e",
+        "outcome": "accept",
+        "rev7": "824cbf2"
+      },
+      "note": "Differs from compact in one sparsity value."
+    },
+    {
+      "id": "config-not-checked",
+      "rules": [
+        "id.generator-hash"
+      ],
+      "input": {
+        "text": "{\"n_features\":2,\"d\":2,\"n_samples\":4,\"samples_per_document\":2,\"seed\":7,\"noise_std\":0.01,\"magnitude\":{\"kind\":\"uniform\",\"low\":0.5,\"high\":1.0},\"extra\":true}",
+        "tensors": [
+          {
+            "name": "E",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803f00000000000000000000803f"
+          },
+          {
+            "name": "sparsity",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "0000003f0000803e"
+          }
+        ]
+      },
+      "expected": {
+        "generator_hash": "c873ce57541bfb125623705cc00b78834579afc966a2fa458d3fd0d29fc1a892",
+        "outcome": "accept",
+        "rev7": "c873ce5"
+      },
+      "note": "The operation doesn't check rule synth.config, so a key it doesn't define still gets a hash."
+    },
+    {
+      "id": "not-json",
+      "rules": [
+        "id.generator-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"seed\": 7,}",
+        "tensors": [
+          {
+            "name": "E",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803f00000000000000000000803f"
+          },
+          {
+            "name": "sparsity",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "0000003f0000803e"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "duplicate-member",
+      "rules": [
+        "id.generator-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"seed\":7,\"seed\":7}",
+        "tensors": [
+          {
+            "name": "E",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803f00000000000000000000803f"
+          },
+          {
+            "name": "sparsity",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "0000003f0000803e"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "deeper-than-32",
+      "rules": [
+        "id.generator-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}",
+        "tensors": [
+          {
+            "name": "E",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803f00000000000000000000803f"
+          },
+          {
+            "name": "sparsity",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "0000003f0000803e"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "33 levels counting the top-level object."
+    },
+    {
+      "id": "text-not-an-object",
+      "rules": [
+        "id.generator-hash"
+      ],
+      "input": {
+        "text": "[]",
+        "tensors": []
+      },
+      "expected": {
+        "generator_hash": "ef3d7163ebe935281a84ad538362c3f1b2e89502b65bd1e836ff63b5678ae1da",
+        "outcome": "accept",
+        "rev7": "ef3d716"
+      },
+      "note": "The operation doesn't check rule synth.config, so JSON text that isn't an object still gets a hash. A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.4.md, operation id.generator-hash, point 1."
+    },
+    {
+      "id": "no-tensors",
+      "rules": [
+        "id.generator-hash"
+      ],
+      "input": {
+        "text": "{\"n_features\":2,\"d\":2,\"n_samples\":4,\"samples_per_document\":2,\"seed\":7,\"noise_std\":0.01,\"magnitude\":{\"kind\":\"uniform\",\"low\":0.5,\"high\":1.0}}",
+        "tensors": []
+      },
+      "expected": {
+        "generator_hash": "b37c3141c667a055ceca65c6209d17f79a290a62098b9ad4a0b0d29b64e3ae72",
+        "outcome": "accept",
+        "rev7": "b37c314"
+      },
+      "note": "The operation doesn't check rule synth.tensors, so no tensors still gives a hash. A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.4.md, dict.weights-hash, point 2, and operation id.generator-hash, point 4."
+    },
+    {
+      "id": "bf16-tensor",
+      "rules": [
+        "id.generator-hash"
+      ],
+      "input": {
+        "text": "{\"n_features\":2,\"d\":2,\"n_samples\":4,\"samples_per_document\":2,\"seed\":7,\"noise_std\":0.01,\"magnitude\":{\"kind\":\"uniform\",\"low\":0.5,\"high\":1.0}}",
+        "tensors": [
+          {
+            "name": "E",
+            "dtype": "BF16",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "803f00000000803f"
+          },
+          {
+            "name": "sparsity",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "0000003f0000803e"
+          }
+        ]
+      },
+      "expected": {
+        "generator_hash": "60148f20d25b91d97f3668e63f5e49889d6acfab88c6f41de80435a713de254d",
+        "outcome": "accept",
+        "rev7": "60148f2"
+      },
+      "note": "BF16 is valid input, though rule synth.tensors, which the operation doesn't check, requires F32. A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.4.md, operation id.generator-hash, point 2."
+    },
+    {
+      "id": "non-finite-bytes-hashed",
+      "rules": [
+        "id.generator-hash"
+      ],
+      "input": {
+        "text": "{\"n_features\":2,\"d\":2,\"n_samples\":4,\"samples_per_document\":2,\"seed\":7,\"noise_std\":0.01,\"magnitude\":{\"kind\":\"uniform\",\"low\":0.5,\"high\":1.0}}",
+        "tensors": [
+          {
+            "name": "E",
+            "dtype": "F32",
+            "shape": [
+              2,
+              2
+            ],
+            "data": "0000803f00000000000000000000803f"
+          },
+          {
+            "name": "sparsity",
+            "dtype": "F32",
+            "shape": [
+              2
+            ],
+            "data": "000000800000c07f"
+          }
+        ]
+      },
+      "expected": {
+        "generator_hash": "bccb9f803a3b2aae6bfb8a7b641a0bed810a5087fd2e99f3d71b448b0dc34dae",
+        "outcome": "accept",
+        "rev7": "bccb9f8"
+      },
+      "note": "sparsity holds -0.0 and a NaN: tensor data is hashed as its bytes. A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.4.md, dict.weights-hash, point 3."
+    },
+    {
+      "id": "rank-0-tensor",
+      "rules": [
+        "id.generator-hash"
+      ],
+      "input": {
+        "text": "{\"n_features\":2,\"d\":2,\"n_samples\":4,\"samples_per_document\":2,\"seed\":7,\"noise_std\":0.01,\"magnitude\":{\"kind\":\"uniform\",\"low\":0.5,\"high\":1.0}}",
+        "tensors": [
+          {
+            "name": "s",
+            "dtype": "F32",
+            "shape": [],
+            "data": "0000803f"
+          }
+        ]
+      },
+      "expected": {
+        "generator_hash": "db42311998ee5430810ab86ced4f283dbda96286125756478f7d6a1bd87c1049",
+        "outcome": "accept",
+        "rev7": "db42311"
+      },
+      "note": "A tensor of shape [] holds one element. A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.4.md, dict.weights-hash, point 1."
+    },
+    {
+      "id": "zero-dimension-after-huge-ones",
+      "rules": [
+        "id.generator-hash"
+      ],
+      "input": {
+        "text": "{\"n_features\":2,\"d\":2,\"n_samples\":4,\"samples_per_document\":2,\"seed\":7,\"noise_std\":0.01,\"magnitude\":{\"kind\":\"uniform\",\"low\":0.5,\"high\":1.0}}",
+        "tensors": [
+          {
+            "name": "z",
+            "dtype": "F32",
+            "shape": [
+              9007199254740991,
+              9007199254740991,
+              0
+            ],
+            "data": ""
+          }
+        ]
+      },
+      "expected": {
+        "generator_hash": "2060cea6f849062b55180ad865ea1ebc8cdb7bc898ee33c6ba892fb7b44f1d32",
+        "outcome": "accept",
+        "rev7": "2060cea"
+      },
+      "note": "The shape holds no elements, so no data. A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.4.md, operation id.generator-hash, point 3."
+    },
+    {
+      "id": "empty-name",
+      "rules": [
+        "id.generator-hash"
+      ],
+      "input": {
+        "text": "{\"n_features\":2,\"d\":2,\"n_samples\":4,\"samples_per_document\":2,\"seed\":7,\"noise_std\":0.01,\"magnitude\":{\"kind\":\"uniform\",\"low\":0.5,\"high\":1.0}}",
+        "tensors": [
+          {
+            "name": "",
+            "dtype": "BF16",
+            "shape": [
+              0
+            ],
+            "data": ""
+          }
+        ]
+      },
+      "expected": {
+        "generator_hash": "d388803bacf872318ac4a10460f6d9984458c8705350a83c169170f45e3f6785",
+        "outcome": "accept",
+        "rev7": "d388803"
+      },
+      "note": "A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.4.md, operation id.generator-hash, point 4."
+    }
+  ]
+}

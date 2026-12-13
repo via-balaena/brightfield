@@ -1,0 +1,449 @@
+{
+  "op": "id.local-weights-hash",
+  "inputs": [
+    {
+      "entries": [
+        {
+          "path": "model.safetensors",
+          "kind": "file",
+          "link": false,
+          "data": "0102"
+        },
+        {
+          "path": "config.json",
+          "kind": "file",
+          "link": false,
+          "data": "7b7d"
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "shard-02.safetensors",
+          "kind": "file",
+          "link": true,
+          "data": "0203"
+        },
+        {
+          "path": "config.json",
+          "kind": "file",
+          "link": true,
+          "data": "7b2264223a347d"
+        },
+        {
+          "path": "shard-01.safetensors",
+          "kind": "file",
+          "link": false,
+          "data": "0001"
+        },
+        {
+          "path": "model.safetensors.index.json",
+          "kind": "file",
+          "link": false,
+          "data": "7b7d"
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "config.json",
+          "kind": "file",
+          "link": false,
+          "data": "7b7d"
+        },
+        {
+          "path": "model.safetensors",
+          "kind": "file",
+          "link": false,
+          "data": "0102"
+        },
+        {
+          "path": "README.md",
+          "kind": "file",
+          "link": false,
+          "data": "4142"
+        },
+        {
+          "path": ".hidden.safetensors",
+          "kind": "missing",
+          "link": true
+        },
+        {
+          "path": ".safetensors",
+          "kind": "missing",
+          "link": true
+        },
+        {
+          "path": "pipe",
+          "kind": "other",
+          "link": false
+        },
+        {
+          "path": "dirlink",
+          "kind": "directory",
+          "link": true
+        },
+        {
+          "path": "sub",
+          "kind": "directory",
+          "link": false
+        },
+        {
+          "path": "sub/config.json",
+          "kind": "missing",
+          "link": true
+        },
+        {
+          "path": "sub/extra.safetensors",
+          "kind": "file",
+          "link": false,
+          "data": "ffff"
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "\u00e9.safetensors",
+          "kind": "file",
+          "link": false,
+          "data": "bb"
+        },
+        {
+          "path": "z.safetensors",
+          "kind": "file",
+          "link": false,
+          "data": "aa"
+        },
+        {
+          "path": "config.json",
+          "kind": "file",
+          "link": false,
+          "data": "7b7d"
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "Config.json",
+          "kind": "file",
+          "link": false,
+          "data": "7b7d"
+        },
+        {
+          "path": "model.safetensors",
+          "kind": "file",
+          "link": false,
+          "data": "0102"
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "config.json",
+          "kind": "file",
+          "link": false,
+          "data": "7b7d"
+        },
+        {
+          "path": ".hidden.safetensors",
+          "kind": "file",
+          "link": false,
+          "data": "0102"
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "config.json",
+          "kind": "missing",
+          "link": true
+        },
+        {
+          "path": "model.safetensors",
+          "kind": "file",
+          "link": false,
+          "data": "0102"
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "config.json",
+          "kind": "file",
+          "link": false,
+          "data": "7b7d"
+        },
+        {
+          "path": "model.safetensors",
+          "kind": "file",
+          "link": false,
+          "data": "0102"
+        },
+        {
+          "path": "model.safetensors.index.json",
+          "kind": "directory",
+          "link": false
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "config.json",
+          "kind": "file",
+          "link": false,
+          "data": "7b7d"
+        },
+        {
+          "path": "a.safetensors",
+          "kind": "file",
+          "link": false,
+          "data": "0102"
+        },
+        {
+          "path": "b.safetensors",
+          "kind": "other",
+          "link": true
+        }
+      ]
+    },
+    {},
+    {
+      "entries": [],
+      "extra": 1
+    },
+    {
+      "entries": "not-a-list"
+    },
+    {
+      "entries": [
+        {
+          "path": "",
+          "kind": "file",
+          "link": false,
+          "data": ""
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": ".",
+          "kind": "directory",
+          "link": false
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "a/../b",
+          "kind": "file",
+          "link": false,
+          "data": ""
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "a//b",
+          "kind": "file",
+          "link": false,
+          "data": ""
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "dup",
+          "kind": "file",
+          "link": false,
+          "data": ""
+        },
+        {
+          "path": "dup",
+          "kind": "file",
+          "link": false,
+          "data": ""
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "m",
+          "kind": "missing",
+          "link": false
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "d",
+          "kind": "directory",
+          "link": false,
+          "data": ""
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "f",
+          "kind": "file",
+          "link": false
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "f",
+          "kind": "file",
+          "link": false,
+          "data": "0A"
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "f",
+          "kind": "file",
+          "link": false,
+          "data": "0"
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "f",
+          "kind": "file",
+          "link": 0,
+          "data": ""
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "sub/f",
+          "kind": "file",
+          "link": false,
+          "data": ""
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "sub",
+          "kind": "directory",
+          "link": true
+        },
+        {
+          "path": "sub/f",
+          "kind": "file",
+          "link": false,
+          "data": ""
+        }
+      ]
+    }
+  ],
+  "expected": [
+    {
+      "outcome": "accept",
+      "local_weights_hash": "12e4c1e4955cc6a655b7be44f228605ffa0a0fe4d653a530386d07c49bfa4cbe",
+      "rev7": "12e4c1e"
+    },
+    {
+      "outcome": "accept",
+      "local_weights_hash": "ac59107aa88334cb4f0486e0039d5f665567549692f933de5000fe79b396dbe1",
+      "rev7": "ac59107"
+    },
+    {
+      "outcome": "accept",
+      "local_weights_hash": "12e4c1e4955cc6a655b7be44f228605ffa0a0fe4d653a530386d07c49bfa4cbe",
+      "rev7": "12e4c1e"
+    },
+    {
+      "outcome": "accept",
+      "local_weights_hash": "52be627a1077b6e28f7a662cb19cc59204845428520b264097549a324f39b761",
+      "rev7": "52be627"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    }
+  ]
+}

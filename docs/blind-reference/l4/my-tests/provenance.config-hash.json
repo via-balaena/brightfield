@@ -1,0 +1,184 @@
+{
+  "op": "provenance.config-hash",
+  "inputs": [
+    {
+      "text": "{}"
+    },
+    {
+      "text": "{\"\\uFB33\": 8, \"\\uE000\": 7, \"\\uD83D\\uDE00\": 6, \"\\u20AC\": 5, \"\\u00F6\": 4, \"\\u0080\": 3, \"1\": 2, \"\\r\": 1}"
+    },
+    {
+      "text": "{\"ctrl\": \"\\u0000\\u0008\\t\\n\\u000B\\f\\r\\u001F\\\"\\/\\\\\\u007F\\u00E9e\\u0301\"}"
+    },
+    {
+      "text": "{\"i\": 1.79769313486231575e+308, \"h\": 333333333.33333329, \"g\": 9007199254740993, \"f\": 1e21, \"e\": 1e20, \"d\": 1e-07, \"c\": 1e-06, \"b\": 1.00, \"a\": -0.0}"
+    },
+    {
+      "text": "{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
+    },
+    {
+      "text": "{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":0}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
+    },
+    {
+      "text": "{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
+    },
+    {
+      "text": "{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":0}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
+    },
+    {
+      "text": "[]"
+    },
+    {
+      "text": "0"
+    },
+    {
+      "text": "\"str\""
+    },
+    {
+      "text": "true"
+    },
+    {
+      "text": "null"
+    },
+    {
+      "text": "{\"k\": 1, \"k\": 2}"
+    },
+    {
+      "text": "{\"k\": 01}"
+    },
+    {
+      "text": "{\"k\": +1}"
+    },
+    {
+      "text": "{\"k\": 1.}"
+    },
+    {
+      "text": "{\"k\": .5}"
+    },
+    {
+      "text": "{\"k\": NaN}"
+    },
+    {
+      "text": "{\"k\": Infinity}"
+    },
+    {
+      "text": "{\"k\": 1.7976931348623159e+308}"
+    },
+    {
+      "text": "{\"k\": \"line1\nline2\"}"
+    },
+    {
+      "text": "{\"k\": \"\\uDFFF\"}"
+    },
+    {
+      "text": "\ufeff{}"
+    },
+    {
+      "text": "{\"k\": 1,}"
+    },
+    {},
+    {
+      "text": {}
+    },
+    {
+      "text": "{}",
+      "extra": true
+    },
+    []
+  ],
+  "expected": [
+    {
+      "outcome": "accept",
+      "config_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "outcome": "accept",
+      "config_hash": "9e8f5a77f461f9e3baa09923cdd6591d719c6453d6d1d34cbe27b9b1f74df58a"
+    },
+    {
+      "outcome": "accept",
+      "config_hash": "9686577ccf06f14277382361d2effc10469b098e55ea846d735f059e4b79c6b2"
+    },
+    {
+      "outcome": "accept",
+      "config_hash": "a038c88e5abd3378e2a16b789d6c5130009519960b355fcbdcffaa7784c8aea6"
+    },
+    {
+      "outcome": "accept",
+      "config_hash": "4ac972d35fda4363b5846a4b76711d9c78e293e9d304073d34b6c1b962db31da"
+    },
+    {
+      "outcome": "accept",
+      "config_hash": "2de3e435187bdd08f2e40eccf1fe3bbf250b6f78098a8dc775d9be3d45a7814f"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    }
+  ]
+}

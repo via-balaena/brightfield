@@ -4,14 +4,17 @@
 //! one defect, both give the same reason code; a file with several may be rejected for any of
 //! them.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use brightfield_formats::comparability;
 use brightfield_formats::dict::{self, EncoderError, HashedTensor, Objective, TensorInfo};
+use brightfield_formats::files::{self, Entry, Kind};
 use brightfield_formats::id::{self, Arch, IdError};
 use brightfield_formats::json as bf_json;
+use brightfield_formats::provenance;
 use brightfield_formats::synth::{self, ConfigError};
 use brightfield_formats::version::{self, FormatVersion, VersionError};
 use serde::de::{self, Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
@@ -465,7 +468,13 @@ fn weights_hash_input(input: &Value) -> Result<(), Invalid> {
     if !o["encoder"].is_object() {
         return bad_input("encoder must be an object");
     }
-    let Some(tensors) = o["tensors"].as_array() else {
+    hashed_tensors_input(&o["tensors"])
+}
+
+/// A `tensors` array of `dict.weights-hash` and `id.generator-hash`: objects with exactly the
+/// keys `name`, `dtype` (`F32` or `BF16`), `shape` and `data`, no two with the same name.
+fn hashed_tensors_input(tensors: &Value) -> Result<(), Invalid> {
+    let Some(tensors) = tensors.as_array() else {
         return bad_input("tensors must be an array");
     };
     let mut names = BTreeSet::new();
@@ -505,10 +514,9 @@ fn weights_hash_input(input: &Value) -> Result<(), Invalid> {
     Ok(())
 }
 
-/// Operation `dict.weights-hash` (§B.4.2).
-fn dict_weights_hash(input: &Value) -> Value {
-    let encoder = bf_json::canonicalize(&input["encoder"].to_string()).unwrap();
-    let owned: Vec<(String, String, Vec<u64>, Vec<u8>)> = input["tensors"]
+/// The tensors of an input `hashed_tensors_input` accepted: name, dtype, shape and bytes.
+fn owned_tensors(tensors: &Value) -> Vec<(String, String, Vec<u64>, Vec<u8>)> {
+    tensors
         .as_array()
         .unwrap()
         .iter()
@@ -525,8 +533,11 @@ fn dict_weights_hash(input: &Value) -> Value {
                 bytes_from_hex(t["data"].as_str().unwrap()).unwrap(),
             )
         })
-        .collect();
-    let tensors: Vec<HashedTensor<'_>> = owned
+        .collect()
+}
+
+fn borrowed(owned: &[(String, String, Vec<u64>, Vec<u8>)]) -> Vec<HashedTensor<'_>> {
+    owned
         .iter()
         .map(|(name, dtype, shape, data)| HashedTensor {
             name,
@@ -534,9 +545,162 @@ fn dict_weights_hash(input: &Value) -> Value {
             shape,
             data,
         })
-        .collect();
-    let hash = dict::hex(&dict::weights_hash(&tensors, &encoder));
+        .collect()
+}
+
+/// Operation `dict.weights-hash` (§B.4.2).
+fn dict_weights_hash(input: &Value) -> Value {
+    let encoder = bf_json::canonicalize(&input["encoder"].to_string()).unwrap();
+    let owned = owned_tensors(&input["tensors"]);
+    let hash = dict::hex(&dict::weights_hash(&borrowed(&owned), &encoder));
     json!({"outcome": "accept", "weights_hash": hash, "hash12": &hash[..12]})
+}
+
+/// Valid input for `id.generator-hash` (§B.4.1).
+fn generator_hash_input(input: &Value) -> Result<(), Invalid> {
+    let o = exact_keys(input, &["text", "tensors"])?;
+    if !o["text"].is_string() {
+        return bad_input("text must be a string");
+    }
+    hashed_tensors_input(&o["tensors"])
+}
+
+/// Operation `id.generator-hash` (§B.4.1).
+fn id_generator_hash(input: &Value) -> Value {
+    let owned = owned_tensors(&input["tensors"]);
+    match synth::generator_hash(input["text"].as_str().unwrap(), &borrowed(&owned)) {
+        Ok(hash) => {
+            let hash = dict::hex(&hash);
+            json!({"outcome": "accept", "generator_hash": hash, "rev7": &hash[..7]})
+        }
+        Err(_) => reject(),
+    }
+}
+
+/// A directory in an operation's input (§B.3): entries with their bytes, for files.
+fn directory(input: &Value) -> Result<Vec<(Entry, Vec<u8>)>, Invalid> {
+    let o = exact_keys(input, &["entries"])?;
+    let Some(items) = o["entries"].as_array() else {
+        return bad_input("entries must be an array");
+    };
+    let mut out = Vec::new();
+    let mut kinds: BTreeMap<String, (Kind, bool)> = BTreeMap::new();
+    for item in items {
+        let Some(map) = item.as_object() else {
+            return bad_input("an entry must be an object");
+        };
+        let kind = match map.get("kind").and_then(Value::as_str) {
+            Some("file") => Kind::File,
+            Some("directory") => Kind::Directory,
+            Some("missing") => Kind::Missing,
+            Some("other") => Kind::Other,
+            _ => return bad_input("kind must be file, directory, missing or other"),
+        };
+        let keys: &[&str] = if kind == Kind::File {
+            &["path", "kind", "link", "data"]
+        } else {
+            &["path", "kind", "link"]
+        };
+        exact_keys(item, keys)?;
+        let Some(path) = map["path"].as_str() else {
+            return bad_input("path must be a string");
+        };
+        if path
+            .split('/')
+            .any(|name| name.is_empty() || name == "." || name == "..")
+        {
+            return bad_input("each name in a path is non-empty and neither . nor ..");
+        }
+        let Some(link) = map["link"].as_bool() else {
+            return bad_input("link must be a boolean");
+        };
+        if kind == Kind::Missing && !link {
+            return bad_input("a missing entry is a link");
+        }
+        let data = if kind == Kind::File {
+            match map["data"].as_str().and_then(bytes_from_hex) {
+                Some(data) => data,
+                None => return bad_input("data must be lowercase hex"),
+            }
+        } else {
+            Vec::new()
+        };
+        if kinds.insert(path.to_owned(), (kind, link)).is_some() {
+            return bad_input("two entries have the same path");
+        }
+        let entry = Entry {
+            path: path.as_bytes().to_vec(),
+            kind,
+            link,
+        };
+        out.push((entry, data));
+    }
+    for path in kinds.keys() {
+        if let Some((parent, _)) = path.rsplit_once('/')
+            && kinds.get(parent) != Some(&(Kind::Directory, false))
+        {
+            return bad_input("an entry's parent is an entry of kind directory that isn't a link");
+        }
+    }
+    Ok(out)
+}
+
+fn directory_input(input: &Value) -> Result<(), Invalid> {
+    directory(input).map(|_| ())
+}
+
+/// The file-set hash of the entries `chosen` picked, or `None` when it refused them.
+fn hash_chosen(
+    dir: &[(Entry, Vec<u8>)],
+    chosen: Result<Vec<usize>, files::Refused>,
+) -> Option<String> {
+    let chosen = chosen.ok()?;
+    let digests: Vec<[u8; 32]> = chosen
+        .iter()
+        .map(|&i| <sha2::Sha256 as sha2::Digest>::digest(&dir[i].1).into())
+        .collect();
+    let items: Vec<(&[u8], u64, [u8; 32])> = chosen
+        .iter()
+        .zip(&digests)
+        .map(|(&i, d)| (dir[i].0.path.as_slice(), dir[i].1.len() as u64, *d))
+        .collect();
+    Some(dict::hex(&files::file_set_hash(&items)))
+}
+
+/// Operation `id.local-weights-hash` (§B.4.1).
+fn id_local_weights_hash(input: &Value) -> Value {
+    let dir = directory(input).unwrap();
+    let entries: Vec<Entry> = dir.iter().map(|(e, _)| e.clone()).collect();
+    match hash_chosen(&dir, files::local_files(&entries)) {
+        Some(hash) => json!({"outcome": "accept", "local_weights_hash": hash, "rev7": &hash[..7]}),
+        None => reject(),
+    }
+}
+
+/// Operation `output.content-hash` (§B.5).
+fn output_content_hash(input: &Value) -> Value {
+    let dir = directory(input).unwrap();
+    let entries: Vec<Entry> = dir.iter().map(|(e, _)| e.clone()).collect();
+    match hash_chosen(&dir, files::content_files(&entries)) {
+        Some(hash) => json!({"outcome": "accept", "content_hash": hash}),
+        None => reject(),
+    }
+}
+
+/// Operation `comparability.tokenizer-hash` (§B.9).
+fn comparability_tokenizer_hash(input: &Value) -> Value {
+    match comparability::tokenizer_hash(input["text"].as_str().unwrap()) {
+        Ok(hash) => json!({"outcome": "accept", "tokenizer_hash": dict::hex(&hash)}),
+        Err(_) => reject(),
+    }
+}
+
+/// Operation `provenance.config-hash` (§B.7).
+fn provenance_config_hash(input: &Value) -> Value {
+    match provenance::config_hash(input["text"].as_str().unwrap()) {
+        Ok(hash) => json!({"outcome": "accept", "config_hash": dict::hex(&hash)}),
+        Err(_) => reject(),
+    }
 }
 
 fn small_ints(v: &Value, len: usize) -> Option<Vec<i64>> {
@@ -662,6 +826,11 @@ fn operation(op: &str) -> Option<Operation> {
         "dict.weights-hash" => Some((weights_hash_input, dict_weights_hash)),
         "dict.encode" => Some((encode_input, dict_encode)),
         "synth.check" => Some((synth_check_input, synth_check)),
+        "id.local-weights-hash" => Some((directory_input, id_local_weights_hash)),
+        "id.generator-hash" => Some((generator_hash_input, id_generator_hash)),
+        "output.content-hash" => Some((directory_input, output_content_hash)),
+        "comparability.tokenizer-hash" => Some((text_input, comparability_tokenizer_hash)),
+        "provenance.config-hash" => Some((text_input, provenance_config_hash)),
         _ => None,
     }
 }
