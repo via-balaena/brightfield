@@ -8,14 +8,14 @@
         "id.model-ref",
         "id.name",
         "id.site",
-        "id.dict-id",
+        "id.dict-id-with-scheme",
         "id.arch",
         "id.width",
         "id.number",
         "id.index"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-3f9a1c08b2d4:4821"
+        "text": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0:4821"
       },
       "expected": {
         "outcome": "accept",
@@ -30,7 +30,8 @@
         "arch": "topk",
         "width": 16384,
         "seed": 42,
-        "hash12": "3f9a1c08b2d4",
+        "hash_scheme": 5,
+        "hash12": "b3ac235eb1e0",
         "index": 4821
       },
       "note": "The single-model example in \u00a7B.4.3."
@@ -42,7 +43,7 @@
         "id.model-ref"
       ],
       "input": {
-        "text": "smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s42-9c0d1e5a7f31:17"
+        "text": "smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s42-h5-956d8a7ef168:17"
       },
       "expected": {
         "outcome": "accept",
@@ -61,7 +62,8 @@
         "arch": "topk",
         "width": 4096,
         "seed": 42,
-        "hash12": "9c0d1e5a7f31",
+        "hash_scheme": 5,
+        "hash12": "956d8a7ef168",
         "index": 17
       },
       "note": "The two-model example in \u00a7B.4.3."
@@ -72,7 +74,7 @@
         "id.feature"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0"
       },
       "expected": {
         "outcome": "accept",
@@ -87,7 +89,8 @@
         "arch": "topk",
         "width": 16384,
         "seed": 42,
-        "hash12": "3f9a1c08b2d4",
+        "hash_scheme": 5,
+        "hash12": "b3ac235eb1e0",
         "index": null
       }
     },
@@ -97,7 +100,7 @@
         "id.site"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/0.resid_pre/relu-512-s1-3f9a1c08b2d4:0"
+        "text": "gemma-2-2b@a1b2c3d/0.resid_pre/relu-512-s1-h5-3f9a1c08b2d4:0"
       },
       "expected": {
         "outcome": "accept",
@@ -112,6 +115,7 @@
         "arch": "relu",
         "width": 512,
         "seed": 1,
+        "hash_scheme": 5,
         "hash12": "3f9a1c08b2d4",
         "index": 0
       }
@@ -123,7 +127,7 @@
         "id.arch"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/3.attn_out/batchtopk-2k-s7-3f9a1c08b2d4:5"
+        "text": "gemma-2-2b@a1b2c3d/3.attn_out/batchtopk-2k-s7-h5-3f9a1c08b2d4:5"
       },
       "expected": {
         "outcome": "accept",
@@ -138,6 +142,7 @@
         "arch": "batchtopk",
         "width": 2048,
         "seed": 7,
+        "hash_scheme": 5,
         "hash12": "3f9a1c08b2d4",
         "index": 5
       }
@@ -149,7 +154,7 @@
         "id.arch"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/3.mlp_in/jumprelu-2k-s7-3f9a1c08b2d4:5"
+        "text": "gemma-2-2b@a1b2c3d/3.mlp_in/jumprelu-2k-s7-h5-3f9a1c08b2d4:5"
       },
       "expected": {
         "outcome": "accept",
@@ -164,6 +169,7 @@
         "arch": "jumprelu",
         "width": 2048,
         "seed": 7,
+        "hash_scheme": 5,
         "hash12": "3f9a1c08b2d4",
         "index": 5
       }
@@ -174,7 +180,7 @@
         "id.site"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/3.mlp_out/topk-2k-s7-3f9a1c08b2d4:5"
+        "text": "gemma-2-2b@a1b2c3d/3.mlp_out/topk-2k-s7-h5-3f9a1c08b2d4:5"
       },
       "expected": {
         "outcome": "accept",
@@ -189,6 +195,7 @@
         "arch": "topk",
         "width": 2048,
         "seed": 7,
+        "hash_scheme": 5,
         "hash12": "3f9a1c08b2d4",
         "index": 5
       }
@@ -199,7 +206,7 @@
         "id.site"
       ],
       "input": {
-        "text": "sparse-1@0a1b2c3/0.synthetic/relu-512-s1-3f9a1c08b2d4:7"
+        "text": "sparse-1@0a1b2c3/0.synthetic/relu-512-s1-h5-3f9a1c08b2d4:7"
       },
       "expected": {
         "outcome": "accept",
@@ -214,6 +221,7 @@
         "arch": "relu",
         "width": 512,
         "seed": 1,
+        "hash_scheme": 5,
         "hash12": "3f9a1c08b2d4",
         "index": 7
       },
@@ -225,7 +233,7 @@
         "id.site"
       ],
       "input": {
-        "text": "sparse-1@0a1b2c3/1.synthetic/relu-512-s1-3f9a1c08b2d4:7"
+        "text": "sparse-1@0a1b2c3/1.synthetic/relu-512-s1-h5-3f9a1c08b2d4:7"
       },
       "expected": {
         "outcome": "reject",
@@ -239,7 +247,7 @@
         "id.index"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4:1023"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-h5-3f9a1c08b2d4:1023"
       },
       "expected": {
         "outcome": "accept",
@@ -254,6 +262,7 @@
         "arch": "topk",
         "width": 1024,
         "seed": 1,
+        "hash_scheme": 5,
         "hash12": "3f9a1c08b2d4",
         "index": 1023
       }
@@ -265,7 +274,7 @@
         "id.index"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-16000-s1-3f9a1c08b2d4:15999"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-16000-s1-h5-3f9a1c08b2d4:15999"
       },
       "expected": {
         "outcome": "accept",
@@ -280,6 +289,7 @@
         "arch": "topk",
         "width": 16000,
         "seed": 1,
+        "hash_scheme": 5,
         "hash12": "3f9a1c08b2d4",
         "index": 15999
       }
@@ -290,7 +300,7 @@
         "id.width"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-16384-s1-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-16384-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -305,7 +315,7 @@
         "id.number"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-15.625k-s1-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-15.625k-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -318,7 +328,7 @@
         "id.width"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-0-s1-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-0-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -331,7 +341,7 @@
         "id.width"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-0k-s1-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-0k-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -344,7 +354,7 @@
         "id.width"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-16K-s1-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-16K-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -358,7 +368,7 @@
         "id.number"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-016k-s1-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-016k-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -372,7 +382,7 @@
         "id.number"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-8796093022207k-s1-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-8796093022207k-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "accept",
@@ -387,6 +397,7 @@
         "arch": "topk",
         "width": 9007199254739968,
         "seed": 1,
+        "hash_scheme": 5,
         "hash12": "3f9a1c08b2d4",
         "index": null
       },
@@ -398,7 +409,7 @@
         "id.width"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-8796093022208k-s1-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-8796093022208k-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -412,7 +423,7 @@
         "id.number"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-9007199254740991-s1-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-9007199254740991-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "accept",
@@ -427,6 +438,7 @@
         "arch": "topk",
         "width": 9007199254740991,
         "seed": 1,
+        "hash_scheme": 5,
         "hash12": "3f9a1c08b2d4",
         "index": null
       }
@@ -437,7 +449,7 @@
         "id.number"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s0-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s0-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "accept",
@@ -452,6 +464,7 @@
         "arch": "topk",
         "width": 1024,
         "seed": 0,
+        "hash_scheme": 5,
         "hash12": "3f9a1c08b2d4",
         "index": null
       }
@@ -462,7 +475,7 @@
         "id.number"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s042-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s042-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -476,7 +489,7 @@
         "id.number"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s9007199254740991-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s9007199254740991-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "accept",
@@ -491,6 +504,7 @@
         "arch": "topk",
         "width": 1024,
         "seed": 9007199254740991,
+        "hash_scheme": 5,
         "hash12": "3f9a1c08b2d4",
         "index": null
       }
@@ -501,7 +515,7 @@
         "id.number"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s9007199254740992-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s9007199254740992-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -511,10 +525,10 @@
     {
       "id": "seed-uppercase-s",
       "rules": [
-        "id.dict-id"
+        "id.dict-id-with-scheme"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-S42-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-S42-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -527,7 +541,7 @@
         "id.number"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -541,7 +555,7 @@
         "id.number"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/012.resid_post/topk-1k-s1-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/012.resid_post/topk-1k-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -554,7 +568,7 @@
         "id.number"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s\u0664\u0662-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s\u0664\u0662-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -568,7 +582,7 @@
         "id.number"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-\uff11\uff16k-s1-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-\uff11\uff16k-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -582,7 +596,7 @@
         "id.number"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4:\u0661"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-h5-3f9a1c08b2d4:\u0661"
       },
       "expected": {
         "outcome": "reject",
@@ -596,7 +610,7 @@
         "id.number"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/\u0661\u0662.resid_post/topk-1k-s1-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/\u0661\u0662.resid_post/topk-1k-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -610,7 +624,7 @@
         "id.number"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4:0482"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-h5-3f9a1c08b2d4:0482"
       },
       "expected": {
         "outcome": "reject",
@@ -624,7 +638,7 @@
         "id.number"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4:99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-h5-3f9a1c08b2d4:99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"
       },
       "expected": {
         "outcome": "reject",
@@ -637,7 +651,7 @@
         "id.index"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4:1024"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-h5-3f9a1c08b2d4:1024"
       },
       "expected": {
         "outcome": "reject",
@@ -650,7 +664,7 @@
         "id.index"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4:"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-h5-3f9a1c08b2d4:"
       },
       "expected": {
         "outcome": "reject",
@@ -664,7 +678,7 @@
         "id.number"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4:+1"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-h5-3f9a1c08b2d4:+1"
       },
       "expected": {
         "outcome": "reject",
@@ -674,10 +688,10 @@
     {
       "id": "hash12-uppercase",
       "rules": [
-        "id.dict-id"
+        "id.dict-id-with-scheme"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3F9A1C08B2D4"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-h5-3F9A1C08B2D4"
       },
       "expected": {
         "outcome": "reject",
@@ -687,10 +701,10 @@
     {
       "id": "hash12-eleven",
       "rules": [
-        "id.dict-id"
+        "id.dict-id-with-scheme"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-h5-3f9a1c08b2d"
       },
       "expected": {
         "outcome": "reject",
@@ -700,10 +714,10 @@
     {
       "id": "hash12-thirteen",
       "rules": [
-        "id.dict-id"
+        "id.dict-id-with-scheme"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d40"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-h5-3f9a1c08b2d40"
       },
       "expected": {
         "outcome": "reject",
@@ -711,12 +725,12 @@
       }
     },
     {
-      "id": "dictionary-id-five-parts",
+      "id": "dictionary-id-six-parts",
       "rules": [
-        "id.dict-id"
+        "id.dict-id-with-scheme"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4-x"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-h5-3f9a1c08b2d4-x"
       },
       "expected": {
         "outcome": "reject",
@@ -729,7 +743,7 @@
         "id.model-ref"
       ],
       "input": {
-        "text": "gemma-2-2b@A1B2C3D/1.resid_post/topk-1k-s1-3f9a1c08b2d4"
+        "text": "gemma-2-2b@A1B2C3D/1.resid_post/topk-1k-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -742,7 +756,7 @@
         "id.model-ref"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d4/1.resid_post/topk-1k-s1-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d4/1.resid_post/topk-1k-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -755,7 +769,7 @@
         "id.name"
       ],
       "input": {
-        "text": "Gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4"
+        "text": "Gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -768,7 +782,7 @@
         "id.name"
       ],
       "input": {
-        "text": "..@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4"
+        "text": "..@a1b2c3d/1.resid_post/topk-1k-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -782,7 +796,7 @@
         "id.name"
       ],
       "input": {
-        "text": "gemma_2@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4"
+        "text": "gemma_2@a1b2c3d/1.resid_post/topk-1k-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -795,7 +809,7 @@
         "id.name"
       ],
       "input": {
-        "text": "qwen2.5-0.5b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4"
+        "text": "qwen2.5-0.5b@a1b2c3d/1.resid_post/topk-1k-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "accept",
@@ -810,6 +824,7 @@
         "arch": "topk",
         "width": 1024,
         "seed": 1,
+        "hash_scheme": 5,
         "hash12": "3f9a1c08b2d4",
         "index": null
       }
@@ -820,7 +835,7 @@
         "id.feature"
       ],
       "input": {
-        "text": "a@a1b2c3d~b@a1b2c3d~c@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4"
+        "text": "a@a1b2c3d~b@a1b2c3d~c@a1b2c3d/1.resid_post/topk-1k-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -834,7 +849,7 @@
         "id.name"
       ],
       "input": {
-        "text": "~b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4"
+        "text": "~b@a1b2c3d/1.resid_post/topk-1k-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -847,7 +862,7 @@
         "id.feature"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/topk-1k-s1-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/topk-1k-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -860,7 +875,7 @@
         "id.site"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.Resid_post/topk-1k-s1-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/1.Resid_post/topk-1k-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -874,7 +889,7 @@
         "id.site-reserved"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d//topk-1k-s1-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d//topk-1k-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -887,7 +902,7 @@
         "id.arch"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/TopK-1k-s1-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/TopK-1k-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -900,7 +915,7 @@
         "id.arch"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/matryoshka_batchtopk-1k-s1-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/matryoshka_batchtopk-1k-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -913,7 +928,7 @@
         "id.arch"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/1topk-1k-s1-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/1topk-1k-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -926,7 +941,7 @@
         "id.name"
       ],
       "input": {
-        "text": " gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-3f9a1c08b2d4"
+        "text": " gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -939,7 +954,7 @@
         "id.arch"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/matryoshka-16k-s42-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/matryoshka-16k-s42-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -953,7 +968,7 @@
         "id.arch"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/gated-16k-s42-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/gated-16k-s42-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -966,7 +981,7 @@
         "id.site"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/12.resid_mid/topk-16k-s42-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/12.resid_mid/topk-16k-s42-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -979,7 +994,7 @@
         "id.site-reserved"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/12.mlp_in-12.mlp_out/topk-16k-s42-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/12.mlp_in-12.mlp_out/topk-16k-s42-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -993,7 +1008,7 @@
         "id.site-reserved"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/12/topk-16k-s42-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/12/topk-16k-s42-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -1006,7 +1021,7 @@
         "id.site-reserved"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/mlp_in/topk-16k-s42-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/mlp_in/topk-16k-s42-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -1019,7 +1034,7 @@
         "id.site-reserved"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/12.mlp_in.x/topk-16k-s42-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/12.mlp_in.x/topk-16k-s42-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -1033,7 +1048,7 @@
         "id.width"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/1.resid_post/matryoshka-16384-s42-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/matryoshka-16384-s42-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -1047,7 +1062,7 @@
         "id.index"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/12.mlp_in-12.mlp_out/topk-1k-s1-3f9a1c08b2d4:1024"
+        "text": "gemma-2-2b@a1b2c3d/12.mlp_in-12.mlp_out/topk-1k-s1-h5-3f9a1c08b2d4:1024"
       },
       "expected": {
         "outcome": "reject",
@@ -1060,7 +1075,7 @@
         "id.site"
       ],
       "input": {
-        "text": "gemma-2-2b@a1b2c3d/012.resid_mid/topk-1k-s1-3f9a1c08b2d4"
+        "text": "gemma-2-2b@a1b2c3d/012.resid_mid/topk-1k-s1-h5-3f9a1c08b2d4"
       },
       "expected": {
         "outcome": "reject",
@@ -1075,7 +1090,7 @@
         "id.index"
       ],
       "input": {
-        "text": "m@1234567/0.resid_post/relu-5000000000-s0-0123456789ab:4999999999"
+        "text": "m@1234567/0.resid_post/relu-5000000000-s0-h5-0123456789ab:4999999999"
       },
       "expected": {
         "arch": "relu",
@@ -1091,6 +1106,7 @@
         ],
         "outcome": "accept",
         "seed": 0,
+        "hash_scheme": 5,
         "width": 5000000000
       },
       "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.number, point 1."
@@ -1101,7 +1117,7 @@
         "id.model-ref"
       ],
       "input": {
-        "text": "m@0000000/0.resid_post/relu-1k-s0-0123456789ab:0"
+        "text": "m@0000000/0.resid_post/relu-1k-s0-h5-0123456789ab:0"
       },
       "expected": {
         "arch": "relu",
@@ -1117,6 +1133,7 @@
         ],
         "outcome": "accept",
         "seed": 0,
+        "hash_scheme": 5,
         "width": 1024
       },
       "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.model-ref, point 1."
@@ -1124,11 +1141,11 @@
     {
       "id": "hyphen-inside-arch",
       "rules": [
-        "id.dict-id",
+        "id.dict-id-with-scheme",
         "id.arch"
       ],
       "input": {
-        "text": "m@1234567/0.resid_post/top-k-1k-s0-0123456789ab:0"
+        "text": "m@1234567/0.resid_post/top-k-1k-s0-h5-0123456789ab:0"
       },
       "expected": {
         "outcome": "reject",
@@ -1142,7 +1159,7 @@
         "id.arch"
       ],
       "input": {
-        "text": "m@1234567/0.resid_post/x-1k-s0-0123456789ab:0"
+        "text": "m@1234567/0.resid_post/x-1k-s0-h5-0123456789ab:0"
       },
       "expected": {
         "outcome": "reject",
@@ -1156,7 +1173,7 @@
         "id.width"
       ],
       "input": {
-        "text": "m@1234567/0.resid_post/relu-8796093022208k-s0-0123456789ab:0"
+        "text": "m@1234567/0.resid_post/relu-8796093022208k-s0-h5-0123456789ab:0"
       },
       "expected": {
         "outcome": "reject",
@@ -1170,7 +1187,7 @@
         "id.width"
       ],
       "input": {
-        "text": "m@1234567/0.resid_post/relu-0k-s0-0123456789ab"
+        "text": "m@1234567/0.resid_post/relu-0k-s0-h5-0123456789ab"
       },
       "expected": {
         "outcome": "reject",
@@ -1184,7 +1201,7 @@
         "id.feature"
       ],
       "input": {
-        "text": "m@1234567~m@1234567/0.resid_post/relu-1k-s0-0123456789ab:0"
+        "text": "m@1234567~m@1234567/0.resid_post/relu-1k-s0-h5-0123456789ab:0"
       },
       "expected": {
         "arch": "relu",
@@ -1204,6 +1221,7 @@
         ],
         "outcome": "accept",
         "seed": 0,
+        "hash_scheme": 5,
         "width": 1024
       },
       "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/B.4.md, id.feature, point 1."
@@ -1214,11 +1232,11 @@
         "id.feature"
       ],
       "input": {
-        "text": "smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s42-9c0d1e5a7f31"
+        "text": "smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s42-h5-956d8a7ef168"
       },
       "expected": {
         "arch": "topk",
-        "hash12": "9c0d1e5a7f31",
+        "hash12": "956d8a7ef168",
         "hook": "resid_post",
         "index": null,
         "layer": 6,
@@ -1234,6 +1252,7 @@
         ],
         "outcome": "accept",
         "seed": 42,
+        "hash_scheme": 5,
         "width": 4096
       },
       "note": "A reading the blind writer listed (N1): docs/blind-reference/readings/later.md, id.feature, point 1."
@@ -1244,7 +1263,7 @@
         "id.site"
       ],
       "input": {
-        "text": "m@1234567/1.synthetic/relu-1k-s0-0123456789ab:0"
+        "text": "m@1234567/1.synthetic/relu-1k-s0-h5-0123456789ab:0"
       },
       "expected": {
         "outcome": "reject",
@@ -1259,7 +1278,7 @@
         "id.number"
       ],
       "input": {
-        "text": "m@1234567/01.x/relu-1k-s0-0123456789ab:0"
+        "text": "m@1234567/01.x/relu-1k-s0-h5-0123456789ab:0"
       },
       "expected": {
         "outcome": "reject",
@@ -1273,7 +1292,7 @@
         "id.site-reserved"
       ],
       "input": {
-        "text": "m@1234567/_/relu-1k-s0-0123456789ab:0"
+        "text": "m@1234567/_/relu-1k-s0-h5-0123456789ab:0"
       },
       "expected": {
         "outcome": "reject",
@@ -1287,7 +1306,7 @@
         "id.index"
       ],
       "input": {
-        "text": "m@1234567/0.unknown_hook/relu-1k-s0-0123456789ab:1024"
+        "text": "m@1234567/0.unknown_hook/relu-1k-s0-h5-0123456789ab:1024"
       },
       "expected": {
         "outcome": "reject",
@@ -1316,7 +1335,7 @@
         "id.name"
       ],
       "input": {
-        "text": "gemma\n@abcdef0/12.resid_post/topk-16k-s42-3f9a1c08b2d4:5"
+        "text": "gemma\n@abcdef0/12.resid_post/topk-16k-s42-h5-3f9a1c08b2d4:5"
       },
       "expected": {
         "outcome": "reject",
@@ -1330,7 +1349,7 @@
         "id.site"
       ],
       "input": {
-        "text": "gemma@abcdef0/12.resid_post\n/topk-16k-s42-3f9a1c08b2d4:5"
+        "text": "gemma@abcdef0/12.resid_post\n/topk-16k-s42-h5-3f9a1c08b2d4:5"
       },
       "expected": {
         "outcome": "reject",
@@ -1341,17 +1360,473 @@
     {
       "id": "arch-with-trailing-newline",
       "rules": [
-        "id.dict-id",
+        "id.dict-id-with-scheme",
         "id.arch"
       ],
       "input": {
-        "text": "gemma@abcdef0/12.resid_post/topk\n-16k-s42-3f9a1c08b2d4:5"
+        "text": "gemma@abcdef0/12.resid_post/topk\n-16k-s42-h5-3f9a1c08b2d4:5"
       },
       "expected": {
         "outcome": "reject",
         "reason": "malformed"
       },
       "note": "A newline is not a lowercase ASCII letter or digit."
+    },
+    {
+      "id": "scheme-zero",
+      "rules": [
+        "id.dict-id-with-scheme",
+        "id.scheme-mark"
+      ],
+      "input": {
+        "text": "m@1234567/0.resid_post/relu-1k-s0-h0-0123456789ab:0"
+      },
+      "expected": {
+        "arch": "relu",
+        "hash12": "0123456789ab",
+        "hash_scheme": 0,
+        "hook": "resid_post",
+        "index": 0,
+        "layer": 0,
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "outcome": "accept",
+        "seed": 0,
+        "width": 1024
+      }
+    },
+    {
+      "id": "scheme-4",
+      "rules": [
+        "id.dict-id-with-scheme",
+        "id.scheme-mark"
+      ],
+      "input": {
+        "text": "m@1234567/0.resid_post/relu-1k-s0-h4-0123456789ab:0"
+      },
+      "expected": {
+        "arch": "relu",
+        "hash12": "0123456789ab",
+        "hash_scheme": 4,
+        "hook": "resid_post",
+        "index": 0,
+        "layer": 0,
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "outcome": "accept",
+        "seed": 0,
+        "width": 1024
+      },
+      "note": "A scheme other than this appendix's still parses; the operation gives its number."
+    },
+    {
+      "id": "scheme-6",
+      "rules": [
+        "id.dict-id-with-scheme",
+        "id.scheme-mark"
+      ],
+      "input": {
+        "text": "m@1234567/0.resid_post/relu-1k-s0-h6-0123456789ab:0"
+      },
+      "expected": {
+        "arch": "relu",
+        "hash12": "0123456789ab",
+        "hash_scheme": 6,
+        "hook": "resid_post",
+        "index": 0,
+        "layer": 0,
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "outcome": "accept",
+        "seed": 0,
+        "width": 1024
+      }
+    },
+    {
+      "id": "scheme-largest",
+      "rules": [
+        "id.dict-id-with-scheme",
+        "id.scheme-mark",
+        "id.number"
+      ],
+      "input": {
+        "text": "m@1234567/0.resid_post/relu-1k-s0-h9007199254740991-0123456789ab:0"
+      },
+      "expected": {
+        "arch": "relu",
+        "hash12": "0123456789ab",
+        "hash_scheme": 9007199254740991,
+        "hook": "resid_post",
+        "index": 0,
+        "layer": 0,
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "outcome": "accept",
+        "seed": 0,
+        "width": 1024
+      }
+    },
+    {
+      "id": "scheme-two-to-the-53",
+      "rules": [
+        "id.dict-id-with-scheme",
+        "id.scheme-mark",
+        "id.number"
+      ],
+      "input": {
+        "text": "m@1234567/0.resid_post/relu-1k-s0-h9007199254740992-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "scheme-leading-zero",
+      "rules": [
+        "id.dict-id-with-scheme",
+        "id.scheme-mark",
+        "id.number"
+      ],
+      "input": {
+        "text": "m@1234567/0.resid_post/relu-1k-s0-h05-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "scheme-uppercase-h",
+      "rules": [
+        "id.dict-id-with-scheme",
+        "id.scheme-mark"
+      ],
+      "input": {
+        "text": "m@1234567/0.resid_post/relu-1k-s0-H5-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "scheme-without-number",
+      "rules": [
+        "id.dict-id-with-scheme",
+        "id.scheme-mark"
+      ],
+      "input": {
+        "text": "m@1234567/0.resid_post/relu-1k-s0-h-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "scheme-with-sign",
+      "rules": [
+        "id.dict-id-with-scheme",
+        "id.scheme-mark",
+        "id.number"
+      ],
+      "input": {
+        "text": "m@1234567/0.resid_post/relu-1k-s0-h+5-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "scheme-arabic-indic-digit",
+      "rules": [
+        "id.dict-id-with-scheme",
+        "id.scheme-mark",
+        "id.number"
+      ],
+      "input": {
+        "text": "m@1234567/0.resid_post/relu-1k-s0-h\u0665-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "scheme-other-letter",
+      "rules": [
+        "id.dict-id-with-scheme",
+        "id.scheme-mark"
+      ],
+      "input": {
+        "text": "m@1234567/0.resid_post/relu-1k-s0-v5-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "four-parts",
+      "rules": [
+        "id.dict-id-with-scheme",
+        "id.scheme-mark"
+      ],
+      "input": {
+        "text": "m@1234567/0.resid_post/relu-1k-s0-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A dictionary ID from before the scheme part is malformed."
+    },
+    {
+      "id": "scheme-before-seed",
+      "rules": [
+        "id.dict-id-with-scheme",
+        "id.scheme-mark"
+      ],
+      "input": {
+        "text": "m@1234567/0.resid_post/relu-1k-h5-s0-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "scheme-after-hash",
+      "rules": [
+        "id.dict-id-with-scheme",
+        "id.scheme-mark"
+      ],
+      "input": {
+        "text": "m@1234567/0.resid_post/relu-1k-s0-0123456789ab-h5:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "scheme-on-a-model-reference",
+      "rules": [
+        "id.dict-id-with-scheme",
+        "id.scheme-mark",
+        "id.model-ref"
+      ],
+      "input": {
+        "text": "m@h5.1234567/0.resid_post/relu-1k-s0-h5-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A model reference carries no scheme."
+    },
+    {
+      "id": "unsupported-arch-other-scheme",
+      "rules": [
+        "id.dict-id-with-scheme",
+        "id.scheme-mark",
+        "id.arch"
+      ],
+      "input": {
+        "text": "m@1234567/0.resid_post/gated-1k-s0-h4-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "width-m-suffix",
+      "rules": [
+        "id.width"
+      ],
+      "input": {
+        "text": "m@1234567/0.resid_post/relu-1m-s0-h5-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "A reading the L5 blind writer listed: docs/blind-reference/l5/readings/B.4.2.md, id.width, point 1."
+    },
+    {
+      "id": "two-models-synthetic",
+      "rules": [
+        "id.feature",
+        "id.site"
+      ],
+      "input": {
+        "text": "a@1234567~b@1234567/0.synthetic/relu-1k-s0-h5-0123456789ab:0"
+      },
+      "expected": {
+        "arch": "relu",
+        "hash12": "0123456789ab",
+        "hash_scheme": 5,
+        "hook": "synthetic",
+        "index": 0,
+        "layer": 0,
+        "models": [
+          {
+            "model_short": "a",
+            "rev7": "1234567"
+          },
+          {
+            "model_short": "b",
+            "rev7": "1234567"
+          }
+        ],
+        "outcome": "accept",
+        "seed": 0,
+        "width": 1024
+      },
+      "note": "A reading the L5 blind writer listed: docs/blind-reference/l5/readings/B.4.3.md, id.feature, point 1."
+    },
+    {
+      "id": "site-one-layer-two-hooks",
+      "rules": [
+        "id.site-reserved"
+      ],
+      "input": {
+        "text": "m@1234567/0.mlp_in-mlp_out/relu-1k-s0-h5-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      },
+      "note": "A reading the L5 blind writer listed: docs/blind-reference/l5/readings/B.4.3.md, id.site and id.site-reserved, point 1."
+    },
+    {
+      "id": "site-layer-dot-digit",
+      "rules": [
+        "id.site-reserved"
+      ],
+      "input": {
+        "text": "m@1234567/0.1/relu-1k-s0-h5-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      },
+      "note": "A reading the L5 blind writer listed: docs/blind-reference/l5/readings/B.4.3.md, id.site and id.site-reserved, point 1."
+    },
+    {
+      "id": "hook-moe-block",
+      "rules": [
+        "id.site"
+      ],
+      "input": {
+        "text": "m@1234567/0.moe_block/relu-1k-s0-h5-0123456789ab:0"
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      },
+      "note": "A reading the L5 blind writer listed: docs/blind-reference/l5/readings/B.4.3.md, \u00a7B.4.4 hooks, point 1."
+    },
+    {
+      "id": "model-short-digits-only",
+      "rules": [
+        "id.name",
+        "id.feature"
+      ],
+      "input": {
+        "text": "123@1234567/0.resid_post/relu-1k-s0-h5-0123456789ab:0"
+      },
+      "expected": {
+        "arch": "relu",
+        "hash12": "0123456789ab",
+        "hash_scheme": 5,
+        "hook": "resid_post",
+        "index": 0,
+        "layer": 0,
+        "models": [
+          {
+            "model_short": "123",
+            "rev7": "1234567"
+          }
+        ],
+        "outcome": "accept",
+        "seed": 0,
+        "width": 1024
+      }
+    },
+    {
+      "id": "model-short-double-hyphen",
+      "rules": [
+        "id.name",
+        "id.feature"
+      ],
+      "input": {
+        "text": "a--b@1234567/0.resid_post/relu-1k-s0-h5-0123456789ab:0"
+      },
+      "expected": {
+        "arch": "relu",
+        "hash12": "0123456789ab",
+        "hash_scheme": 5,
+        "hook": "resid_post",
+        "index": 0,
+        "layer": 0,
+        "models": [
+          {
+            "model_short": "a--b",
+            "rev7": "1234567"
+          }
+        ],
+        "outcome": "accept",
+        "seed": 0,
+        "width": 1024
+      }
+    },
+    {
+      "id": "model-short-300-characters",
+      "rules": [
+        "id.name",
+        "id.feature"
+      ],
+      "input": {
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@1234567/0.resid_post/relu-1k-s0-h5-0123456789ab:0"
+      },
+      "expected": {
+        "arch": "relu",
+        "hash12": "0123456789ab",
+        "hash_scheme": 5,
+        "hook": "resid_post",
+        "index": 0,
+        "layer": 0,
+        "models": [
+          {
+            "model_short": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "rev7": "1234567"
+          }
+        ],
+        "outcome": "accept",
+        "seed": 0,
+        "width": 1024
+      },
+      "note": "A name has no length limit."
     }
   ]
 }

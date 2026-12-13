@@ -1,0 +1,1 @@
+{"op": "id.resolve-short", "vectors": [{"id": "a", "rules": ["id.short-form"], "input": {"binding": "m@1234567/0.resid_post/relu-1k-s0-0123456789ab", "text": ":1"}, "expected": {"outcome": "accept"}}]}

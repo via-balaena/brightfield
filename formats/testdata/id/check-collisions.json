@@ -1,0 +1,234 @@
+{
+  "op": "id.check-collisions",
+  "vectors": [
+    {
+      "id": "same-id-different-hash",
+      "rules": [
+        "id.collision"
+      ],
+      "input": {
+        "dictionaries": [
+          {
+            "dict_id": "topk-16k-s42-h5-0123456789ab",
+            "weights_hash": "0123456789ab0000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "dict_id": "topk-16k-s42-h5-0123456789ab",
+            "weights_hash": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "hashes-differ-after-12",
+      "rules": [
+        "id.collision"
+      ],
+      "input": {
+        "dictionaries": [
+          {
+            "dict_id": "topk-16k-s42-h5-0123456789ab",
+            "weights_hash": "0123456789ab0000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "dict_id": "topk-16k-s42-h5-0123456789ab",
+            "weights_hash": "0123456789ab0000000000000000000000000000000000000000000000000001"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "The hashes share their first 12 characters and differ in the last; a check of hash12 alone finds no collision."
+    },
+    {
+      "id": "one-dictionary-twice",
+      "rules": [
+        "id.collision"
+      ],
+      "input": {
+        "dictionaries": [
+          {
+            "dict_id": "topk-16k-s42-h5-0123456789ab",
+            "weights_hash": "0123456789ab0000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "dict_id": "topk-16k-s42-h5-0123456789ab",
+            "weights_hash": "0123456789ab0000000000000000000000000000000000000000000000000000"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "note": "The same dictionary, read twice, doesn't collide with itself."
+    },
+    {
+      "id": "same-hash-other-seed",
+      "rules": [
+        "id.collision"
+      ],
+      "input": {
+        "dictionaries": [
+          {
+            "dict_id": "topk-16k-s42-h5-0123456789ab",
+            "weights_hash": "0123456789ab0000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "dict_id": "topk-16k-s43-h5-0123456789ab",
+            "weights_hash": "0123456789ab0000000000000000000000000000000000000000000000000000"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "note": "The seed isn't hashed, so two IDs may share a weights hash; their IDs differ, so they don't collide."
+    },
+    {
+      "id": "same-hash12-other-arch",
+      "rules": [
+        "id.collision"
+      ],
+      "input": {
+        "dictionaries": [
+          {
+            "dict_id": "topk-16k-s42-h5-0123456789ab",
+            "weights_hash": "0123456789ab0000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "dict_id": "relu-16k-s42-h5-0123456789ab",
+            "weights_hash": "0123456789ab0000000000000000000000000000000000000000000000000001"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "other-scheme",
+      "rules": [
+        "id.collision"
+      ],
+      "input": {
+        "dictionaries": [
+          {
+            "dict_id": "topk-16k-s42-h5-0123456789ab",
+            "weights_hash": "0123456789ab0000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "dict_id": "topk-16k-s42-h4-0123456789ab",
+            "weights_hash": "0123456789ab0000000000000000000000000000000000000000000000000001"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "note": "IDs that differ only in their scheme are different IDs."
+    },
+    {
+      "id": "first-and-third",
+      "rules": [
+        "id.collision"
+      ],
+      "input": {
+        "dictionaries": [
+          {
+            "dict_id": "topk-16k-s42-h5-0123456789ab",
+            "weights_hash": "0123456789ab0000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "dict_id": "relu-1k-s0-h5-aaaaaaaaaaaa",
+            "weights_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          {
+            "dict_id": "topk-16k-s42-h5-0123456789ab",
+            "weights_hash": "0123456789ab0000000000000000000000000000000000000000000000000001"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "The colliding dictionaries aren't next to each other."
+    },
+    {
+      "id": "none",
+      "rules": [
+        "id.collision"
+      ],
+      "input": {
+        "dictionaries": []
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "one",
+      "rules": [
+        "id.collision"
+      ],
+      "input": {
+        "dictionaries": [
+          {
+            "dict_id": "topk-16k-s42-h5-0123456789ab",
+            "weights_hash": "0123456789ab0000000000000000000000000000000000000000000000000000"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "ids-differ-in-case",
+      "rules": [
+        "id.collision"
+      ],
+      "input": {
+        "dictionaries": [
+          {
+            "dict_id": "x-1k-s0-h5-aaaaaaaaaaaa",
+            "weights_hash": "0123456789ab0000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "dict_id": "X-1k-s0-h5-aaaaaaaaaaaa",
+            "weights_hash": "0123456789ab0000000000000000000000000000000000000000000000000001"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "accept"
+      },
+      "note": "Dictionary IDs are compared as strings, so these two are different IDs."
+    },
+    {
+      "id": "ids-not-well-formed",
+      "rules": [
+        "id.collision"
+      ],
+      "input": {
+        "dictionaries": [
+          {
+            "dict_id": "x",
+            "weights_hash": "0123456789ab0000000000000000000000000000000000000000000000000000"
+          },
+          {
+            "dict_id": "x",
+            "weights_hash": "0123456789ab0000000000000000000000000000000000000000000000000001"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "The operation doesn't check the IDs against §B.4.2's rules."
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"op": "id.model-ref", "vectors": [{"id": "a", "rules": ["id.planted-case-models"], "input": {"kind": "planted", "package": "p@1.0", "case_id": "c", "model": "a", "local_weights_hash": "abababababababababababababababababababababababababababababababa"}, "expected": {"outcome": "accept"}}]}

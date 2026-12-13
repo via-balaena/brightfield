@@ -7,6 +7,9 @@ publish = false
 
 # Repository checks of SPEC.md, run as `cargo xtask <command>` (alias in .cargo/config.toml).
 [dependencies]
+# Computes SPEC.md's example model references, dictionary IDs and dictionary references from
+# their fixtures (`cargo xtask examples`) with the code the conformance vectors test.
+brightfield-formats = { path = "../crates/brightfield-formats" }
 jsonschema = { version = "0.65.0", default-features = false }
 # Rule IDs, default values and the old wording of retired sentences are found by pattern in
 # SPEC.md.

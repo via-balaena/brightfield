@@ -8,12 +8,15 @@
 //! - `versions`: spec, formats, crate and FVF versions agree.
 //! - `layout`: the first directory of each code span that starts with a path is in the §5 tree.
 //! - `schemas`: each hashed object's schema accepts every text its validator accepts (§B.13).
+//! - `examples`: SPEC.md's example model references, dictionary IDs and dictionary references
+//!   are computed from the fixtures in `formats/spec-examples.json`.
 //! - `check`: all of the above.
 //! - `inputs <dir>`: writes each vector file's operation and inputs, without expected values,
 //!   under `<dir>`. Not part of `check`.
 
 mod claims;
 mod claude_md;
+mod examples;
 mod inputs;
 mod layout;
 mod schemas;
@@ -58,6 +61,7 @@ fn main() -> ExitCode {
         "versions" => &["versions"],
         "layout" => &["layout"],
         "schemas" => &["schemas"],
+        "examples" => &["examples"],
         "check" => &[
             "trace",
             "lint-claims",
@@ -65,10 +69,11 @@ fn main() -> ExitCode {
             "versions",
             "layout",
             "schemas",
+            "examples",
         ],
         _ => {
             eprintln!(
-                "usage: cargo xtask <trace | lint-claims | claude-md | versions | layout | schemas | check | inputs <dir>>"
+                "usage: cargo xtask <trace | lint-claims | claude-md | versions | layout | schemas | examples | check | inputs <dir>>"
             );
             return ExitCode::from(2);
         }
@@ -90,6 +95,7 @@ fn main() -> ExitCode {
             "versions" => versions::run(&root, &spec),
             "layout" => layout::run(&spec),
             "schemas" => schemas::run(&root),
+            "examples" => examples::run(&root, &spec),
             _ => unreachable!(),
         });
     }

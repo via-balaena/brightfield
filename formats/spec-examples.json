@@ -1,0 +1,74 @@
+{
+  "about": "The fixtures that SPEC.md's example model references, dictionary IDs and dictionary references are computed from (cargo xtask examples). The Hub revisions are made up. A dictionary's tensors are smaller than a real one's: d_in and d_out are 1, and every element is fill; a dictionary ID records the width, not d_in.",
+  "models": [
+    {
+      "model_ref": "gemma-2-2b@a1b2c3d",
+      "repo": "google/gemma-2-2b",
+      "revision": "a1b2c3d000000000000000000000000000000000"
+    },
+    {
+      "model_ref": "smollm2-135m@12ab34c",
+      "repo": "HuggingFaceTB/SmolLM2-135M",
+      "revision": "12ab34c000000000000000000000000000000000"
+    },
+    {
+      "model_ref": "smollm2-135m-instruct@56de78f",
+      "repo": "HuggingFaceTB/SmolLM2-135M-Instruct",
+      "revision": "56de78f000000000000000000000000000000000"
+    }
+  ],
+  "dictionaries": [
+    {
+      "reference": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0",
+      "objective": "reconstruct",
+      "d_in": 1,
+      "d_out": 1,
+      "dtype": "F32",
+      "fill": 1,
+      "encoder": {
+        "arch": "topk",
+        "k": 32,
+        "subtract_b_dec": false
+      }
+    },
+    {
+      "reference": "smollm2-135m@12ab34c/6.resid_post/topk-16k-s42-h5-1456ffdb3b60",
+      "objective": "reconstruct",
+      "d_in": 1,
+      "d_out": 1,
+      "dtype": "F32",
+      "fill": 2,
+      "encoder": {
+        "arch": "topk",
+        "k": 32,
+        "subtract_b_dec": false
+      }
+    },
+    {
+      "reference": "smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s42-h5-956d8a7ef168",
+      "objective": "diff",
+      "d_in": 1,
+      "d_out": 1,
+      "dtype": "F32",
+      "fill": 3,
+      "encoder": {
+        "arch": "topk",
+        "k": 32,
+        "subtract_b_dec": false
+      }
+    },
+    {
+      "reference": "smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s43-h5-ff6cd8cc5a26",
+      "objective": "diff",
+      "d_in": 1,
+      "d_out": 1,
+      "dtype": "F32",
+      "fill": 4,
+      "encoder": {
+        "arch": "topk",
+        "k": 32,
+        "subtract_b_dec": false
+      }
+    }
+  ]
+}

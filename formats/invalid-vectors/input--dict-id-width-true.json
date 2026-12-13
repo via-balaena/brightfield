@@ -1,0 +1,1 @@
+{"op": "id.dict-id", "vectors": [{"id": "a", "rules": ["id.dict-id-with-scheme"], "input": {"arch": "relu", "width": true, "seed": 0, "weights_hash": "0000000000000000000000000000000000000000000000000000000000000000"}, "expected": {"outcome": "accept"}}]}

@@ -1,0 +1,1 @@
+{"op": "id.resolve-short", "vectors": [{"id": "a", "rules": ["id.short-form"], "input": {"binding": 7, "text": ":1"}, "expected": {"outcome": "accept"}}]}

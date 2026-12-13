@@ -595,6 +595,60 @@ pub const RETIRED: &[Retired] = &[
         version: "v0.23",
         was: r#"- **Hashed objects:** the objects whose contents this appendix hashes, the `encoder` of a dictionary (§B.6.3) and a synthetic generator's `generator.json` (§B.12.4), have no default values:"#,
     },
+    Retired {
+        finding: "P2a-7",
+        pattern: r#"the short form refers to the \*\*first\*\* one listed"#,
+        version: "v0.24",
+        was: r#"- **Short form** `:<index>` MAY be used inside a file whose header or manifest names the dictionary it refers to. When a header lists several dictionaries (e.g. two diff-SAE seeds), the short form refers to the **first** one listed."#,
+    },
+    Retired {
+        finding: "N3, owner 2026-12-09 (decision 5): the ID strings record the hash scheme",
+        pattern: r#"four parts joined by `-`"#,
+        version: "v0.24",
+        was: r#"`<arch>-<width>-s<seed>-<hash12>`: four parts joined by `-`, where `hash12` is 12 lowercase hex characters. `rule:id.dict-id`"#,
+    },
+    Retired {
+        finding: "P2a-8",
+        pattern: r#"comma-separated dictionary IDs"#,
+        version: "v0.24",
+        was: r#"- what was compared, by mode: `same-dict`: `map_a` and `model_b`; `match`: `map_a`, `map_b`, and `replicates` (comma-separated dictionary IDs); `diff-sae`: `diff_dicts` (comma-separated, two or more seeds), `model_a`, and `model_b`; `crosscoder`: `diff_dicts`, `model_a`, and `model_b`"#,
+    },
+    Retired {
+        finding: "P2a-8",
+        pattern: r#"the replicate's dictionary ID is recorded as"#,
+        version: "v0.24",
+        was: r#"  - **FQ v0 (Phase 3)** uses only inputs that exist by then and on synthetic models: the feature's best match score in a seed replicate (the replicate's dictionary ID is recorded as `fq_replicate`), log coverage, and the dead and dense flags."#,
+    },
+    Retired {
+        finding: "P0-18",
+        pattern: r#"the validator still checks the full hash and reports a collision"#,
+        version: "v0.24",
+        was: r#"- `hash12`: the first 12 hex characters (48 bits) of the **weights hash**. The full hash is in the dictionary manifest. `rule:id.hash12` Collisions are improbable at any realistic number of dictionaries; the validator still checks the full hash and reports a collision as an error rather than changing the ID."#,
+    },
+    Retired {
+        finding: "owner, 2026-12-12 (L5: only shipped models)",
+        pattern: r#"per model, or a reference"#,
+        version: "v0.24",
+        was: r#"        ├── models/              # one local model directory (§B.4.1) per model, or a reference; planted-diff cases include A, B, and the sham B′"#,
+    },
+    Retired {
+        finding: "owner, 2026-12-12 (L5: models a, b and sham)",
+        pattern: r#"`<model>`, a name \(§B\.4\), is the name of the model's directory"#,
+        version: "v0.24",
+        was: r#"- **Planted models** (the models of a planted-difference case, §10.3): each is a local model directory in its case's `models/` (§B.12.1), and its `model_revision` is that directory's local weights hash, whose first 7 hex characters are its `rev7`, so a package's models are identified by the weights it ships, whether or not training them again would give the same weights (§7.4). Its `model_short` is `<case_id>-<model>` and its `model_repo` is `bench:<package>@<version>/<case_id>/<model>`, where `<package>@<version>` is the package's reference (§B.4.5) and `<model>`, a name (§B.4), is the name of the model's directory. How the models were trained is recorded in the package manifest's `provenance` (§B.7). `rule:id.planted-model`"#,
+    },
+    Retired {
+        finding: "L5, 2026-12-12: §B.7 has no field for the training; open with T2",
+        pattern: r#"How the models were trained is recorded in the package manifest's `provenance`"#,
+        version: "v0.24",
+        was: r#"- **Planted models** (the models of a planted-difference case, §10.3): each is a local model directory in its case's `models/` (§B.12.1), and its `model_revision` is that directory's local weights hash, whose first 7 hex characters are its `rev7`, so a package's models are identified by the weights it ships, whether or not training them again would give the same weights (§7.4). Its `model_short` is `<case_id>-<model>` and its `model_repo` is `bench:<package>@<version>/<case_id>/<model>`, where `<package>@<version>` is the package's reference (§B.4.5) and `<model>`, a name (§B.4), is the name of the model's directory. How the models were trained is recorded in the package manifest's `provenance` (§B.7). `rule:id.planted-model`"#,
+    },
+    Retired {
+        finding: "P2a-7",
+        pattern: r#"Feature IDs \(short form allowed\)"#,
+        version: "v0.24",
+        was: r#"| `FEATURE_A`, `FEATURE_B` | Feature IDs (short form allowed); `.` if absent; comma-separated for the multi-feature side of `SPLIT` / `MERGE`. In `same-dict` files both columns hold the same A-dictionary feature. In `DIFF` rows, `FEATURE_A` is `.` and `FEATURE_B` is the diff latent's ID (§B.4.3). |"#,
+    },
 ];
 
 /// Values compare as written, except that a comma between digits is a thousands separator

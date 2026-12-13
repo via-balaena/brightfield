@@ -1,0 +1,1155 @@
+{
+  "op": "id.model-ref",
+  "vectors": [
+    {
+      "id": "hub",
+      "rules": [
+        "id.model-ref",
+        "id.model-short-from-repo",
+        "id.rev7-from-revision",
+        "id.hub-model"
+      ],
+      "input": {
+        "kind": "hub",
+        "alias": null,
+        "repo": "google/gemma-2-2b",
+        "revision": "a1b2c3d444444444444444444444444444444444"
+      },
+      "expected": {
+        "model_ref": "gemma-2-2b@a1b2c3d",
+        "model_repo": "google/gemma-2-2b",
+        "model_revision": "a1b2c3d444444444444444444444444444444444",
+        "model_short": "gemma-2-2b",
+        "outcome": "accept",
+        "rev7": "a1b2c3d"
+      }
+    },
+    {
+      "id": "hub-repo-kept-as-given",
+      "rules": [
+        "id.model-ref",
+        "id.model-short-from-repo",
+        "id.hub-model"
+      ],
+      "input": {
+        "kind": "hub",
+        "alias": null,
+        "repo": "HuggingFaceTB/SmolLM2-135M",
+        "revision": "a1b2c3d444444444444444444444444444444444"
+      },
+      "expected": {
+        "model_ref": "smollm2-135m@a1b2c3d",
+        "model_repo": "HuggingFaceTB/SmolLM2-135M",
+        "model_revision": "a1b2c3d444444444444444444444444444444444",
+        "model_short": "smollm2-135m",
+        "outcome": "accept",
+        "rev7": "a1b2c3d"
+      },
+      "note": "model_repo is the full repository ID as given; only model_short is lowercased."
+    },
+    {
+      "id": "hub-sha256-revision",
+      "rules": [
+        "id.model-ref",
+        "id.rev7-from-revision",
+        "id.hub-model"
+      ],
+      "input": {
+        "kind": "hub",
+        "alias": null,
+        "repo": "org/m",
+        "revision": "0f1e2d3ccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      },
+      "expected": {
+        "model_ref": "m@0f1e2d3",
+        "model_repo": "org/m",
+        "model_revision": "0f1e2d3ccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "model_short": "m",
+        "outcome": "accept",
+        "rev7": "0f1e2d3"
+      },
+      "note": "model_revision is the whole revision."
+    },
+    {
+      "id": "hub-alias-replaces-a-name",
+      "rules": [
+        "id.model-ref",
+        "id.model-short-from-repo"
+      ],
+      "input": {
+        "kind": "hub",
+        "alias": "g2",
+        "repo": "google/gemma-2-2b",
+        "revision": "a1b2c3d444444444444444444444444444444444"
+      },
+      "expected": {
+        "model_ref": "g2@a1b2c3d",
+        "model_repo": "google/gemma-2-2b",
+        "model_revision": "a1b2c3d444444444444444444444444444444444",
+        "model_short": "g2",
+        "outcome": "accept",
+        "rev7": "a1b2c3d"
+      },
+      "note": "An alias replaces the default even when the default is a name."
+    },
+    {
+      "id": "hub-alias-where-default-is-not-a-name",
+      "rules": [
+        "id.model-ref",
+        "id.model-short-from-repo"
+      ],
+      "input": {
+        "kind": "hub",
+        "alias": "m",
+        "repo": "org/_m",
+        "revision": "a1b2c3d444444444444444444444444444444444"
+      },
+      "expected": {
+        "model_ref": "m@a1b2c3d",
+        "model_repo": "org/_m",
+        "model_revision": "a1b2c3d444444444444444444444444444444444",
+        "model_short": "m",
+        "outcome": "accept",
+        "rev7": "a1b2c3d"
+      }
+    },
+    {
+      "id": "hub-default-not-a-name",
+      "rules": [
+        "id.model-ref",
+        "id.model-short-from-repo"
+      ],
+      "input": {
+        "kind": "hub",
+        "alias": null,
+        "repo": "org/_m",
+        "revision": "a1b2c3d444444444444444444444444444444444"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "hub-alias-not-a-name",
+      "rules": [
+        "id.model-ref",
+        "id.model-short-from-repo"
+      ],
+      "input": {
+        "kind": "hub",
+        "alias": "G2",
+        "repo": "google/gemma-2-2b",
+        "revision": "a1b2c3d444444444444444444444444444444444"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "hub-alias-empty",
+      "rules": [
+        "id.model-ref",
+        "id.model-short-from-repo"
+      ],
+      "input": {
+        "kind": "hub",
+        "alias": "",
+        "repo": "google/gemma-2-2b",
+        "revision": "a1b2c3d444444444444444444444444444444444"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "hub-short-revision",
+      "rules": [
+        "id.model-ref",
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "kind": "hub",
+        "alias": null,
+        "repo": "google/gemma-2-2b",
+        "revision": "a1b2c3d"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "hub-uppercase-revision",
+      "rules": [
+        "id.model-ref",
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "kind": "hub",
+        "alias": null,
+        "repo": "google/gemma-2-2b",
+        "revision": "A1B2C3D444444444444444444444444444444444"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "local",
+      "rules": [
+        "id.model-ref",
+        "id.local-weights-hash"
+      ],
+      "input": {
+        "kind": "local",
+        "name": "my-model",
+        "local_weights_hash": "67805dc646e60e53467e998bc0b853f0819ff69428fab41100e5e1f143c687fe"
+      },
+      "expected": {
+        "model_ref": "my-model@67805dc",
+        "model_repo": "local:my-model",
+        "model_revision": "67805dc646e60e53467e998bc0b853f0819ff69428fab41100e5e1f143c687fe",
+        "model_short": "my-model",
+        "outcome": "accept",
+        "rev7": "67805dc"
+      }
+    },
+    {
+      "id": "local-name-not-a-name",
+      "rules": [
+        "id.model-ref",
+        "id.local-weights-hash",
+        "id.name"
+      ],
+      "input": {
+        "kind": "local",
+        "name": "My_Model",
+        "local_weights_hash": "67805dc646e60e53467e998bc0b853f0819ff69428fab41100e5e1f143c687fe"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "planted-a",
+      "rules": [
+        "id.model-ref",
+        "id.planted-case-models"
+      ],
+      "input": {
+        "kind": "planted",
+        "package": "planted-v1@1.0",
+        "case_id": "copy-span",
+        "model": "a",
+        "local_weights_hash": "67805dc646e60e53467e998bc0b853f0819ff69428fab41100e5e1f143c687fe"
+      },
+      "expected": {
+        "model_ref": "copy-span-a@67805dc",
+        "model_repo": "bench:planted-v1@1.0/copy-span/a",
+        "model_revision": "67805dc646e60e53467e998bc0b853f0819ff69428fab41100e5e1f143c687fe",
+        "model_short": "copy-span-a",
+        "outcome": "accept",
+        "rev7": "67805dc"
+      }
+    },
+    {
+      "id": "planted-b",
+      "rules": [
+        "id.model-ref",
+        "id.planted-case-models"
+      ],
+      "input": {
+        "kind": "planted",
+        "package": "planted-v1@1.0",
+        "case_id": "copy-span",
+        "model": "b",
+        "local_weights_hash": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d"
+      },
+      "expected": {
+        "model_ref": "copy-span-b@3e23e81",
+        "model_repo": "bench:planted-v1@1.0/copy-span/b",
+        "model_revision": "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d",
+        "model_short": "copy-span-b",
+        "outcome": "accept",
+        "rev7": "3e23e81"
+      }
+    },
+    {
+      "id": "planted-sham",
+      "rules": [
+        "id.model-ref",
+        "id.planted-case-models"
+      ],
+      "input": {
+        "kind": "planted",
+        "package": "planted-v1@1.0",
+        "case_id": "copy-span",
+        "model": "sham",
+        "local_weights_hash": "87654be893e93c6552e800afb313c7e4ea0f345c8c575211a91baa07bed5a107"
+      },
+      "expected": {
+        "model_ref": "copy-span-sham@87654be",
+        "model_repo": "bench:planted-v1@1.0/copy-span/sham",
+        "model_revision": "87654be893e93c6552e800afb313c7e4ea0f345c8c575211a91baa07bed5a107",
+        "model_short": "copy-span-sham",
+        "outcome": "accept",
+        "rev7": "87654be"
+      }
+    },
+    {
+      "id": "planted-case-with-hyphen",
+      "rules": [
+        "id.model-ref",
+        "id.planted-case-models"
+      ],
+      "input": {
+        "kind": "planted",
+        "package": "planted-v1@1.0",
+        "case_id": "a-b",
+        "model": "a",
+        "local_weights_hash": "67805dc646e60e53467e998bc0b853f0819ff69428fab41100e5e1f143c687fe"
+      },
+      "expected": {
+        "model_ref": "a-b-a@67805dc",
+        "model_repo": "bench:planted-v1@1.0/a-b/a",
+        "model_revision": "67805dc646e60e53467e998bc0b853f0819ff69428fab41100e5e1f143c687fe",
+        "model_short": "a-b-a",
+        "outcome": "accept",
+        "rev7": "67805dc"
+      },
+      "note": "Case a-b's model a."
+    },
+    {
+      "id": "planted-model-with-hyphen",
+      "rules": [
+        "id.model-ref",
+        "id.planted-case-models"
+      ],
+      "input": {
+        "kind": "planted",
+        "package": "planted-v1@1.0",
+        "case_id": "a",
+        "model": "b-a",
+        "local_weights_hash": "67805dc646e60e53467e998bc0b853f0819ff69428fab41100e5e1f143c687fe"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "Under v0.24 case a's model b-a gave a-b-a too."
+    },
+    {
+      "id": "planted-uppercase-model",
+      "rules": [
+        "id.model-ref",
+        "id.planted-case-models"
+      ],
+      "input": {
+        "kind": "planted",
+        "package": "planted-v1@1.0",
+        "case_id": "c1",
+        "model": "A",
+        "local_weights_hash": "67805dc646e60e53467e998bc0b853f0819ff69428fab41100e5e1f143c687fe"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "planted-other-name",
+      "rules": [
+        "id.model-ref",
+        "id.planted-case-models"
+      ],
+      "input": {
+        "kind": "planted",
+        "package": "planted-v1@1.0",
+        "case_id": "c1",
+        "model": "c",
+        "local_weights_hash": "67805dc646e60e53467e998bc0b853f0819ff69428fab41100e5e1f143c687fe"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "planted-b-prime",
+      "rules": [
+        "id.model-ref",
+        "id.planted-case-models"
+      ],
+      "input": {
+        "kind": "planted",
+        "package": "planted-v1@1.0",
+        "case_id": "c1",
+        "model": "b′",
+        "local_weights_hash": "67805dc646e60e53467e998bc0b853f0819ff69428fab41100e5e1f143c687fe"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "§10.3 calls the sham model B′; its directory is sham."
+    },
+    {
+      "id": "planted-case-not-a-name",
+      "rules": [
+        "id.model-ref",
+        "id.planted-case-models",
+        "id.name"
+      ],
+      "input": {
+        "kind": "planted",
+        "package": "planted-v1@1.0",
+        "case_id": "Copy",
+        "model": "a",
+        "local_weights_hash": "67805dc646e60e53467e998bc0b853f0819ff69428fab41100e5e1f143c687fe"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "planted-package-without-version",
+      "rules": [
+        "id.model-ref",
+        "id.planted-case-models",
+        "id.package-ref"
+      ],
+      "input": {
+        "kind": "planted",
+        "package": "planted-v1",
+        "case_id": "c1",
+        "model": "a",
+        "local_weights_hash": "67805dc646e60e53467e998bc0b853f0819ff69428fab41100e5e1f143c687fe"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "planted-package-leading-zero",
+      "rules": [
+        "id.model-ref",
+        "id.planted-case-models",
+        "id.package-ref"
+      ],
+      "input": {
+        "kind": "planted",
+        "package": "planted-v1@01.0",
+        "case_id": "c1",
+        "model": "a",
+        "local_weights_hash": "67805dc646e60e53467e998bc0b853f0819ff69428fab41100e5e1f143c687fe"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "synthetic",
+      "rules": [
+        "id.model-ref",
+        "id.synthetic-model",
+        "id.generator-hash"
+      ],
+      "input": {
+        "kind": "synthetic",
+        "package": "toy-v0@0.1",
+        "case_id": "sparse-1",
+        "generator_hash": "9123dcbb0b42652b0e105956c68d3ca2ff34584f324fa41a29aedd32b883e131"
+      },
+      "expected": {
+        "model_ref": "sparse-1@9123dcb",
+        "model_repo": "bench:toy-v0@0.1/sparse-1",
+        "model_revision": "9123dcbb0b42652b0e105956c68d3ca2ff34584f324fa41a29aedd32b883e131",
+        "model_short": "sparse-1",
+        "outcome": "accept",
+        "rev7": "9123dcb"
+      }
+    },
+    {
+      "id": "synthetic-package-one-number",
+      "rules": [
+        "id.model-ref",
+        "id.synthetic-model",
+        "id.package-ref"
+      ],
+      "input": {
+        "kind": "synthetic",
+        "package": "toy-v0@1",
+        "case_id": "sparse-1",
+        "generator_hash": "9123dcbb0b42652b0e105956c68d3ca2ff34584f324fa41a29aedd32b883e131"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "synthetic-package-not-a-name",
+      "rules": [
+        "id.model-ref",
+        "id.synthetic-model",
+        "id.package-ref"
+      ],
+      "input": {
+        "kind": "synthetic",
+        "package": "Toy@1.0",
+        "case_id": "sparse-1",
+        "generator_hash": "9123dcbb0b42652b0e105956c68d3ca2ff34584f324fa41a29aedd32b883e131"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "synthetic-case-not-a-name",
+      "rules": [
+        "id.model-ref",
+        "id.synthetic-model",
+        "id.name"
+      ],
+      "input": {
+        "kind": "synthetic",
+        "package": "toy-v0@1.0",
+        "case_id": ".x",
+        "generator_hash": "9123dcbb0b42652b0e105956c68d3ca2ff34584f324fa41a29aedd32b883e131"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "hub-revision-all-zeros",
+      "rules": [
+        "id.model-ref",
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "org/m",
+        "revision": "0000000000000000000000000000000000000000",
+        "alias": null
+      },
+      "expected": {
+        "model_ref": "m@0000000",
+        "model_repo": "org/m",
+        "model_revision": "0000000000000000000000000000000000000000",
+        "model_short": "m",
+        "outcome": "accept",
+        "rev7": "0000000"
+      },
+      "note": "A reading the L5 blind writer listed: docs/blind-reference/l5/readings/B.4.1.md, id.rev7-from-revision, point 1."
+    },
+    {
+      "id": "local-name-ending-in-dots",
+      "rules": [
+        "id.model-ref",
+        "id.name",
+        "id.local-weights-hash"
+      ],
+      "input": {
+        "kind": "local",
+        "name": "a..",
+        "local_weights_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expected": {
+        "model_ref": "a..@0000000",
+        "model_repo": "local:a..",
+        "model_revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "model_short": "a..",
+        "outcome": "accept",
+        "rev7": "0000000"
+      },
+      "note": "A reading the L5 blind writer listed: docs/blind-reference/l5/readings/B.4.1.md, id.local-weights-hash, point 1."
+    },
+    {
+      "id": "hub-empty-repo-with-alias",
+      "rules": [
+        "id.model-ref",
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "",
+        "revision": "0123456789abcdef0123456789abcdef01234567",
+        "alias": "m"
+      },
+      "expected": {
+        "model_ref": "m@0123456",
+        "model_repo": "",
+        "model_revision": "0123456789abcdef0123456789abcdef01234567",
+        "model_short": "m",
+        "outcome": "accept",
+        "rev7": "0123456"
+      },
+      "note": "A reading the L5 blind writer listed: docs/blind-reference/l5/readings/B.4.1.md, operation id.model-ref, point 3."
+    },
+    {
+      "id": "hub-repo-with-local-prefix",
+      "rules": [
+        "id.model-ref",
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "local:foo",
+        "revision": "0123456789abcdef0123456789abcdef01234567",
+        "alias": "m"
+      },
+      "expected": {
+        "model_ref": "m@0123456",
+        "model_repo": "local:foo",
+        "model_revision": "0123456789abcdef0123456789abcdef01234567",
+        "model_short": "m",
+        "outcome": "accept",
+        "rev7": "0123456"
+      },
+      "note": "A reading the L5 blind writer listed: docs/blind-reference/l5/readings/B.4.1.md, operation id.model-ref, point 3. No rule reads a kind from model_repo's prefix."
+    },
+    {
+      "id": "hub-kelvin-sign",
+      "rules": [
+        "id.model-ref",
+        "id.model-short-from-repo",
+        "id.hub-model"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "org/aK",
+        "revision": "0123456789abcdef0123456789abcdef01234567",
+        "alias": null
+      },
+      "expected": {
+        "model_ref": "a-@0123456",
+        "model_repo": "org/aK",
+        "model_revision": "0123456789abcdef0123456789abcdef01234567",
+        "model_short": "a-",
+        "outcome": "accept",
+        "rev7": "0123456"
+      },
+      "note": "The Kelvin sign (U+212A) isn't an ASCII letter, so it becomes `-`; a lowercasing that maps it to `k` gives `ak`."
+    },
+    {
+      "id": "hub-two-byte-character",
+      "rules": [
+        "id.model-ref",
+        "id.model-short-from-repo",
+        "id.hub-model"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "org/aéb",
+        "revision": "0123456789abcdef0123456789abcdef01234567",
+        "alias": null
+      },
+      "expected": {
+        "model_ref": "a-b@0123456",
+        "model_repo": "org/aéb",
+        "model_revision": "0123456789abcdef0123456789abcdef01234567",
+        "model_short": "a-b",
+        "outcome": "accept",
+        "rev7": "0123456"
+      },
+      "note": "One `-` for the code point U+00E9, which is two bytes in UTF-8."
+    },
+    {
+      "id": "hub-repo-two-slashes",
+      "rules": [
+        "id.model-ref",
+        "id.model-short-from-repo",
+        "id.hub-model"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "org/sub/model",
+        "revision": "0123456789abcdef0123456789abcdef01234567",
+        "alias": null
+      },
+      "expected": {
+        "model_ref": "model@0123456",
+        "model_repo": "org/sub/model",
+        "model_revision": "0123456789abcdef0123456789abcdef01234567",
+        "model_short": "model",
+        "outcome": "accept",
+        "rev7": "0123456"
+      },
+      "note": "The repository name is the part after the last `/`."
+    },
+    {
+      "id": "hub-backslash-in-repo",
+      "rules": [
+        "id.model-ref",
+        "id.model-short-from-repo",
+        "id.hub-model"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "org\\model",
+        "revision": "0123456789abcdef0123456789abcdef01234567",
+        "alias": null
+      },
+      "expected": {
+        "model_ref": "org-model@0123456",
+        "model_repo": "org\\model",
+        "model_revision": "0123456789abcdef0123456789abcdef01234567",
+        "model_short": "org-model",
+        "outcome": "accept",
+        "rev7": "0123456"
+      },
+      "note": "A backslash isn't a `/`: the whole ID is the repository name, and the backslash becomes `-`."
+    },
+    {
+      "id": "hub-revision-trailing-newline",
+      "rules": [
+        "id.model-ref",
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "org/m",
+        "revision": "0123456789abcdef0123456789abcdef01234567\n",
+        "alias": null
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "planted-version-largest",
+      "rules": [
+        "id.model-ref",
+        "id.planted-case-models",
+        "id.package-ref",
+        "version.syntax"
+      ],
+      "input": {
+        "kind": "planted",
+        "package": "planted-v1@4294967295.4294967295",
+        "case_id": "c",
+        "model": "a",
+        "local_weights_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expected": {
+        "model_ref": "c-a@0000000",
+        "model_repo": "bench:planted-v1@4294967295.4294967295/c/a",
+        "model_revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "model_short": "c-a",
+        "outcome": "accept",
+        "rev7": "0000000"
+      }
+    },
+    {
+      "id": "planted-version-above-largest",
+      "rules": [
+        "id.model-ref",
+        "id.planted-case-models",
+        "id.package-ref",
+        "version.syntax"
+      ],
+      "input": {
+        "kind": "planted",
+        "package": "planted-v1@4294967296.0",
+        "case_id": "c",
+        "model": "a",
+        "local_weights_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "planted-version-zero",
+      "rules": [
+        "id.model-ref",
+        "id.planted-case-models",
+        "id.package-ref",
+        "version.syntax"
+      ],
+      "input": {
+        "kind": "planted",
+        "package": "planted-v1@0.0",
+        "case_id": "c",
+        "model": "a",
+        "local_weights_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expected": {
+        "model_ref": "c-a@0000000",
+        "model_repo": "bench:planted-v1@0.0/c/a",
+        "model_revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "model_short": "c-a",
+        "outcome": "accept",
+        "rev7": "0000000"
+      }
+    },
+    {
+      "id": "planted-version-three-parts",
+      "rules": [
+        "id.model-ref",
+        "id.planted-case-models",
+        "id.package-ref",
+        "version.syntax"
+      ],
+      "input": {
+        "kind": "planted",
+        "package": "planted-v1@1.0.0",
+        "case_id": "c",
+        "model": "a",
+        "local_weights_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "planted-package-trailing-newline",
+      "rules": [
+        "id.model-ref",
+        "id.planted-case-models",
+        "id.package-ref",
+        "version.syntax"
+      ],
+      "input": {
+        "kind": "planted",
+        "package": "planted-v1@1.0\n",
+        "case_id": "c",
+        "model": "a",
+        "local_weights_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "planted-model-trailing-newline",
+      "rules": [
+        "id.model-ref",
+        "id.planted-case-models"
+      ],
+      "input": {
+        "kind": "planted",
+        "package": "planted-v1@1.0",
+        "case_id": "c",
+        "model": "a\n",
+        "local_weights_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "local-name-300-characters",
+      "rules": [
+        "id.model-ref",
+        "id.name",
+        "id.local-weights-hash"
+      ],
+      "input": {
+        "kind": "local",
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "local_weights_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expected": {
+        "model_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@0000000",
+        "model_repo": "local:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "model_revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "model_short": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "outcome": "accept",
+        "rev7": "0000000"
+      },
+      "note": "A name has no length limit."
+    },
+    {
+      "id": "local-name-digits-only",
+      "rules": [
+        "id.model-ref",
+        "id.name",
+        "id.local-weights-hash"
+      ],
+      "input": {
+        "kind": "local",
+        "name": "123",
+        "local_weights_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expected": {
+        "model_ref": "123@0000000",
+        "model_repo": "local:123",
+        "model_revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "model_short": "123",
+        "outcome": "accept",
+        "rev7": "0000000"
+      }
+    },
+    {
+      "id": "local-name-double-hyphen",
+      "rules": [
+        "id.model-ref",
+        "id.name",
+        "id.local-weights-hash"
+      ],
+      "input": {
+        "kind": "local",
+        "name": "a--b",
+        "local_weights_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expected": {
+        "model_ref": "a--b@0000000",
+        "model_repo": "local:a--b",
+        "model_revision": "0000000000000000000000000000000000000000000000000000000000000000",
+        "model_short": "a--b",
+        "outcome": "accept",
+        "rev7": "0000000"
+      }
+    },
+    {
+      "id": "planted-package-trailing-space",
+      "rules": [
+        "id.model-ref",
+        "id.planted-case-models",
+        "id.package-ref",
+        "version.syntax"
+      ],
+      "input": {
+        "kind": "planted",
+        "package": "planted-v1@1.0 ",
+        "case_id": "c",
+        "model": "a",
+        "local_weights_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "hub-revision-39-characters",
+      "rules": [
+        "id.model-ref",
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "org/m",
+        "revision": "0123456789abcdef0123456789abcdef0123456",
+        "alias": null
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "hub-revision-41-characters",
+      "rules": [
+        "id.model-ref",
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "org/m",
+        "revision": "0123456789abcdef0123456789abcdef012345678",
+        "alias": null
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "hub-revision-63-characters",
+      "rules": [
+        "id.model-ref",
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "org/m",
+        "revision": "000000000000000000000000000000000000000000000000000000000000000",
+        "alias": null
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "hub-revision-65-characters",
+      "rules": [
+        "id.model-ref",
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "org/m",
+        "revision": "00000000000000000000000000000000000000000000000000000000000000000",
+        "alias": null
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "hub-emoji-in-name",
+      "rules": [
+        "id.model-ref",
+        "id.model-short-from-repo",
+        "id.hub-model"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "org/m😀1",
+        "revision": "0123456789abcdef0123456789abcdef01234567",
+        "alias": null
+      },
+      "expected": {
+        "model_ref": "m-1@0123456",
+        "model_repo": "org/m😀1",
+        "model_revision": "0123456789abcdef0123456789abcdef01234567",
+        "model_short": "m-1",
+        "outcome": "accept",
+        "rev7": "0123456"
+      },
+      "note": "One `-` for U+1F600, one code point and two UTF-16 code units."
+    },
+    {
+      "id": "hub-two-replaced-in-a-row",
+      "rules": [
+        "id.model-ref",
+        "id.model-short-from-repo",
+        "id.hub-model"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "org/a__b",
+        "revision": "0123456789abcdef0123456789abcdef01234567",
+        "alias": null
+      },
+      "expected": {
+        "model_ref": "a--b@0123456",
+        "model_repo": "org/a__b",
+        "model_revision": "0123456789abcdef0123456789abcdef01234567",
+        "model_short": "a--b",
+        "outcome": "accept",
+        "rev7": "0123456"
+      },
+      "note": "One `-` for each replaced character, so two in a row give `--`."
+    },
+    {
+      "id": "hub-repo-trailing-slash",
+      "rules": [
+        "id.model-ref",
+        "id.model-short-from-repo",
+        "id.hub-model"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "org/m/",
+        "revision": "0123456789abcdef0123456789abcdef01234567",
+        "alias": null
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "The repository name, after the last `/`, is empty."
+    },
+    {
+      "id": "hub-repo-trailing-newline",
+      "rules": [
+        "id.model-ref",
+        "id.model-short-from-repo",
+        "id.hub-model"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "org/m\n",
+        "revision": "0123456789abcdef0123456789abcdef01234567",
+        "alias": null
+      },
+      "expected": {
+        "model_ref": "m-@0123456",
+        "model_repo": "org/m\n",
+        "model_revision": "0123456789abcdef0123456789abcdef01234567",
+        "model_short": "m-",
+        "outcome": "accept",
+        "rev7": "0123456"
+      },
+      "note": "The repository ID is kept as given; its newline becomes `-` in `model_short`."
+    },
+    {
+      "id": "hub-alias-trailing-newline",
+      "rules": [
+        "id.model-ref",
+        "id.name"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "org/m",
+        "revision": "0123456789abcdef0123456789abcdef01234567",
+        "alias": "m\n"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "local-name-trailing-newline",
+      "rules": [
+        "id.model-ref",
+        "id.name",
+        "id.local-weights-hash"
+      ],
+      "input": {
+        "kind": "local",
+        "name": "m\n",
+        "local_weights_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "planted-case-trailing-newline",
+      "rules": [
+        "id.model-ref",
+        "id.planted-case-models",
+        "id.name"
+      ],
+      "input": {
+        "kind": "planted",
+        "package": "planted-v1@1.0",
+        "case_id": "c\n",
+        "model": "a",
+        "local_weights_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "synthetic-case-trailing-newline",
+      "rules": [
+        "id.model-ref",
+        "id.synthetic-model",
+        "id.name"
+      ],
+      "input": {
+        "kind": "synthetic",
+        "package": "toy-v0@0.1",
+        "case_id": "c\n",
+        "generator_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "synthetic-package-trailing-newline",
+      "rules": [
+        "id.model-ref",
+        "id.synthetic-model",
+        "id.package-ref"
+      ],
+      "input": {
+        "kind": "synthetic",
+        "package": "toy-v0@0.1\n",
+        "case_id": "c",
+        "generator_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    }
+  ]
+}

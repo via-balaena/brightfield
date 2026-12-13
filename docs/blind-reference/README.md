@@ -2,7 +2,7 @@
 
 `scripts/conformance/check.py` was written by a model given only a brief and Appendix B. The brief told it to read nothing else, and its report says it didn't (`REPORT.md`). This folder holds what that writer was given and what it wrote, except its Python, and the patch the layer's fresh review led to. N1 in `docs/open-questions.md` is the decision behind it.
 
-`scripts/conformance/l4.py`, which `check.py` loads for L4's operations, was written the same way in a second run; `l4/` holds that run's record.
+`scripts/conformance/l4.py` and `l5.py`, which `check.py` loads for L4's and L5's operations, were written the same way in later runs; `l4/` and `l5/` hold their records.
 
 ## The run
 
@@ -16,7 +16,7 @@
   - `readings/`, with 75 points: 8 in §B.2, 14 in §B.3, 24 in §B.4, 10 in §B.6, 7 in §B.12, 10 in §B.13 and 2 in `later.md`. Each point names two or three readings and an input on which they differ.
   - `REPORT.md`.
   - `my-tests/`: 13 vector files with 92 vectors, and 17 invalid files.
-  - `check.py`, SHA-256 `7f0dd74339a017b538fd2b8438dec37c3bf98ada7e9bb8f9e067e597e200c71f`. `scripts/conformance/check.py` is that file with `check-py.patch` applied (below), and, from L4, a section that loads `l4.py` (`l4/README.md`).
+  - `check.py`, SHA-256 `7f0dd74339a017b538fd2b8438dec37c3bf98ada7e9bb8f9e067e597e200c71f`. `scripts/conformance/check.py` is that file with `check-py.patch` applied (below), and, from L4 and L5, sections that load `l4.py` and `l5.py` (`l4/README.md`, `l5/README.md`). `l5.py`'s `id.parse-feature` takes the place of this file's own.
   - `build_tests.py`, which generated `my-tests/` (SHA-256 `879911fc9988e75f95ecf5007db9e8495df4940a647c29b747ce0a6fef318163`). It isn't kept, because §5.4 puts Python only under `scripts/`.
 
 ## First run

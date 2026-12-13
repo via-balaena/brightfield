@@ -1,0 +1,111 @@
+{
+  "op": "id.dict-id",
+  "inputs": [
+    {
+      "arch": "topk",
+      "width": 16384,
+      "seed": 42,
+      "weights_hash": "b3ac235eb1e09999888877776666555544443333222211110000aaaabbbbcccc"
+    },
+    {
+      "arch": "relu",
+      "width": 16000,
+      "seed": 0,
+      "weights_hash": "b3ac235eb1e09999888877776666555544443333222211110000aaaabbbbcccc"
+    },
+    {
+      "arch": "batchtopk",
+      "width": 1048576,
+      "seed": 9007199254740991,
+      "weights_hash": "b3ac235eb1e09999888877776666555544443333222211110000aaaabbbbcccc"
+    },
+    {
+      "arch": "jumprelu",
+      "width": 1,
+      "seed": 1,
+      "weights_hash": "b3ac235eb1e09999888877776666555544443333222211110000aaaabbbbcccc"
+    },
+    {
+      "arch": "jumprelu",
+      "width": 9007199254740991,
+      "seed": 0,
+      "weights_hash": "b3ac235eb1e09999888877776666555544443333222211110000aaaabbbbcccc"
+    },
+    {
+      "arch": "gated",
+      "width": 1024,
+      "seed": 0,
+      "weights_hash": "b3ac235eb1e09999888877776666555544443333222211110000aaaabbbbcccc"
+    },
+    {
+      "arch": [],
+      "width": 1024,
+      "seed": 0,
+      "weights_hash": "b3ac235eb1e09999888877776666555544443333222211110000aaaabbbbcccc"
+    },
+    {
+      "arch": "relu",
+      "width": 0,
+      "seed": 0,
+      "weights_hash": "b3ac235eb1e09999888877776666555544443333222211110000aaaabbbbcccc"
+    },
+    {
+      "arch": "relu",
+      "width": 1024,
+      "seed": -1,
+      "weights_hash": "b3ac235eb1e09999888877776666555544443333222211110000aaaabbbbcccc"
+    },
+    {
+      "arch": "relu",
+      "width": true,
+      "seed": false,
+      "weights_hash": "b3ac235eb1e09999888877776666555544443333222211110000aaaabbbbcccc"
+    },
+    {
+      "arch": "relu",
+      "width": 1024,
+      "seed": 0,
+      "weights_hash": "B3AC235EB1E09999888877776666555544443333222211110000AAAABBBBCCCC"
+    }
+  ],
+  "expected": [
+    {
+      "outcome": "accept",
+      "dict_id": "topk-16k-s42-h5-b3ac235eb1e0"
+    },
+    {
+      "outcome": "accept",
+      "dict_id": "relu-16000-s0-h5-b3ac235eb1e0"
+    },
+    {
+      "outcome": "accept",
+      "dict_id": "batchtopk-1024k-s9007199254740991-h5-b3ac235eb1e0"
+    },
+    {
+      "outcome": "accept",
+      "dict_id": "jumprelu-1-s1-h5-b3ac235eb1e0"
+    },
+    {
+      "outcome": "accept",
+      "dict_id": "jumprelu-9007199254740991-s0-h5-b3ac235eb1e0"
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    }
+  ]
+}

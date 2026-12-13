@@ -79,7 +79,7 @@ version = "0.1.0"
 
 [[package]]
 name = "brightfield-formats"
-version = "0.7.0"
+version = "0.8.0"
 dependencies = [
  "proptest",
  "serde",
@@ -925,6 +925,7 @@ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 name = "xtask"
 version = "0.1.0"
 dependencies = [
+ "brightfield-formats",
  "jsonschema",
  "regex",
  "serde_json",
