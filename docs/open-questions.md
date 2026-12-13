@@ -116,12 +116,16 @@ The plan points here. With the Decided section above, this table holds every "Ow
 | C-6 | Keep InterpBench with a custom backend, or drop it | L7 |
 | S22 | Should `toy-v0` and `planted-v1` hold back cases that development never runs? | L9 (`toy-v0`), L12 (`planted-v1`) |
 | K1 | Which kernels have a base version, and how a fast version is graded against it (SPEC §5.2) | L9 |
+| H4 | May a later layer change sections that a review checkpoint has reviewed, with no checkpoint reviewing the change before the phase that builds them? | L9 |
+| H6 | Do checkpoints 1 and 2, and fixing their Critical and Major findings, count toward a phase's time box, and if so which phase's? | L9 |
 | U3 | What must a report state when a diff makes no calls, and must it give no verdict or single score? | L10, with detection rates from L12 |
 | U4 | What do Brightfield's documentation and interfaces say about using knockout to remove a behaviour, and does an agent interface expose steering? | L10, the interface's part with U1 at L13 |
 | N12 | The evidence-flag criteria (P, K, R, C) arrive in Phase 4. `.bfmap` could reach 1.0 at the end of Phase 3. Fix the criteria first, or keep those fields provisional? | L12 |
 | N13 | Is a call one feature per FVF row, or a set of features? Depends on S9. | L12 |
 | H1 | Does checkpoint 3 run again if the approach changes after it? | L12 |
 | H2 | Once Phase 4 has started, does a change that makes a mode fail one of Phase 3's bars reopen the hard gate? | L12 |
+| H3 | Which sections are "every section Phases 0–3 implement", which checkpoint 3 reviews? | L12 |
+| H5 | Do checkpoint 3, fixing its Critical and Major findings, and the run after those fixes count toward Phase 3's time box? | L12 |
 | U1 | Is there an agent interface (a skill, then `brightfield mcp`) that returns flags and §10.7's wording, not bare numbers? | L13 |
 
 ## Target models (owner, 2026-12-10)
@@ -252,7 +256,7 @@ SPEC v0.20 (§5.2) gives each numerical kernel of Brightfield's a base version, 
   - Settled by: the owner's decision, on a recommendation, at the start of L9, with its numbers pre-registered alongside S23's.
   - When: Phase 1 (L9).
 
-## Phase 3's hard gate (2026-12-12)
+## Phase 3's hard gate and the review checkpoints (2026-12-12)
 
 SPEC v0.23 (§11) makes Phase 3's go/no-go a hard gate and adds review checkpoint 3 (see the Decided entry above). PR #12's review found the readings below, which neither the text nor the owner's answers in that PR decide.
 
@@ -262,6 +266,18 @@ SPEC v0.23 (§11) makes Phase 3's go/no-go a hard gate and adds review checkpoin
 - **H2.** Once Phase 4 has started, does a change that makes a mode fail one of Phase 3's bars on `planted-v1` reopen the hard gate? From Phase 3 on, §12 has every change to diffing or scoring re-run against `brightfield bench`, and says not to merge a change that reduces benchmark precision or recall without an explanation. §11 doesn't say whether the gate still applies once it has opened Phase 4.
   - Settled by: the owner's decision, asked at the start of L12 (see the owner table).
   - When: L12.
+- **H3.** Which sections are "every section Phases 0–3 implement", which checkpoint 3 reviews (§11)? The phrase doesn't say whether, for example, §1–§4, §12–§16, Appendix C or `crates/goodhart-gate/SPEC.md` are in.
+  - Settled by: the owner's decision, asked at the start of L12 (see the owner table).
+  - When: L12.
+- **H4.** May a later layer change sections that a review checkpoint has reviewed, with no checkpoint reviewing the change before the phase that builds them? §11 says "each part is reviewed before the first phase that builds it". `docs/plan-spec-fixes.md` runs checkpoint 1 at the end of L9, and L10 (Phase 2a statistics) then changes sections it reviewed; checkpoint 2 at the end of L10, and L11 (Phase 2b statistics) and L12 (truth sets) then change sections it reviewed; checkpoint 3 at the end of L12, and L13 (Phases 4–5) then changes Phase 4's sections, which it reviewed. Claude widened this question from PR #12's finding A12, which named checkpoints 3 and 1.
+  - Settled by: the owner's decision, asked at the start of L9 (see the owner table).
+  - When: L9, before checkpoint 1.
+- **H5.** Do checkpoint 3, fixing its Critical and Major findings, and the run after those fixes count toward Phase 3's time box? Phase 3's estimate is weeks 16–21, and a phase that takes more than twice its estimate pauses and is re-scoped (§11). §11 places checkpoint 3 "at the end of Phase 3", and core formats 1.0, which waits for it, is one of Phase 3's bullets; Phase 3's acceptance names neither.
+  - Settled by: the owner's decision, asked at the start of L12 (see the owner table).
+  - When: L12.
+- **H6.** Do checkpoints 1 and 2, and fixing their Critical and Major findings, count toward a phase's time box, and if so which phase's? §11 runs checkpoint 1 before Phase 2a, at the end of Phase 1 in P2a-1's decision, and checkpoint 2 before Phase 2b. Phase 1's estimate is weeks 3–7 and Phase 2a's is weeks 8–11; a phase that takes more than twice its estimate pauses and is re-scoped (§11). H5 asks the same for checkpoint 3. PR #13's review raised this one (finding R5).
+  - Settled by: the owner's decision, asked at the start of L9 (see the owner table).
+  - When: L9, before checkpoint 1.
 
 ## Expected revisits
 
