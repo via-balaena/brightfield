@@ -8,8 +8,8 @@
 //! - `versions`: spec, formats, crate and FVF versions agree.
 //! - `layout`: the first directory of each code span that starts with a path is in the §5 tree.
 //! - `schemas`: each hashed object's schema accepts every text its validator accepts (§B.13).
-//! - `examples`: every example identifier in SPEC.md is computed from a fixture in
-//!   `formats/spec-examples.json`.
+//! - `examples`: SPEC.md's example model references, dictionary IDs and dictionary references
+//!   are computed from the fixtures in `formats/spec-examples.json`.
 //! - `check`: all of the above.
 //! - `inputs <dir>`: writes each vector file's operation and inputs, without expected values,
 //!   under `<dir>`. Not part of `check`.

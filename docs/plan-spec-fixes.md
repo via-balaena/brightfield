@@ -86,7 +86,7 @@ Where everything else lives:
 - **Referents:**
   - ID vectors: components → string → parsed back.
   - Short-form resolution vectors.
-  - An `xtask` check that every example ID in SPEC.md is computed from a fixture.
+  - An `xtask` check that SPEC.md's example model references, dictionary IDs and dictionary references are computed from fixtures.
 
 ### L6 — Manifest, provenance, comparability, corpus/document/position semantics
 - **Findings:** P2a-17, P1-9 with N7, P1-19, P1-10a, P1-13a, N8 applied, P0-13b, P2a-9, A-4, P0-11 (bench kinds stay provisional until L12), P0-12b, P1-21, C-7's secrets policy, and what a reader does with a `hash_scheme` it doesn't implement, in a manifest or in an ID's scheme part (decided with P2a-9). The `--shared-prefix` boundary that L1 changed in §6.5.1 (after A-2's measurement) gets its vectors here, with the per-document gate.

@@ -30,7 +30,7 @@ These counts were chosen before the run, in the working session; the choice isn'
 
 Each of the 51 points' inputs went through both runners: 0 of 86 inputs disagree, and on each the Rust gives the result of the reading the writer chose. `points.md` gives each point what it became.
 
-- For its points, 10 vectors and 2 invalid-input files were added. The fresh review added 15 more, through operations that `check.py` computes with `l5.py`'s code (`points.md`).
+- For its points, 10 vectors and 2 invalid-input files were added. After the fresh review Claude added 15 more, and after the second review 4 more, through operations that `check.py` computes with `l5.py`'s code (`points.md`).
 - **No vector:** the width `0` in `id.format-feature` (`readings/B.4.3.md`, operation `id.format-feature`, point 3), which the writer also found no input for. `points.md` gives the reason.
 
 ## Its own tests

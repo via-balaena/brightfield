@@ -14,7 +14,7 @@ The open questions of `goodhart-gate` (GQ-numbered) are in `crates/goodhart-gate
 - **N1. Who computes the expected values in conformance vectors?**
   Decided 2026-12-09: `brightfield-formats` and an independent Python reference in `scripts/conformance/`. A vector counts only when both agree. Recorded in CLAUDE.md (decision 2) and SPEC.md §5.4; the first vectors arrived in L1 (`formats/testdata/`).
 - **N3. May dictionary and feature IDs change before formats 1.0?**
-  Decided 2026-12-09: yes. IDs record a hash-scheme version, and a pre-1.0 formats bump may change them, with vectors updated in the same PR. Stable from 1.0. Recorded in CLAUDE.md (decision 5). L1 records the scheme version in every manifest (`hash_scheme`, rule `version.hash-scheme-recorded`); the ID strings record it from L5. L2's dictionary-ID grammar (§B.4.2) didn't hold it; L5 adds it, under a new rule ID (§B.13): rule `id.dict-id-with-scheme`, in the form the owner chose at L5 (below). The owner confirmed on 2026-12-09 that decision 5 means the ID strings.
+  Decided 2026-12-09: yes. IDs record a hash-scheme version, and a pre-1.0 formats bump may change them, with vectors updated in the same PR. Stable from 1.0. Recorded in CLAUDE.md (decision 5). L1 records the scheme version in every manifest (`hash_scheme`, rule `version.hash-scheme-recorded`); the ID strings record it from L5. L2's dictionary-ID grammar (§B.4.2) didn't hold it; L5 adds it, under a new rule ID (§B.13): rule `id.dict-id-with-scheme`, in the form the owner chose at L5 (below; the rule ID and the §B.13 reason are Claude's). The owner confirmed on 2026-12-09 that decision 5 means the ID strings.
 - **N2. How are rules named, so a script can link every normative rule to its vectors?**
   Decided 2026-12-09: semantic slugs, such as `version.syntax`, written next to the rule. Recorded in SPEC.md §B.13; checked by `cargo xtask trace`.
 - **P0-15. When the spec text and a conformance vector disagree, which wins?**
@@ -340,16 +340,19 @@ SPEC v0.23 (§11) makes Phase 3's go/no-go a hard gate and adds review checkpoin
 
 ## Left open by L5
 
-- **Rule `id.dict-ref-across-files` (P2a-8) has no vector.** Its vectors would validate the dictionaries FVF headers and map manifests name.
-  - Settled by: vectors over FVF headers and map manifests (`formats/pending.json` lists the rule).
+- **Rule `id.dict-ref-across-files` (P2a-8) has no vector.** Its vectors would validate the dictionaries an FVF header and a map manifest's `fq_replicate` name.
+  - Settled by: vectors over FVF headers and map manifests' `fq_replicate` (`formats/pending.json` lists the rule).
   - When: L6 for map manifests, L10 for FVF headers.
+- **§B.11.3's examples use short forms, which rule `id.fvf-short-forms` doesn't allow (L5's review, G6).**
+  - Settled by: P2a-7b's bindings, which make them valid, or examples without short forms; the rule's vectors.
+  - When: L10.
 - **What a reader does with an ID whose hash scheme it doesn't implement.** Operation `id.parse-feature` gives the scheme's number and accepts any. Nor does rule `id.scheme-mark` say whether a writer recomputes a model's `rev7` under its own scheme or copies one computed under an older scheme.
   - Settled by: a decision, made with the one for a manifest's `hash_scheme` (with P2a-9), and its vectors.
   - When: L6.
 - **A case built on a Hub model.** The owner's L5 option gives such a case a by-reference form when it is planned.
   - Settled by: the owner's decision when the case is planned, then vectors.
   - When: L12, with `planted-v1`.
-- **A feature-recovery or circuit case's models.** §B.12.1 gives every case's models as local model directories. Rule `id.planted-case-models` derives a planted-difference case's `model_short` and `model_repo` from its package and case; no rule does so for other cases.
+- **The models of a circuit case, or of a feature-recovery case that isn't synthetic.** §B.12.1 gives every case's models as local model directories. Rules `id.planted-case-models` and `id.synthetic-model` derive the `model_short` and `model_repo` of a planted-difference case's models and of a synthetic case's generator from the package and case; no rule does so for other cases' models.
   - Settled by: a rule and its vectors.
   - When: L12 for feature-recovery cases, L13 for Phase 4's circuit cases.
 - **P0-18's scope (rule `id.collision`).** What counts as one command's inputs, or one file or directory, has no vector: no code reads dictionary files yet.

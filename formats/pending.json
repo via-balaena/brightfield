@@ -70,7 +70,15 @@
     },
     {
       "rule": "id.dict-ref-across-files",
-      "reason": "Its vectors validate the dictionaries that FVF headers and map manifests name, which need FVF's header keys (docs/plan-spec-fixes.md, L10) and the manifest schemas (L6)."
+      "reason": "Its vectors validate the dictionaries that FVF headers and map manifests' fq_replicate name, which need FVF's header keys (docs/plan-spec-fixes.md, L10) and the manifest schemas (L6)."
+    },
+    {
+      "rule": "id.fvf-short-forms",
+      "reason": "Its vectors are FVF files holding a short form, which need FVF's reader and header keys (docs/plan-spec-fixes.md, L10, with P2a-7b's bindings)."
+    },
+    {
+      "rule": "id.case-models-local",
+      "reason": "Its vectors are case directories, which need the truth-set package reader (docs/plan-spec-fixes.md, L12, with planted-v1)."
     }
   ]
 }

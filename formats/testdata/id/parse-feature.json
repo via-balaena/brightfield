@@ -1799,6 +1799,34 @@
         "seed": 0,
         "width": 1024
       }
+    },
+    {
+      "id": "model-short-300-characters",
+      "rules": [
+        "id.name",
+        "id.feature"
+      ],
+      "input": {
+        "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@1234567/0.resid_post/relu-1k-s0-h5-0123456789ab:0"
+      },
+      "expected": {
+        "arch": "relu",
+        "hash12": "0123456789ab",
+        "hash_scheme": 5,
+        "hook": "resid_post",
+        "index": 0,
+        "layer": 0,
+        "models": [
+          {
+            "model_short": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "rev7": "1234567"
+          }
+        ],
+        "outcome": "accept",
+        "seed": 0,
+        "width": 1024
+      },
+      "note": "A name has no length limit."
     }
   ]
 }

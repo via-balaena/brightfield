@@ -1,6 +1,6 @@
 # What each of the L5 blind writer's readings became
 
-The writer listed 51 points in `readings/`, each with two or three readings and an input on which they differ. Each point's inputs, 86 in all, went through both runners: 0 disagree, and on each the Rust gives the result of the reading the writer chose. A vector named without a file is in the file of the operation the point names, or, for a point on a rule, in `id/parse-feature`, under `formats/testdata/`. "New" marks a vector or file added for the point; invalid-input files are in `formats/invalid-vectors/`. `check.py` computes `id/model-short`, `id/package-ref` and `version/check` with its own code, not `l5.py`'s, so the fresh review added vectors that reach `l5.py`'s, marked "added in the review".
+The writer listed 51 points in `readings/`, each with two or three readings and an input on which they differ. Each point's inputs, 86 in all, went through both runners: 0 disagree, and on each the Rust gives the result of the reading the writer chose. A vector named without a file is in the file of the operation the point names, or, for a point on a rule, in `id/parse-feature`, under `formats/testdata/`. "New" marks a vector or file added for the point; invalid-input files are in `formats/invalid-vectors/`. `check.py` computes `id/model-short`, `id/package-ref` and `version/check` with its own code, not `l5.py`'s, so after the fresh review Claude added vectors that reach `l5.py`'s, marked "added after the review", and after the second review more, marked "added after the second review".
 
 ## `readings/B.4.md`
 
@@ -8,10 +8,10 @@ The writer listed 51 points in `readings/`, each with two or three readings and 
 |---|---|
 | `json.integer` 1, an integer outside the input's range | `input--format-feature-negative-layer.json`, `input--dict-id-width-zero.json` |
 | `json.integer` 2, `true` and `false` as integers | New `input--dict-id-width-true.json` |
-| `id.name` 1, a final or repeated `.` or `-` | `id/model-short` `trailing-dot`, `two-replaced-in-a-row`; `id/model-ref` `local-name-ending-in-dots`, and, added in the review, `local-name-double-hyphen` and `id/parse-feature` `model-short-double-hyphen` |
-| `id.name` 2, a name of digits only | `id/model-short` `digits`; added in the review: `id/model-ref` `local-name-digits-only`, `id/parse-feature` `model-short-digits-only` |
+| `id.name` 1, a final or repeated `.` or `-` | `id/model-short` `trailing-dot`, `two-replaced-in-a-row`; `id/model-ref` `local-name-ending-in-dots`, and, added after the review, `local-name-double-hyphen` and `id/parse-feature` `model-short-double-hyphen` |
+| `id.name` 2, a name of digits only | `id/model-short` `digits`; added after the review: `id/model-ref` `local-name-digits-only`, `id/parse-feature` `model-short-digits-only` |
 | `id.name` 3, a final newline | `model-short-with-trailing-newline`; `id/package-ref` `name-with-trailing-newline` |
-| `id.name` 4, a length limit | `id/model-short` `thousand-characters`; added in the review: `id/model-ref` `local-name-300-characters` |
+| `id.name` 4, a length limit | `id/model-short` `thousand-characters`; added after the review: `id/model-ref` `local-name-300-characters`; added after the second review: `id/parse-feature` `model-short-300-characters` |
 | `id.number` 1, the `n` of `<n>k` above (2^53 − 1) / 1,024 | `k-width-above-the-integer-limit`, `width-two-to-the-53-k`; `width-largest-k` accepted |
 | `id.number` 2, `0` as a scheme or a width | `scheme-zero`; `width-zero-k`, `zero-k-width` |
 | `id.number` 3, digits other than ASCII | `seed-arabic-indic-digits` |
@@ -23,9 +23,9 @@ The writer listed 51 points in `readings/`, each with two or three readings and 
 | Point | What it became |
 |---|---|
 | `id.model-ref` 1, a `rev7` in uppercase or longer | `rev7-uppercase`, `rev7-eight` |
-| `id.model-short-from-repo` 1, lowercasing ASCII only | `id/model-short` `kelvin-sign`, `dotted-capital-i`; added in the review: `id/model-ref` `hub-kelvin-sign` |
-| `id.model-short-from-repo` 2, one `-` for each code point | `id/model-short` `emoji-last`, `two-replaced-in-a-row`; added in the review: `id/model-ref` `hub-two-byte-character` |
-| `id.model-short-from-repo` 3, no `/`, several, or a final one | `id/model-short` `no-slash`, `two-slashes`, `trailing-slash`; added in the review: `id/model-ref` `hub-repo-two-slashes`, `hub-backslash-in-repo` |
+| `id.model-short-from-repo` 1, lowercasing ASCII only | `id/model-short` `kelvin-sign`, `dotted-capital-i`; added after the review: `id/model-ref` `hub-kelvin-sign` |
+| `id.model-short-from-repo` 2, one `-` for each code point | `id/model-short` `emoji-last`, `two-replaced-in-a-row`; added after the review: `id/model-ref` `hub-two-byte-character`; added after the second review, with the writer's own inputs: `id/model-ref` `hub-emoji-in-name`, `hub-two-replaced-in-a-row` |
+| `id.model-short-from-repo` 3, no `/`, several, or a final one | `id/model-short` `no-slash`, `two-slashes`, `trailing-slash`; added after the review: `id/model-ref` `hub-repo-two-slashes`, `hub-backslash-in-repo`; added after the second review: `id/model-ref` `hub-repo-trailing-slash` |
 | `id.rev7-from-revision` 1, a commit ID of zeros | New `id/model-ref` `hub-revision-all-zeros` |
 | `id.local-weights-hash` 1, a name ending in dots | New `id/model-ref` `local-name-ending-in-dots` |
 | `id.synthetic-model` 1, `model_short` is the case ID alone | `id/model-ref` `synthetic` |
@@ -71,10 +71,10 @@ The writer listed 51 points in `readings/`, each with two or three readings and 
 
 | Point | What it became |
 |---|---|
-| `version.syntax` 1, a number above 4294967295 | `id/package-ref` `version-too-large`; `largest-version` accepted; added in the review: `id/model-ref` `planted-version-above-largest`, `planted-version-largest` |
-| `version.syntax` 2, `0.0`, or three parts | `id/package-ref` `version-zero-zero`; `version/check` `three-components`; added in the review: `id/model-ref` `planted-version-zero`, `planted-version-three-parts` |
+| `version.syntax` 1, a number above 4294967295 | `id/package-ref` `version-too-large`; `largest-version` accepted; added after the review: `id/model-ref` `planted-version-above-largest`, `planted-version-largest` |
+| `version.syntax` 2, `0.0`, or three parts | `id/package-ref` `version-zero-zero`; `version/check` `three-components`; added after the review: `id/model-ref` `planted-version-zero`, `planted-version-three-parts` |
 | `id.package-ref` 1, a version above `bench-package`'s | `id/package-ref` `planted` and `id/model-ref` `planted-a`, at `1.0` while `bench-package` is at 0.8 |
-| `id.package-ref` 2, a space around it | `id/package-ref` `trailing-space`; added in the review: `id/model-ref` `planted-package-trailing-space`, `planted-package-trailing-newline` |
+| `id.package-ref` 2, a space around it | `id/package-ref` `trailing-space`; added after the review: `id/model-ref` `planted-package-trailing-space`, `planted-package-trailing-newline` |
 
 ## `readings/later.md`
 

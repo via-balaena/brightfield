@@ -915,6 +915,241 @@
       "expected": {
         "outcome": "reject"
       }
+    },
+    {
+      "id": "hub-revision-39-characters",
+      "rules": [
+        "id.model-ref",
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "org/m",
+        "revision": "0123456789abcdef0123456789abcdef0123456",
+        "alias": null
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "hub-revision-41-characters",
+      "rules": [
+        "id.model-ref",
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "org/m",
+        "revision": "0123456789abcdef0123456789abcdef012345678",
+        "alias": null
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "hub-revision-63-characters",
+      "rules": [
+        "id.model-ref",
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "org/m",
+        "revision": "000000000000000000000000000000000000000000000000000000000000000",
+        "alias": null
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "hub-revision-65-characters",
+      "rules": [
+        "id.model-ref",
+        "id.rev7-from-revision"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "org/m",
+        "revision": "00000000000000000000000000000000000000000000000000000000000000000",
+        "alias": null
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "hub-emoji-in-name",
+      "rules": [
+        "id.model-ref",
+        "id.model-short-from-repo",
+        "id.hub-model"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "org/m😀1",
+        "revision": "0123456789abcdef0123456789abcdef01234567",
+        "alias": null
+      },
+      "expected": {
+        "model_ref": "m-1@0123456",
+        "model_repo": "org/m😀1",
+        "model_revision": "0123456789abcdef0123456789abcdef01234567",
+        "model_short": "m-1",
+        "outcome": "accept",
+        "rev7": "0123456"
+      },
+      "note": "One `-` for U+1F600, one code point and two UTF-16 code units."
+    },
+    {
+      "id": "hub-two-replaced-in-a-row",
+      "rules": [
+        "id.model-ref",
+        "id.model-short-from-repo",
+        "id.hub-model"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "org/a__b",
+        "revision": "0123456789abcdef0123456789abcdef01234567",
+        "alias": null
+      },
+      "expected": {
+        "model_ref": "a--b@0123456",
+        "model_repo": "org/a__b",
+        "model_revision": "0123456789abcdef0123456789abcdef01234567",
+        "model_short": "a--b",
+        "outcome": "accept",
+        "rev7": "0123456"
+      },
+      "note": "One `-` for each replaced character, so two in a row give `--`."
+    },
+    {
+      "id": "hub-repo-trailing-slash",
+      "rules": [
+        "id.model-ref",
+        "id.model-short-from-repo",
+        "id.hub-model"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "org/m/",
+        "revision": "0123456789abcdef0123456789abcdef01234567",
+        "alias": null
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "The repository name, after the last `/`, is empty."
+    },
+    {
+      "id": "hub-repo-trailing-newline",
+      "rules": [
+        "id.model-ref",
+        "id.model-short-from-repo",
+        "id.hub-model"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "org/m\n",
+        "revision": "0123456789abcdef0123456789abcdef01234567",
+        "alias": null
+      },
+      "expected": {
+        "model_ref": "m-@0123456",
+        "model_repo": "org/m\n",
+        "model_revision": "0123456789abcdef0123456789abcdef01234567",
+        "model_short": "m-",
+        "outcome": "accept",
+        "rev7": "0123456"
+      },
+      "note": "The repository ID is kept as given; its newline becomes `-` in `model_short`."
+    },
+    {
+      "id": "hub-alias-trailing-newline",
+      "rules": [
+        "id.model-ref",
+        "id.name"
+      ],
+      "input": {
+        "kind": "hub",
+        "repo": "org/m",
+        "revision": "0123456789abcdef0123456789abcdef01234567",
+        "alias": "m\n"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "local-name-trailing-newline",
+      "rules": [
+        "id.model-ref",
+        "id.name",
+        "id.local-weights-hash"
+      ],
+      "input": {
+        "kind": "local",
+        "name": "m\n",
+        "local_weights_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "planted-case-trailing-newline",
+      "rules": [
+        "id.model-ref",
+        "id.planted-case-models",
+        "id.name"
+      ],
+      "input": {
+        "kind": "planted",
+        "package": "planted-v1@1.0",
+        "case_id": "c\n",
+        "model": "a",
+        "local_weights_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "synthetic-case-trailing-newline",
+      "rules": [
+        "id.model-ref",
+        "id.synthetic-model",
+        "id.name"
+      ],
+      "input": {
+        "kind": "synthetic",
+        "package": "toy-v0@0.1",
+        "case_id": "c\n",
+        "generator_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "synthetic-package-trailing-newline",
+      "rules": [
+        "id.model-ref",
+        "id.synthetic-model",
+        "id.package-ref"
+      ],
+      "input": {
+        "kind": "synthetic",
+        "package": "toy-v0@0.1\n",
+        "case_id": "c",
+        "generator_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
     }
   ]
 }

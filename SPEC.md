@@ -1285,7 +1285,7 @@ The single line starting with `#` names the columns.
 
 Columns are separated by **single tab characters**.
 
-**Short forms:** this version of FVF binds no dictionary to a column or an `INFO` key, so it allows no short form (rule `id.short-form`). The short forms in §B.11.3's examples need bindings it doesn't define yet.
+**Short forms:** this version of FVF binds no dictionary to a column or an `INFO` key, so it allows no short form (rule `id.short-form`). `rule:id.fvf-short-forms` The short forms in §B.11.3's examples need bindings it doesn't define yet.
 
 #### B.11.3 Examples
 Space-aligned here for readability; real files use tabs. Rows are excerpts, so the q-values come from the full family named in `##tests=`.
@@ -1355,7 +1355,7 @@ planted-v1.bench/
         │   └── effects.parquet    # optional: ground-truth causal effects, for scoring knockouts
         └── inputs/              # evaluation inputs (prompts, corpus) for the case
 ```
-Case types: `feature-recovery`, `planted-diff`, and `circuit`. A case ID is a name (§B.4).
+Case types: `feature-recovery`, `planted-diff`, and `circuit`. A case ID is a name (§B.4). Each model in a case's `models/` is a local model directory (§B.4.1); this version has no model given by reference. `rule:id.case-models-local`
 
 **`truth/variants.parquet`** (truth files are not FVF, which describes calls, not answers): `variant_id`, `type` (`SHIFT`, `DEL`, or `INS`), `status` (`expected` or `dont_care`), `direction` (list<f32>: the changed direction in activation space at the case's layer and hook; its sign is not meaningful), `effect` (expected log2 coverage ratio for `SHIFT`, or null), `mechanism` (the planted mechanism's name), and `note`. `dont_care` rows come from the sham control (§10.3).
 
@@ -1397,8 +1397,8 @@ A `generator/` directory holds `generator.json` and `embedding.safetensors`, and
 - §B.4.1: a planted-difference case has three models, the local model directories `a`, `b` and `sham`, and the rule no longer says where their training is recorded. Since that changes what the rule requires, its ID changes too: `id.planted-case-models` replaces `id.planted-model`. A synthetic model's `model_repo` names its package and case, and its `model_revision` is its generator hash. A Hub model's `model_repo` and `model_revision` have a rule ID, `id.hub-model`. Operation `id.model-ref` gives a model's reference, `model_repo` and `model_revision`.
 - §B.4.2: a dictionary ID has a fifth part, `h<scheme>`, the hash scheme its hashes were computed with, which also covers the `rev7` of each local, planted or synthetic model in the same feature ID. Rule `id.dict-id-with-scheme` replaces rule `id.dict-id`, whose name is now an operation's. Two dictionaries collide when their IDs are the same and their weights hashes differ, and a program that has read both hashes stops with an error. Operations `id.dict-id` and `id.check-collisions`.
 - §B.4.3: an FVF header and a map's `fq_replicate` name a dictionary another file holds by its dictionary reference. A short form stands for a feature of the dictionary the format binds to its field, and is malformed in a field with none; it no longer refers to the first dictionary a header lists. Operation `id.parse-feature` gives the hash scheme. Operations `id.format-feature` and `id.resolve-short`.
-- §B.11: `replicates` holds dictionary references. FVF binds no dictionary to a column or `INFO` key yet, so it allows no short form.
-- §B.12.1: a case's `models/` holds local model directories, and no references.
+- §B.11: `replicates` holds dictionary references. FVF binds no dictionary to a column or `INFO` key yet, so it allows no short form (rule `id.fvf-short-forms`).
+- §B.12.1: a case's `models/` holds local model directories, and no references (rule `id.case-models-local`).
 - §B.13: the examples' model references, dictionary IDs and dictionary references are computed from fixtures.
 - The hash scheme goes to `5` (§B.2), since dictionary and feature IDs change. Every format's version goes up: FVF to 0.11 and the others to 0.8.
 
