@@ -294,7 +294,8 @@
     {
       "id": "byte-order-mark",
       "rules": [
-        "comparability.tokenizer-hash"
+        "comparability.tokenizer-hash",
+        "text.utf8"
       ],
       "input": {
         "text": "﻿{}"
@@ -303,6 +304,76 @@
         "outcome": "reject"
       },
       "note": "The text starts with U+FEFF: the text of tokenizer.json is its bytes as UTF-8, with nothing removed."
+    },
+    {
+      "id": "names-sorted-by-utf-16",
+      "rules": [
+        "comparability.tokenizer-hash",
+        "comparability.tokenizer-sections",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"model\":{\"\\uE000\":1,\"\\uD83D\\uDE00\":2}}"
+      },
+      "expected": {
+        "outcome": "accept",
+        "tokenizer_hash": "455a0b6aaf7e21c602ba29ab5f4ae9de47ce2c3e1a50e830a25663e54c358d71"
+      },
+      "note": "U+1F600 (D83D DE00) sorts before U+E000 by UTF-16 code units."
+    },
+    {
+      "id": "names-equal-once-unescaped",
+      "rules": [
+        "comparability.tokenizer-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"model\":{\"a\":1,\"\\u0061\":2}}"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "nan",
+      "rules": [
+        "comparability.tokenizer-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"model\":NaN}"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "unpaired-surrogate",
+      "rules": [
+        "comparability.tokenizer-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"model\":\"\\uD800\"}"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "section-name-escaped",
+      "rules": [
+        "comparability.tokenizer-hash",
+        "comparability.tokenizer-sections"
+      ],
+      "input": {
+        "text": "{\"mod\\u0065l\":\"x\"}"
+      },
+      "expected": {
+        "outcome": "accept",
+        "tokenizer_hash": "82bedb865921acc86a1cf62d0f54c1dd579756cb5e001c22362dc3df31588c60"
+      },
+      "note": "Same hash as section-holds-a-string: a section's name is read unescaped."
     }
   ]
 }

@@ -329,9 +329,6 @@ const SECTIONS: [&str; 5] = [
     "post_processor",
 ];
 
-/// The eight readings `tokenizer_hash.py` computed, over `sections`: one object, an array in
-/// listed order, the concatenation, and the concatenation without null sections, each escaped
-/// and raw.
 #[test]
 fn encoder_key_readings_reproduce_the_review_and_are_refused() {
     // `weights_hash.py`'s part (3): v0.14 didn't name the encoder's keys. L3 did, so these
@@ -364,6 +361,9 @@ fn encoder_key_readings_reproduce_the_review_and_are_refused() {
     }
 }
 
+/// The eight readings `tokenizer_hash.py` computed, over `sections`: one object, an array in
+/// listed order, the concatenation, and the concatenation without null sections, each escaped
+/// and raw.
 fn tokenizer_readings(tok: &Value, sections: &[&str]) -> Vec<(String, String)> {
     let mut out = Vec::new();
     for ensure_ascii in [true, false] {

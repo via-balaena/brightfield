@@ -1346,6 +1346,54 @@
         "rev7": "638e8ca"
       },
       "note": "Same hash as sharded-with-index: .safetensors starts with . so it isn't an identity file's name, and a broken link with that name is left out. A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.4.md, id.local-files, point 3."
+    },
+    {
+      "id": "other-safetensors-index-left-out",
+      "rules": [
+        "id.local-weights-hash",
+        "id.local-files",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "config.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b2261726368697465637475726573223a5b224c6c616d61466f7243617573616c4c4d225d2c2268696464656e5f73697a65223a36347d0a"
+          },
+          {
+            "path": "model-00001-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f"
+          },
+          {
+            "path": "model-00002-of-00002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "101112131415161718191a1b1c1d1e1f2021222324252627"
+          },
+          {
+            "path": "model.safetensors.index.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b226d65746164617461223a7b22746f74616c5f73697a65223a34307d2c227765696768745f6d6170223a7b2261223a226d6f64656c2d30303030312d6f662d30303030322e7361666574656e736f7273222c2262223a226d6f64656c2d30303030322d6f662d30303030322e7361666574656e736f7273227d7d0a"
+          },
+          {
+            "path": "diffusion_pytorch_model.safetensors.index.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b226d65746164617461223a7b22746f74616c5f73697a65223a34307d2c227765696768745f6d6170223a7b2261223a226d6f64656c2d30303030312d6f662d30303030322e7361666574656e736f7273222c2262223a226d6f64656c2d30303030322d6f662d30303030322e7361666574656e736f7273227d7d0a"
+          }
+        ]
+      },
+      "expected": {
+        "local_weights_hash": "638e8ca26dce49ed5e7178b65ff53ae20a25d1d0e75b80e6e9bac74fba1e5991",
+        "outcome": "accept",
+        "rev7": "638e8ca"
+      },
+      "note": "Same hash as sharded-with-index: of the names ending in .safetensors.index.json, only model.safetensors.index.json is an identity file's."
     }
   ]
 }

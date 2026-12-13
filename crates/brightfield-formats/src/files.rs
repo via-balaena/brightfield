@@ -146,9 +146,14 @@ fn name_bytes(name: &std::ffi::OsStr) -> Vec<u8> {
     name.as_encoded_bytes().to_vec()
 }
 
-/// The entries under `dir`, with their paths on disk. When `recursive`, it descends into each
-/// subdirectory that isn't a link and that `skip` doesn't leave out.
-fn scan(dir: &Path, recursive: bool, skip: fn(&[u8]) -> bool) -> io::Result<Vec<(Entry, PathBuf)>> {
+/// The entries under `dir` that `left_out` doesn't leave out, with their paths on disk; an entry
+/// left out, and everything under it, isn't looked at. When `recursive`, it descends into each
+/// subdirectory that isn't a link.
+fn scan(
+    dir: &Path,
+    recursive: bool,
+    left_out: fn(&[u8]) -> bool,
+) -> io::Result<Vec<(Entry, PathBuf)>> {
     let mut out = Vec::new();
     let mut pending = vec![(dir.to_path_buf(), Vec::new())];
     while let Some((at, prefix)) = pending.pop() {
@@ -159,8 +164,13 @@ fn scan(dir: &Path, recursive: bool, skip: fn(&[u8]) -> bool) -> io::Result<Vec<
                 path.push(b'/');
             }
             path.extend(name_bytes(&item.file_name()));
+            if left_out(&path) {
+                continue;
+            }
             let on_disk = item.path();
-            let link = fs::symlink_metadata(&on_disk)?.file_type().is_symlink();
+            // From the listing, so that a link in a directory that can be listed but not searched
+            // is known as a link (test `a_directory_that_can_be_listed_but_not_searched`).
+            let link = item.file_type()?.is_symlink();
             let kind = match fs::metadata(&on_disk) {
                 Ok(m) if m.is_file() => Kind::File,
                 Ok(m) if m.is_dir() => Kind::Directory,
@@ -169,7 +179,7 @@ fn scan(dir: &Path, recursive: bool, skip: fn(&[u8]) -> bool) -> io::Result<Vec<
                 Err(_) if link => Kind::Missing,
                 Err(e) => return Err(e),
             };
-            if recursive && kind == Kind::Directory && !link && !skip(&path) {
+            if recursive && kind == Kind::Directory && !link {
                 pending.push((on_disk.clone(), path.clone()));
             }
             out.push((Entry { path, kind, link }, on_disk));
@@ -232,7 +242,7 @@ fn hash_files(chosen: &[(&[u8], &Path)]) -> io::Result<[u8; 32]> {
 /// Rule `id.local-weights-hash`: the local weights hash of the model directory `dir`. The outer
 /// error is a failure to read; the inner one, rule `id.local-files` refusing the directory.
 pub fn local_weights_hash(dir: &Path) -> io::Result<Result<[u8; 32], Refused>> {
-    let entries = scan(dir, false, |_| true)?;
+    let entries = scan(dir, false, |_| false)?;
     let plain: Vec<Entry> = entries.iter().map(|(e, _)| e.clone()).collect();
     let chosen = match local_files(&plain) {
         Ok(chosen) => chosen,

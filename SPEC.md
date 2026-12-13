@@ -242,7 +242,7 @@ Each stage reads and writes files on disk, so stages can be rerun independently.
 - **Domain-grounded annotation (optional):** for models with a structured domain vocabulary (e.g. one token per gene in CellGemma, Appendix A), also score features against curated reference sets with **enrichment analysis**: take the domain tokens a feature fires on most strongly, test whether they over-represent any curated set (e.g. a Gene Ontology term or Reactome pathway) with a hypergeometric test, and apply FDR correction across all features × sets.
   - **Universe:** the background is the set of domain tokens that actually appear in the annotation corpus (e.g. genes present in the cell sentences), not the full vocabulary. Testing against all ~20,000 genes when the corpus only contains some of them inflates significance. Gene sets are intersected with the universe before testing, and sets left with fewer than a minimum size (default 10) are skipped.
   - **Top tokens:** a token counts as "top" for a feature if its mean activation at that token's positions ranks in the top N (default 100) or passes an activation threshold, recorded in provenance. A rank-based alternative (`--enrichment-method rank`, GSEA-style) tests the full ranked list instead of a cutoff. Reference sets are loaded from standard GMT files (`--gene-sets <file.gmt>`). Significant enrichments are stored alongside LLM labels in `annotations.parquet` and count as independent labels for flag `P` (§10.1).
-- Cache all requests by content hash; support budget limits (`--max-features`, `--max-spend`).
+- Cache all requests by a hash of the request; support budget limits (`--max-features`, `--max-spend`).
 - Record the exact explainer and scorer model IDs, prompt template versions, and sampling settings in provenance. Labels from different model or prompt versions are not mixed in one report without being marked.
 - Humans can override labels; overrides are stored separately and never overwritten.
 
@@ -740,6 +740,7 @@ Brightfield builds on or interoperates with:
 **v0.24**
 - Layer L4 of `docs/plan-spec-fixes.md`: the hash rules. Appendix B goes to formats 0.7 (§B.14). The owner's decisions behind it are in `docs/open-questions.md` (2026-12-12).
 - §5.4: a model file is converted to safetensors when candle can't read it, or when it is a local model's weights, since a local model's identity covers only safetensors.
+- §6.1 and §7.2 use Appendix B's hashes: a store records its corpus's hash (§B.9), and a local model is identified by the local weights hash of its files (§B.4.1).
 
 **v0.23**
 - The end of Phase 3 is a hard gate (owner, 2026-12-12). §11: Phase 4 starts only after a third review checkpoint, and after one run of Phase 3's go/no-go, on the code as it stands after that checkpoint's fixes, in which both modes meet both bars. When a mode's false discovery rate check fails, its QUAL may still ship labeled uncalibrated, at formats 0.x, but Phase 3 isn't accepted; its acceptance needs the check passed in full. A reassessment may change the approach and rerun. From the first run on, only the owner changes the check itself: its bars with α's value, `planted-v1`'s cases and don't-care rule, the modes and the variant types each can call, and the rule for estimates. Checkpoint 3 runs once the go/no-go has passed in full and Phase 3's milestone report records it. It reviews the whole core again and every section Phase 4's bullets name, against Phases 0–3, and the core formats are released as 1.0 after its Critical and Major findings are fixed. §3 and §12 follow.
@@ -963,7 +964,7 @@ The key words MUST, MUST NOT, SHOULD, and MAY are used as in RFC 2119.
 
 ### B.3 Common conventions
 
-- **Text:** UTF-8, Unix line endings.
+- **Text:** UTF-8, Unix line endings. A file read as text, such as `generator.json` or `tokenizer.json`, is its bytes as UTF-8, with nothing removed, not even a byte-order mark, and is refused when they aren't UTF-8. `rule:text.utf8`
 - **Hashes** that this appendix defines: SHA-256, written as lowercase hex. Short forms use a prefix of the full hash; the length is stated wherever a short form is used.
 - **Timestamps:** RFC 3339 in UTC (e.g. `2026-12-09T19:30:00Z`).
 - **Floating point:** IEEE 754. Tensor dtypes use safetensors names (`F32`, `BF16`, ...).
@@ -1190,7 +1191,7 @@ Every manifest's `comparability` object (or `comparability_a` and `comparability
 | `layers`, `hooks` | Where activations were read (lists; single-layer outputs have one entry each) |
 | `capture_dtype` | Precision the model ran in during capture |
 | `quantization` | `none` or the method used |
-| `tokenizer_hash` | SHA-256 of the canonical JSON (§B.3) of an object holding the tokenizer's `model` (vocabulary and merges), `normalizer`, `pre_tokenizer`, `added_tokens` and `post_processor` sections from `tokenizer.json`. `rule:comparability.tokenizer-sections` The object has exactly those five keys, each holding the member of that name of the top-level object of `tokenizer.json`, or null when it has none. The text of `tokenizer.json` is its bytes as UTF-8, with nothing removed, not even a byte-order mark. The hash is refused when those bytes aren't UTF-8, or the text isn't JSON, breaks rule `json.canonical`, or isn't an object. `rule:comparability.tokenizer-hash` The `decoder`, `truncation` and `padding` of `tokenizer.json`, chat templates and other configuration are excluded: decoding doesn't change the token IDs a model receives, and truncation and padding are off (below). Null for synthetic models. |
+| `tokenizer_hash` | SHA-256 of the canonical JSON (§B.3) of an object holding the tokenizer's `model` (vocabulary and merges), `normalizer`, `pre_tokenizer`, `added_tokens` and `post_processor` sections from `tokenizer.json`. `rule:comparability.tokenizer-sections` The object has exactly those five keys, each holding the member of that name of the top-level object of `tokenizer.json`, or null when it has none. The hash is refused when the text of `tokenizer.json` (§B.3) isn't JSON, breaks rule `json.canonical`, or isn't an object. `rule:comparability.tokenizer-hash` The `decoder`, `truncation` and `padding` of `tokenizer.json`, chat templates and other configuration are excluded: decoding doesn't change the token IDs a model receives, and truncation and padding are off (below). Null for synthetic models. |
 | `corpus` | `{id, hash, sampling}`, where `hash` is the corpus's content hash (§B.5) when it is a directory, or the SHA-256 of its bytes when it is one file. `rule:comparability.corpus-hash` Null for synthetic models. |
 | `synthetic` | Whether activations came from a truth-set generator rather than a language model |
 
@@ -1372,13 +1373,13 @@ A `generator/` directory holds `generator.json` and `embedding.safetensors`, and
 ### B.14 Changelog
 
 **0.7** — The hash rules, with operations that test them (§B.13).
-- §B.3: the file-set hash covers each file's path, as its UTF-8 bytes, byte length and SHA-256, so files can be hashed in parallel. An operation's input can give a directory.
-- §B.4.1: a local model's identity files are `config.json`, `model.safetensors.index.json` and the `.safetensors` files directly in its directory whose names don't start with `.`, and its weights hash is their file-set hash; other files and subdirectories are left out, and a symbolic link counts as what it resolves to. A synthetic model's `rev7` comes from its generator hash, over `generator.json`'s canonical JSON and its tensors, so other files and formatting don't change it. A planted model is identified by the weights its package ships, and its `model_repo` names the package, case and model.
+- §B.3: the file-set hash covers each file's path, as its UTF-8 bytes, byte length and SHA-256, so files can be hashed in parallel, and there is none when a file can't be read. Nothing is removed from a file read as text, not even a byte-order mark. An operation's input can give a directory.
+- §B.4.1: a local model's identity files are `config.json`, `model.safetensors.index.json` and the `.safetensors` files directly in its directory whose names don't start with `.`, and its weights hash is their file-set hash; other files and subdirectories are left out, and a symbolic link counts as what it resolves to. A synthetic model's `rev7` comes from its generator hash, over `generator.json`'s canonical JSON and its tensors, so other files and formatting don't change it. A planted model is identified by the weights its package ships, its `model_repo` names the package, case and model, and its directory's name is a name (rule `id.name`).
 - §B.4.2: tensor elements are hashed in row-major order.
-- §B.5: a directory format's manifest records `content_hash`, the file-set hash of its files, leaving out the top-level `manifest.json` and entries whose names start with `.`.
+- §B.5: a directory format's manifest records `content_hash`, the file-set hash of its files, leaving out the top-level `manifest.json` and entries whose names start with `.`; there is none when a directory under it that isn't left out can't be listed.
 - §B.7: `config_hash` is the SHA-256 of the canonical JSON of the run's settings, and each input is recorded by its own identifier or hash.
-- §B.9: the tokenizer hash covers one object holding the five sections, null for one `tokenizer.json` lacks, and is refused when the whole file breaks rule `json.canonical` or isn't an object.
-- §B.12.1: a case's `models/` holds one local model directory per model, or a reference. A corpus's `hash` is its content hash, or its file's SHA-256.
+- §B.9: the tokenizer hash covers one object holding the five sections, null for one `tokenizer.json` lacks, and is refused when the whole file breaks rule `json.canonical` or isn't an object. A corpus's `hash` is its content hash, or its file's SHA-256.
+- §B.12.1: a case's `models/` holds one local model directory per model, or a reference.
 - The hash scheme goes to `4` (§B.2), and covers the file-set, content and settings hashes. Every format's version goes up: FVF to 0.10 and the others to 0.7.
 
 **0.6** — The schemas of the content that gets hashed, with operations that test them (§B.13).

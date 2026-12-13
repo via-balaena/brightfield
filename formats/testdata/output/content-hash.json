@@ -566,7 +566,7 @@
         "content_hash": "7849eea0e6dd107b3b0600b70ec7679d3e35306562380d0c519e0668bac0217c",
         "outcome": "accept"
       },
-      "note": "The path's byte length, 9, counts the U+00E9 as 2 bytes."
+      "note": "The path's byte length, 10, counts the U+00E9 as 2 bytes."
     },
     {
       "id": "path-not-ascii-nfd",

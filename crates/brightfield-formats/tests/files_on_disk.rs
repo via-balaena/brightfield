@@ -205,3 +205,54 @@ fn what_cannot_be_reached_or_read_gives_no_hash() {
     assert!(files::local_weights_hash(&tree).unwrap().is_ok());
     assert!(files::content_hash(&tree).is_err());
 }
+
+/// Rule `hash.file-set`: there is no hash when a file can't be read, neither the hash of fewer
+/// files nor a refusal. A file left out isn't read.
+#[test]
+fn a_file_that_cannot_be_read_gives_no_hash() {
+    use std::os::unix::fs::PermissionsExt;
+    let (_scratch, tree) = model_dir("unreadable-file");
+    let notes = tree.join(".notes");
+    fs::write(&notes, b"n").unwrap();
+    let before = files::content_hash(&tree).unwrap().unwrap();
+    fs::set_permissions(&notes, fs::Permissions::from_mode(0o000)).unwrap();
+    if fs::File::open(&notes).is_ok() {
+        println!("not run: this user can read a file whose mode is 000");
+        return;
+    }
+    assert_eq!(files::content_hash(&tree).unwrap().unwrap(), before);
+    let weights = tree.join("model.safetensors");
+    fs::set_permissions(&weights, fs::Permissions::from_mode(0o000)).unwrap();
+    assert!(files::local_weights_hash(&tree).is_err());
+    assert!(files::content_hash(&tree).is_err());
+}
+
+/// In a directory that can be listed but not searched, an entry left out isn't looked at, a link
+/// can't be reached and so resolves to nothing, and a file can't be read.
+#[test]
+fn a_directory_that_can_be_listed_but_not_searched() {
+    use std::os::unix::fs::PermissionsExt;
+    let (_scratch, tree) = model_dir("unsearchable");
+    let before = files::content_hash(&tree).unwrap().unwrap();
+    let sub = tree.join("sub");
+    fs::create_dir(&sub).unwrap();
+    fs::write(sub.join(".DS_Store"), b"d").unwrap();
+    let _locked = Locked(vec![sub.clone()]);
+    let mode = |m| fs::set_permissions(&sub, fs::Permissions::from_mode(m)).unwrap();
+    mode(0o444);
+    if fs::symlink_metadata(sub.join(".DS_Store")).is_ok() {
+        println!("not run: this user can search a directory whose mode is 444");
+        return;
+    }
+    assert_eq!(files::content_hash(&tree).unwrap().unwrap(), before);
+    mode(0o755);
+    symlink("../config.json", sub.join("link")).unwrap();
+    mode(0o444);
+    let refusal = files::content_hash(&tree).unwrap().unwrap_err();
+    assert!(refusal.0.contains("resolves to nothing"), "{refusal}");
+    mode(0o755);
+    fs::remove_file(sub.join("link")).unwrap();
+    fs::write(sub.join("f"), b"f").unwrap();
+    mode(0o444);
+    assert!(files::content_hash(&tree).is_err());
+}

@@ -23,7 +23,7 @@ These counts were chosen before the run, in the working session; the choice isn'
 - **A, results:** 0 of the 85 vectors L4 had then give a different result from `l4.py --compute` than from the Rust. Both were run on inputs without expected values (`cargo xtask inputs`).
 - **B, its own tests:** the Rust gives each of the 104 inputs in `my-tests/` the result the writer expected.
 - **Altered inputs:** each input with each string given a final newline, and each value wrapped in an array and in an object: 0 of 3,472 differ between `l4.py` and the Rust. With the vectors added below, 0 of 4,055 differ, through `l4.py` and through `check.py --compute`.
-- **Controls:** each was reported: a planted difference in a Rust result, a planted wrong expected value, and a copy of `l4.py` that strips whitespace from paths, on which 63 of 1,171 altered inputs differ.
+- **Controls:** a planted difference in a Rust result, the one control chosen before the run, was reported. So were two added during it: a planted wrong expected value, and a copy of `l4.py` that strips whitespace from paths, on which 63 of 1,171 altered inputs differ.
 
 ## From readings to vectors
 
@@ -31,7 +31,7 @@ Each of the 52 points' inputs, with the vectors and invalid-input files below, w
 
 - For its points, 31 vectors and 12 invalid-input files were added. No invalid-input file covered L4's operations until then, so 14 more were added with them: 11 for the rest of the rules of an operation's directory input (§B.3), such as exact keys, the four kinds, hex data, repeated paths and an entry's parent, and 3 for inputs of the wrong form.
 - **A vector that said one thing and held another:** `comparability/tokenizer-hash` `deeper-than-32-outside-sections` held 32 levels, not the 33 its note gave, so both runners accepted it, correctly. The points of `readings/B.9.md` on depth led to it. It is now `depth-32-outside-sections`, and a new `deeper-than-32-outside-sections` holds 33 levels and is refused. The cross-check of the vectors' notes, a script not kept, compared only "Same hash as" and "Differs from" claims; it now also checks a note's depth against its input, and found this vector on the old files.
-- **No vector:** a name holding U+0000 (B.3, directories, point 3), and a leading zero or plus sign in an input file (B.3, `json.integer`, point 1), which L2's vectors decide as text. `points.md` gives the reasons.
+- **No vector:** a name holding U+0000 (B.3, directories, point 3), and a leading zero or plus sign in an input file (B.3, `json.integer`, point 1), which L2's and L3's vectors decide as text. `points.md` gives the reasons.
 - **The text:** §B.5 said "every entry whose name starts with `.`" after "directly in the directory", which one reading attached to both. It now says "every entry, at any depth, whose name starts with `.`".
 
 ## Its own tests

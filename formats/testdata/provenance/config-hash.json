@@ -354,6 +354,46 @@
         "outcome": "accept"
       },
       "note": "A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.7.md, provenance.config-hash, point 1."
+    },
+    {
+      "id": "deeper-than-32",
+      "rules": [
+        "provenance.config-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "33 levels counting the top-level object."
+    },
+    {
+      "id": "nan",
+      "rules": [
+        "provenance.config-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"x\": NaN}"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "unpaired-surrogate",
+      "rules": [
+        "provenance.config-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"s\": \"\\uD800\"}"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
     }
   ]
 }

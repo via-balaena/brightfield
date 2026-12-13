@@ -62,7 +62,7 @@
     },
     {
       "rule": "id.planted-model",
-      "reason": "Its rev7 part is the local weights hash, whose vectors are id.local-weights-hash's; its model_short and model_repo are composed identifiers, whose operations come in L5 (docs/plan-spec-fixes.md)."
+      "reason": "Its model_revision and rev7 are the local weights hash, whose vectors are id.local-weights-hash's; its model_short and model_repo are composed identifiers, whose operations come in L5 (docs/plan-spec-fixes.md). Where the training is recorded is open with them (docs/open-questions.md, Left open by L4)."
     },
     {
       "rule": "provenance.input-hash",
@@ -70,7 +70,7 @@
     },
     {
       "rule": "comparability.corpus-hash",
-      "reason": "Its vectors validate a comparability key's corpus, whose shape comes with P0-13b in L6 (docs/plan-spec-fixes.md); the content hash it names has its own vectors."
+      "reason": "Its vectors validate a comparability key's corpus, whose shape comes with P0-13b in L6 (docs/plan-spec-fixes.md), and with P1-10a for a corpus that is a Hugging Face dataset; the content hash it names has its own vectors."
     }
   ]
 }

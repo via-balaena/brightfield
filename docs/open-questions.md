@@ -95,7 +95,7 @@ The open questions of `goodhart-gate` (GQ-numbered) are in `crates/goodhart-gate
   - A name starting with `.` isn't an identity file, so the `._` files macOS writes on volumes without extended attributes are left out. Every other top-level `.safetensors` file is one, including a file a loader doesn't read, such as a Mistral release's `consolidated.safetensors` beside its shards.
   - The identity files are found by listing the directory, and names are compared as UTF-8 bytes, with no Unicode normalization and no case folding, even where the filesystem ignores case.
   - A symbolic link counts as what it resolves to, as in a Hugging Face cache.
-  - The hash is refused without `config.json` or a `.safetensors` file, or when an identity file's name resolves to anything but a file.
+  - The hash is refused when the identity files lack `config.json` or a `.safetensors` file, or when an identity file's name resolves to anything but a file.
   - A release only in GGUF or another format is refused as a local model until it is converted; whether a quantized release has an identity of its own is T3 (L6).
 - **P0-8. Does the synthetic `rev7` hash raw bytes with an allowlist, or canonical content?**
   Decided 2026-12-12 (owner), the option "Canonical content": "Hash generator.json's canonical JSON (§B.3) and embedding.safetensors' two tensors the way the dictionary weights hash does (name, dtype, shape, bytes). Other files are ignored. Whitespace, key order and the safetensors header layout don't change rev7."
@@ -107,13 +107,13 @@ The open questions of `goodhart-gate` (GQ-numbered) are in `crates/goodhart-gate
   Claude's details, in SPEC v0.24 (§B.4.1, rule `id.planted-model`, pending until L5 composes identifiers):
   - `<model>` is the name of the model's directory in `models/`, which is a name (rule `id.name`), and `model_short` is `<case_id>-<model>`.
   - The recipe is recorded in the package manifest's `provenance` (§B.7).
-  - This closes P3-12a: whether a package regenerates exactly no longer decides a model's ID. L7's repeatability measurement can reopen N9 (Expected revisits).
+  - P3-12a stays open with the rule (Left open by L4). L7's repeatability measurement can reopen N9 (Expected revisits).
 - **N10. How are directory inputs (stores, corpora) hashed, given that manifests contain `created`?**
   Decided 2026-12-12 (owner), the option "Data files, not manifest": "Hash the directory's files except manifest.json, the same way as the local weights hash (sorted paths, lengths, bytes). The writer records the value in its manifest; whoever reads the directory copies it and can recompute it. Inputs that have their own ID keep it: dictionaries their weights hash, models their revision."
   Claude's details, in SPEC v0.24 (§B.5, §B.7 and §B.9, rules `output.content-hash`, `provenance.input-hash` and `comparability.corpus-hash`):
   - "The same way" is the file-set hash, so each file contributes its SHA-256 rather than its bytes (P0-7's timing). Paths are their UTF-8 bytes, names joined by `/`, with no Unicode normalization.
   - Only the top-level `manifest.json` is left out, with everything under it; one in a subdirectory is hashed. Entries whose names start with `.`, at any depth, are left out too, with everything under them.
-  - A link counts as the file it resolves to; a link to a directory, a link that resolves to nothing (its target doesn't exist or can't be reached), or an entry that is neither a file nor a directory is refused. There is no hash when a directory can't be listed or a file can't be read.
+  - A link counts as the file it resolves to; a link to a directory, a link that resolves to nothing (its target doesn't exist or can't be reached), or an entry that is neither a file nor a directory is refused. There is no hash when a file can't be read, or when a directory under it that isn't left out can't be listed.
   - The manifest field is `content_hash`, in directory formats only. A single file is recorded by its SHA-256.
   - With P0-12a: `config_hash` is the SHA-256 of the canonical JSON of the run's settings, an object; which settings each command records is defined with the command. The settings aren't a hashed object: rule `json.hashed-object` names two, the `encoder` and `generator.json`.
 - **Cy1–Cy4**, four of the dependency analysis's cycles, are resolved by the order of `docs/plan-spec-fixes.md`, not yet by referents:
@@ -310,9 +310,14 @@ SPEC v0.23 (§11) makes Phase 3's go/no-go a hard gate and adds review checkpoin
 - **P0-4b (L4). Tensor elements are hashed in row-major order (rule `dict.weights-hash`), but no vector can test it: operation `dict.weights-hash` takes each tensor's data as bytes, already in an order.**
   - Settled by: a test of the code that writes a dictionary, which hashes one whose tensor is held transposed in memory and compares the hash with the one recomputed from the written file.
   - When: Phase 1 (L9), when that code is written.
-- **A synthetic model's `model_repo` and `model_revision` (L4's fresh review).** §B.9 refers to §B.4.1 for them, and §B.4.1 gives a synthetic model only `model_short` and `rev7`.
-  - Settled by: a rule and its vectors.
-  - When: L5, which composes identifiers.
+- **Identifiers that L5 composes (L4's two reviews).** None of these has a vector yet; rule `id.planted-model` is pending.
+  - P3-12a: under the rule, a planted model's ID doesn't depend on its package regenerating exactly (N9, above).
+  - `<case_id>-<model>` can give two models one `model_short`, since a name may hold `-`: case `a` with model `b-c`, and case `a-b` with model `c`.
+  - §B.12.1 lets `models/` give a model by reference, and the rule says each planted model is a local model directory.
+  - The rule records how the models were trained in the package manifest's `provenance`, and §B.7 has no field for it.
+  - A synthetic model's `model_repo` and `model_revision`: §B.9 refers to §B.4.1 for them, and §B.4.1 gives a synthetic model only `model_short` and `rev7`.
+  - Settled by: rules and their vectors.
+  - When: L5.
 
 ## Expected revisits
 

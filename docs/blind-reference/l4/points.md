@@ -1,12 +1,12 @@
 # What each of the L4 blind writer's readings became
 
-The writer listed 52 points in `readings/`, each with two or three readings and an input on which they differ. Each point's input, and each candidate vector and invalid-input file below, was run through both runners: 116 inputs, with 0 disagreements. A vector named without a file is in the file of the operation the point names, under `formats/testdata/`. "New" marks a vector or file added for the point.
+The writer listed 52 points in `readings/`, each with two or three readings and an input on which they differ. Each point's input, and each candidate vector and invalid-input file below, was run through both runners: 116 inputs, with 0 disagreements. A vector named without a file is in the file of the operation the point names, or, for a point on rule `json.canonical`, in `provenance/config-hash`, under `formats/testdata/`. "New" marks a vector or file added for the point.
 
 ## `readings/B.3.md`
 
 | Point | What it became |
 |---|---|
-| `json.integer` 1, leading zero or plus sign | Not JSON, so §B.13 rejects such a file before its inputs are read: `json--leading-zero.json` (L1). An input file can't hold it; as text, `json/read-integer` `leading-zero`, `plus-sign` and `minus-leading-zero` (L2) decide it. |
+| `json.integer` 1, leading zero or plus sign | Not JSON, so §B.13 rejects such a file before its inputs are read: `json--leading-zero.json` (L1). An input file can't hold it; as text, `json/read-integer` `leading-zero` and `plus-sign` (L2) and `minus-leading-zero` (L3) decide it. |
 | `json.integer` 2, `true` or `1.0` as a dimension | New `input--generator-hash-dimension-true.json`; `1.0` in a file: `number--fraction-zero.json` (L2) |
 | `json.integer` 3, big integer and `-0` in hashed JSON | New `provenance/config-hash` `numbers-rounded` |
 | `json.canonical` 1, a scalar's depth | `id/generator-hash` `deeper-than-32`, a scalar at depth 33 |
@@ -22,7 +22,7 @@ The writer listed 52 points in `readings/`, each with two or three readings and 
 | `json.canonical` 11, escaped solidus | New `escaped-solidus` |
 | `json.canonical` 12, ECMAScript numbers | New `numbers-written-as-ecmascript-does` |
 | `hash.file-set` 1, no files | `output/content-hash` `empty` |
-| `hash.file-set` 2, what is hashed for each file | Every accepted vector, for example `output/content-hash` `store`. `tests/readings.rs` also checks that hex digests give other hashes. |
+| `hash.file-set` 2, what is hashed for each file | `output/content-hash` `store`; a vector without files, such as `empty`, doesn't decide it. `tests/readings.rs` also checks that hex digests give other hashes. |
 | Directories 1, `data` on a link to a file | `output/content-hash` `link-to-file-followed`, `id/local-weights-hash` `links-to-files`; new `input--content-hash-link-without-data.json` |
 | Directories 2, an empty path | New `input--content-hash-empty-path.json`, `-empty-name.json`, `-dot-name.json` and `-dot-dot-name.json` |
 | Directories 3, NUL or backslash in a name | Backslash: new `output/content-hash` `name-with-backslash`. NUL: no vector. Both runners accept a name holding U+0000, as the text allows, but no filesystem holds one, so `tests/files_on_disk.rs` couldn't build the vector. |
@@ -38,7 +38,7 @@ The writer listed 52 points in `readings/`, each with two or three readings and 
 | `id.local-files` 2, entries that aren't checked | New `non-identity-entries-not-checked`; `broken-link-elsewhere`, `subdirectories-left-out` |
 | `id.local-files` 3, the name `.safetensors` | New `dot-safetensors-link-left-out`; `only-dot-safetensors` |
 | Operation `id.local-weights-hash` 1, invalid input before a refusal | New `input--local-weights-hash-no-parent-no-config.json` |
-| `id.generator-hash` 1, where the JSON goes | Every accepted vector, for example `compact` |
+| `id.generator-hash` 1, where the JSON goes | `compact`; a vector without tensors, such as `no-tensors`, doesn't decide it |
 | `dict.weights-hash` 1, rank 0 | New `id/generator-hash` `rank-0-tensor`; `dict/weights-hash` `rank-0-tensor` (L3) |
 | `dict.weights-hash` 2, no count of tensors | Every accepted vector; new `no-tensors` |
 | `dict.weights-hash` 3, NaN and `-0.0` in the data | New `non-finite-bytes-hashed` |
