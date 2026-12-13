@@ -1,0 +1,263 @@
+{
+  "op": "id.format-feature",
+  "inputs": [
+    {
+      "models": [
+        {
+          "model_short": "gemma-2-2b",
+          "rev7": "a1b2c3d"
+        }
+      ],
+      "layer": 12,
+      "hook": "resid_post",
+      "arch": "topk",
+      "width": 16384,
+      "seed": 42,
+      "hash_scheme": 5,
+      "hash12": "b3ac235eb1e0",
+      "index": 4821
+    },
+    {
+      "models": [
+        {
+          "model_short": "m1",
+          "rev7": "0123456"
+        },
+        {
+          "model_short": "m2",
+          "rev7": "fedcba9"
+        }
+      ],
+      "layer": 0,
+      "hook": "mlp_in",
+      "arch": "batchtopk",
+      "width": 1000,
+      "seed": 0,
+      "hash_scheme": 4,
+      "hash12": "0123456789ab",
+      "index": null
+    },
+    {
+      "models": [
+        {
+          "model_short": "m",
+          "rev7": "0123456"
+        }
+      ],
+      "layer": 0,
+      "hook": "resid_post",
+      "arch": "gated",
+      "width": 1024,
+      "seed": 0,
+      "hash_scheme": 5,
+      "hash12": "0123456789ab",
+      "index": 0
+    },
+    {
+      "models": [
+        {
+          "model_short": "m",
+          "rev7": "0123456"
+        }
+      ],
+      "layer": 0,
+      "hook": "attn_in",
+      "arch": "relu",
+      "width": 1024,
+      "seed": 0,
+      "hash_scheme": 5,
+      "hash12": "0123456789ab",
+      "index": 0
+    },
+    {
+      "models": [
+        {
+          "model_short": "m",
+          "rev7": "0123456"
+        }
+      ],
+      "layer": 1,
+      "hook": "synthetic",
+      "arch": "relu",
+      "width": 1024,
+      "seed": 0,
+      "hash_scheme": 5,
+      "hash12": "0123456789ab",
+      "index": 0
+    },
+    {
+      "models": [
+        {
+          "model_short": "m",
+          "rev7": "0123456"
+        }
+      ],
+      "layer": 0,
+      "hook": "resid_post",
+      "arch": "relu",
+      "width": 0,
+      "seed": 0,
+      "hash_scheme": 5,
+      "hash12": "0123456789ab",
+      "index": null
+    },
+    {
+      "models": [],
+      "layer": 0,
+      "hook": "resid_post",
+      "arch": "relu",
+      "width": 1024,
+      "seed": 0,
+      "hash_scheme": 5,
+      "hash12": "0123456789ab",
+      "index": 0
+    },
+    {
+      "models": [
+        {
+          "model_short": "a@0123456~b",
+          "rev7": "0123456"
+        }
+      ],
+      "layer": 0,
+      "hook": "resid_post",
+      "arch": "relu",
+      "width": 1024,
+      "seed": 0,
+      "hash_scheme": 5,
+      "hash12": "0123456789ab",
+      "index": 0
+    },
+    {
+      "models": [
+        {
+          "model_short": "m",
+          "rev7": "0123456"
+        }
+      ],
+      "layer": 0,
+      "hook": "resid_post",
+      "arch": "relu",
+      "width": 1024,
+      "seed": 0,
+      "hash_scheme": 5,
+      "hash12": "0123456789ab:0",
+      "index": null
+    },
+    {
+      "models": [
+        {
+          "model_short": "m",
+          "rev7": "0123456"
+        }
+      ],
+      "layer": 0,
+      "hook": "mlp_in-0.mlp_out",
+      "arch": "relu",
+      "width": 1024,
+      "seed": 0,
+      "hash_scheme": 5,
+      "hash12": "0123456789ab",
+      "index": 0
+    },
+    {
+      "models": [
+        {
+          "model_short": "m",
+          "rev7": "0123456"
+        }
+      ],
+      "layer": 0,
+      "hook": "resid_post",
+      "arch": "relu",
+      "width": 1024,
+      "seed": 0,
+      "hash_scheme": 5,
+      "hash12": "0123456789ab",
+      "index": 1024
+    },
+    {
+      "models": [
+        {
+          "model_short": "m",
+          "rev7": "0123456"
+        }
+      ],
+      "layer": -1,
+      "hook": "resid_post",
+      "arch": "relu",
+      "width": 1024,
+      "seed": 0,
+      "hash_scheme": 5,
+      "hash12": "0123456789ab",
+      "index": 0
+    },
+    {
+      "models": [
+        {
+          "model_short": "m",
+          "rev7": "0123456"
+        }
+      ],
+      "layer": 0,
+      "hook": "resid_post",
+      "arch": "relu",
+      "width": 1024,
+      "seed": 0,
+      "hash_scheme": 5,
+      "hash12": "0123456789ab"
+    }
+  ],
+  "expected": [
+    {
+      "outcome": "accept",
+      "text": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0:4821"
+    },
+    {
+      "outcome": "accept",
+      "text": "m1@0123456~m2@fedcba9/0.mlp_in/batchtopk-1000-s0-h4-0123456789ab"
+    },
+    {
+      "outcome": "reject",
+      "reason": "unsupported"
+    },
+    {
+      "outcome": "reject",
+      "reason": "unsupported"
+    },
+    {
+      "outcome": "reject",
+      "reason": "malformed"
+    },
+    {
+      "outcome": "reject",
+      "reason": "malformed"
+    },
+    {
+      "outcome": "reject",
+      "reason": "malformed"
+    },
+    {
+      "outcome": "reject",
+      "reason": "malformed"
+    },
+    {
+      "outcome": "reject",
+      "reason": "malformed"
+    },
+    {
+      "outcome": "reject",
+      "reason": "unsupported"
+    },
+    {
+      "outcome": "reject",
+      "reason": "malformed"
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    }
+  ]
+}

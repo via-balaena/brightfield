@@ -1,0 +1,1177 @@
+{
+  "op": "id.format-feature",
+  "vectors": [
+    {
+      "id": "round-trip-spec-example",
+      "rules": [
+        "id.feature",
+        "id.dict-id-with-scheme"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 12,
+        "hook": "resid_post",
+        "arch": "topk",
+        "width": 16384,
+        "seed": 42,
+        "hash_scheme": 5,
+        "hash12": "b3ac235eb1e0",
+        "index": 4821
+      },
+      "expected": {
+        "outcome": "accept",
+        "text": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0:4821"
+      },
+      "note": "Gives back the text of id.parse-feature's vector spec-example."
+    },
+    {
+      "id": "round-trip-spec-example-two-models",
+      "rules": [
+        "id.feature",
+        "id.dict-id-with-scheme"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "smollm2-135m",
+            "rev7": "12ab34c"
+          },
+          {
+            "model_short": "smollm2-135m-instruct",
+            "rev7": "56de78f"
+          }
+        ],
+        "layer": 6,
+        "hook": "resid_post",
+        "arch": "topk",
+        "width": 4096,
+        "seed": 42,
+        "hash_scheme": 5,
+        "hash12": "956d8a7ef168",
+        "index": 17
+      },
+      "expected": {
+        "outcome": "accept",
+        "text": "smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s42-h5-956d8a7ef168:17"
+      },
+      "note": "Gives back the text of id.parse-feature's vector spec-example-two-models."
+    },
+    {
+      "id": "round-trip-dictionary-reference",
+      "rules": [
+        "id.feature",
+        "id.dict-id-with-scheme"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 12,
+        "hook": "resid_post",
+        "arch": "topk",
+        "width": 16384,
+        "seed": 42,
+        "hash_scheme": 5,
+        "hash12": "b3ac235eb1e0",
+        "index": null
+      },
+      "expected": {
+        "outcome": "accept",
+        "text": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0"
+      },
+      "note": "Gives back the text of id.parse-feature's vector dictionary-reference."
+    },
+    {
+      "id": "round-trip-hook-resid-pre",
+      "rules": [
+        "id.feature",
+        "id.dict-id-with-scheme"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 0,
+        "hook": "resid_pre",
+        "arch": "relu",
+        "width": 512,
+        "seed": 1,
+        "hash_scheme": 5,
+        "hash12": "3f9a1c08b2d4",
+        "index": 0
+      },
+      "expected": {
+        "outcome": "accept",
+        "text": "gemma-2-2b@a1b2c3d/0.resid_pre/relu-512-s1-h5-3f9a1c08b2d4:0"
+      },
+      "note": "Gives back the text of id.parse-feature's vector hook-resid-pre."
+    },
+    {
+      "id": "round-trip-hook-attn-out",
+      "rules": [
+        "id.feature",
+        "id.dict-id-with-scheme"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 3,
+        "hook": "attn_out",
+        "arch": "batchtopk",
+        "width": 2048,
+        "seed": 7,
+        "hash_scheme": 5,
+        "hash12": "3f9a1c08b2d4",
+        "index": 5
+      },
+      "expected": {
+        "outcome": "accept",
+        "text": "gemma-2-2b@a1b2c3d/3.attn_out/batchtopk-2k-s7-h5-3f9a1c08b2d4:5"
+      },
+      "note": "Gives back the text of id.parse-feature's vector hook-attn-out."
+    },
+    {
+      "id": "round-trip-hook-mlp-in",
+      "rules": [
+        "id.feature",
+        "id.dict-id-with-scheme"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 3,
+        "hook": "mlp_in",
+        "arch": "jumprelu",
+        "width": 2048,
+        "seed": 7,
+        "hash_scheme": 5,
+        "hash12": "3f9a1c08b2d4",
+        "index": 5
+      },
+      "expected": {
+        "outcome": "accept",
+        "text": "gemma-2-2b@a1b2c3d/3.mlp_in/jumprelu-2k-s7-h5-3f9a1c08b2d4:5"
+      },
+      "note": "Gives back the text of id.parse-feature's vector hook-mlp-in."
+    },
+    {
+      "id": "round-trip-hook-mlp-out",
+      "rules": [
+        "id.feature",
+        "id.dict-id-with-scheme"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 3,
+        "hook": "mlp_out",
+        "arch": "topk",
+        "width": 2048,
+        "seed": 7,
+        "hash_scheme": 5,
+        "hash12": "3f9a1c08b2d4",
+        "index": 5
+      },
+      "expected": {
+        "outcome": "accept",
+        "text": "gemma-2-2b@a1b2c3d/3.mlp_out/topk-2k-s7-h5-3f9a1c08b2d4:5"
+      },
+      "note": "Gives back the text of id.parse-feature's vector hook-mlp-out."
+    },
+    {
+      "id": "round-trip-hook-synthetic-at-layer-0",
+      "rules": [
+        "id.feature",
+        "id.dict-id-with-scheme"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "sparse-1",
+            "rev7": "0a1b2c3"
+          }
+        ],
+        "layer": 0,
+        "hook": "synthetic",
+        "arch": "relu",
+        "width": 512,
+        "seed": 1,
+        "hash_scheme": 5,
+        "hash12": "3f9a1c08b2d4",
+        "index": 7
+      },
+      "expected": {
+        "outcome": "accept",
+        "text": "sparse-1@0a1b2c3/0.synthetic/relu-512-s1-h5-3f9a1c08b2d4:7"
+      },
+      "note": "Gives back the text of id.parse-feature's vector hook-synthetic-at-layer-0."
+    },
+    {
+      "id": "round-trip-width-1k",
+      "rules": [
+        "id.feature",
+        "id.dict-id-with-scheme"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 1,
+        "hook": "resid_post",
+        "arch": "topk",
+        "width": 1024,
+        "seed": 1,
+        "hash_scheme": 5,
+        "hash12": "3f9a1c08b2d4",
+        "index": 1023
+      },
+      "expected": {
+        "outcome": "accept",
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s1-h5-3f9a1c08b2d4:1023"
+      },
+      "note": "Gives back the text of id.parse-feature's vector width-1k."
+    },
+    {
+      "id": "round-trip-width-not-a-multiple",
+      "rules": [
+        "id.feature",
+        "id.dict-id-with-scheme"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 1,
+        "hook": "resid_post",
+        "arch": "topk",
+        "width": 16000,
+        "seed": 1,
+        "hash_scheme": 5,
+        "hash12": "3f9a1c08b2d4",
+        "index": 15999
+      },
+      "expected": {
+        "outcome": "accept",
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-16000-s1-h5-3f9a1c08b2d4:15999"
+      },
+      "note": "Gives back the text of id.parse-feature's vector width-not-a-multiple."
+    },
+    {
+      "id": "round-trip-width-largest-k",
+      "rules": [
+        "id.feature",
+        "id.dict-id-with-scheme"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 1,
+        "hook": "resid_post",
+        "arch": "topk",
+        "width": 9007199254739968,
+        "seed": 1,
+        "hash_scheme": 5,
+        "hash12": "3f9a1c08b2d4",
+        "index": null
+      },
+      "expected": {
+        "outcome": "accept",
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-8796093022207k-s1-h5-3f9a1c08b2d4"
+      },
+      "note": "Gives back the text of id.parse-feature's vector width-largest-k."
+    },
+    {
+      "id": "round-trip-width-largest",
+      "rules": [
+        "id.feature",
+        "id.dict-id-with-scheme"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 1,
+        "hook": "resid_post",
+        "arch": "topk",
+        "width": 9007199254740991,
+        "seed": 1,
+        "hash_scheme": 5,
+        "hash12": "3f9a1c08b2d4",
+        "index": null
+      },
+      "expected": {
+        "outcome": "accept",
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-9007199254740991-s1-h5-3f9a1c08b2d4"
+      },
+      "note": "Gives back the text of id.parse-feature's vector width-largest."
+    },
+    {
+      "id": "round-trip-seed-zero",
+      "rules": [
+        "id.feature",
+        "id.dict-id-with-scheme"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 1,
+        "hook": "resid_post",
+        "arch": "topk",
+        "width": 1024,
+        "seed": 0,
+        "hash_scheme": 5,
+        "hash12": "3f9a1c08b2d4",
+        "index": null
+      },
+      "expected": {
+        "outcome": "accept",
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s0-h5-3f9a1c08b2d4"
+      },
+      "note": "Gives back the text of id.parse-feature's vector seed-zero."
+    },
+    {
+      "id": "round-trip-seed-largest",
+      "rules": [
+        "id.feature",
+        "id.dict-id-with-scheme"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "gemma-2-2b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 1,
+        "hook": "resid_post",
+        "arch": "topk",
+        "width": 1024,
+        "seed": 9007199254740991,
+        "hash_scheme": 5,
+        "hash12": "3f9a1c08b2d4",
+        "index": null
+      },
+      "expected": {
+        "outcome": "accept",
+        "text": "gemma-2-2b@a1b2c3d/1.resid_post/topk-1k-s9007199254740991-h5-3f9a1c08b2d4"
+      },
+      "note": "Gives back the text of id.parse-feature's vector seed-largest."
+    },
+    {
+      "id": "round-trip-model-short-with-dots",
+      "rules": [
+        "id.feature",
+        "id.dict-id-with-scheme"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "qwen2.5-0.5b",
+            "rev7": "a1b2c3d"
+          }
+        ],
+        "layer": 1,
+        "hook": "resid_post",
+        "arch": "topk",
+        "width": 1024,
+        "seed": 1,
+        "hash_scheme": 5,
+        "hash12": "3f9a1c08b2d4",
+        "index": null
+      },
+      "expected": {
+        "outcome": "accept",
+        "text": "qwen2.5-0.5b@a1b2c3d/1.resid_post/topk-1k-s1-h5-3f9a1c08b2d4"
+      },
+      "note": "Gives back the text of id.parse-feature's vector model-short-with-dots."
+    },
+    {
+      "id": "round-trip-width-and-index-above-u32",
+      "rules": [
+        "id.feature",
+        "id.dict-id-with-scheme"
+      ],
+      "input": {
+        "arch": "relu",
+        "hash12": "0123456789ab",
+        "hook": "resid_post",
+        "index": 4999999999,
+        "layer": 0,
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "seed": 0,
+        "hash_scheme": 5,
+        "width": 5000000000
+      },
+      "expected": {
+        "outcome": "accept",
+        "text": "m@1234567/0.resid_post/relu-5000000000-s0-h5-0123456789ab:4999999999"
+      },
+      "note": "Gives back the text of id.parse-feature's vector width-and-index-above-u32."
+    },
+    {
+      "id": "round-trip-rev7-all-zeros",
+      "rules": [
+        "id.feature",
+        "id.dict-id-with-scheme"
+      ],
+      "input": {
+        "arch": "relu",
+        "hash12": "0123456789ab",
+        "hook": "resid_post",
+        "index": 0,
+        "layer": 0,
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "0000000"
+          }
+        ],
+        "seed": 0,
+        "hash_scheme": 5,
+        "width": 1024
+      },
+      "expected": {
+        "outcome": "accept",
+        "text": "m@0000000/0.resid_post/relu-1k-s0-h5-0123456789ab:0"
+      },
+      "note": "Gives back the text of id.parse-feature's vector rev7-all-zeros."
+    },
+    {
+      "id": "round-trip-same-model-twice",
+      "rules": [
+        "id.feature",
+        "id.dict-id-with-scheme"
+      ],
+      "input": {
+        "arch": "relu",
+        "hash12": "0123456789ab",
+        "hook": "resid_post",
+        "index": 0,
+        "layer": 0,
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          },
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "seed": 0,
+        "hash_scheme": 5,
+        "width": 1024
+      },
+      "expected": {
+        "outcome": "accept",
+        "text": "m@1234567~m@1234567/0.resid_post/relu-1k-s0-h5-0123456789ab:0"
+      },
+      "note": "Gives back the text of id.parse-feature's vector same-model-twice."
+    },
+    {
+      "id": "round-trip-two-model-dictionary-reference",
+      "rules": [
+        "id.feature",
+        "id.dict-id-with-scheme"
+      ],
+      "input": {
+        "arch": "topk",
+        "hash12": "956d8a7ef168",
+        "hook": "resid_post",
+        "index": null,
+        "layer": 6,
+        "models": [
+          {
+            "model_short": "smollm2-135m",
+            "rev7": "12ab34c"
+          },
+          {
+            "model_short": "smollm2-135m-instruct",
+            "rev7": "56de78f"
+          }
+        ],
+        "seed": 42,
+        "hash_scheme": 5,
+        "width": 4096
+      },
+      "expected": {
+        "outcome": "accept",
+        "text": "smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s42-h5-956d8a7ef168"
+      },
+      "note": "Gives back the text of id.parse-feature's vector two-model-dictionary-reference."
+    },
+    {
+      "id": "width-written-with-k",
+      "rules": [
+        "id.feature",
+        "id.width"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "layer": 0,
+        "hook": "resid_post",
+        "arch": "relu",
+        "width": 16384,
+        "seed": 0,
+        "hash_scheme": 5,
+        "hash12": "0123456789ab",
+        "index": 0
+      },
+      "expected": {
+        "outcome": "accept",
+        "text": "m@1234567/0.resid_post/relu-16k-s0-h5-0123456789ab:0"
+      }
+    },
+    {
+      "id": "width-written-in-decimal",
+      "rules": [
+        "id.feature",
+        "id.width"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "layer": 0,
+        "hook": "resid_post",
+        "arch": "relu",
+        "width": 16000,
+        "seed": 0,
+        "hash_scheme": 5,
+        "hash12": "0123456789ab",
+        "index": 15999
+      },
+      "expected": {
+        "outcome": "accept",
+        "text": "m@1234567/0.resid_post/relu-16000-s0-h5-0123456789ab:15999"
+      }
+    },
+    {
+      "id": "index-null",
+      "rules": [
+        "id.feature"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "layer": 0,
+        "hook": "resid_post",
+        "arch": "relu",
+        "width": 1024,
+        "seed": 0,
+        "hash_scheme": 5,
+        "hash12": "0123456789ab",
+        "index": null
+      },
+      "expected": {
+        "outcome": "accept",
+        "text": "m@1234567/0.resid_post/relu-1k-s0-h5-0123456789ab"
+      },
+      "note": "A dictionary reference."
+    },
+    {
+      "id": "scheme-zero",
+      "rules": [
+        "id.feature",
+        "id.scheme-mark"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "layer": 0,
+        "hook": "resid_post",
+        "arch": "relu",
+        "width": 1024,
+        "seed": 0,
+        "hash_scheme": 0,
+        "hash12": "0123456789ab",
+        "index": 0
+      },
+      "expected": {
+        "outcome": "accept",
+        "text": "m@1234567/0.resid_post/relu-1k-s0-h0-0123456789ab:0"
+      }
+    },
+    {
+      "id": "two-models",
+      "rules": [
+        "id.feature"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "a",
+            "rev7": "1234567"
+          },
+          {
+            "model_short": "b",
+            "rev7": "89abcde"
+          }
+        ],
+        "layer": 0,
+        "hook": "resid_post",
+        "arch": "relu",
+        "width": 1024,
+        "seed": 0,
+        "hash_scheme": 5,
+        "hash12": "0123456789ab",
+        "index": 0
+      },
+      "expected": {
+        "outcome": "accept",
+        "text": "a@1234567~b@89abcde/0.resid_post/relu-1k-s0-h5-0123456789ab:0"
+      }
+    },
+    {
+      "id": "no-models",
+      "rules": [
+        "id.feature"
+      ],
+      "input": {
+        "models": [],
+        "layer": 0,
+        "hook": "resid_post",
+        "arch": "relu",
+        "width": 1024,
+        "seed": 0,
+        "hash_scheme": 5,
+        "hash12": "0123456789ab",
+        "index": 0
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "three-models",
+      "rules": [
+        "id.feature"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "a",
+            "rev7": "1234567"
+          },
+          {
+            "model_short": "b",
+            "rev7": "1234567"
+          },
+          {
+            "model_short": "c",
+            "rev7": "1234567"
+          }
+        ],
+        "layer": 0,
+        "hook": "resid_post",
+        "arch": "relu",
+        "width": 1024,
+        "seed": 0,
+        "hash_scheme": 5,
+        "hash12": "0123456789ab",
+        "index": 0
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "model-short-holding-a-second-model",
+      "rules": [
+        "id.feature",
+        "id.model-ref"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "a@1234567~b",
+            "rev7": "1234567"
+          }
+        ],
+        "layer": 0,
+        "hook": "resid_post",
+        "arch": "relu",
+        "width": 1024,
+        "seed": 0,
+        "hash_scheme": 5,
+        "hash12": "0123456789ab",
+        "index": 0
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "The text a@1234567~b@1234567/… parses as two models, not the one given."
+    },
+    {
+      "id": "model-short-not-a-name",
+      "rules": [
+        "id.feature",
+        "id.name"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "M",
+            "rev7": "1234567"
+          }
+        ],
+        "layer": 0,
+        "hook": "resid_post",
+        "arch": "relu",
+        "width": 1024,
+        "seed": 0,
+        "hash_scheme": 5,
+        "hash12": "0123456789ab",
+        "index": 0
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "rev7-six",
+      "rules": [
+        "id.feature",
+        "id.model-ref"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "123456"
+          }
+        ],
+        "layer": 0,
+        "hook": "resid_post",
+        "arch": "relu",
+        "width": 1024,
+        "seed": 0,
+        "hash_scheme": 5,
+        "hash12": "0123456789ab",
+        "index": 0
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "width-zero",
+      "rules": [
+        "id.feature",
+        "id.width"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "layer": 0,
+        "hook": "resid_post",
+        "arch": "relu",
+        "width": 0,
+        "seed": 0,
+        "hash_scheme": 5,
+        "hash12": "0123456789ab",
+        "index": null
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "index-equal-to-width",
+      "rules": [
+        "id.feature",
+        "id.index"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "layer": 0,
+        "hook": "resid_post",
+        "arch": "relu",
+        "width": 1024,
+        "seed": 0,
+        "hash_scheme": 5,
+        "hash12": "0123456789ab",
+        "index": 1024
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "synthetic-at-layer-1",
+      "rules": [
+        "id.feature",
+        "id.site"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "layer": 1,
+        "hook": "synthetic",
+        "arch": "relu",
+        "width": 1024,
+        "seed": 0,
+        "hash_scheme": 5,
+        "hash12": "0123456789ab",
+        "index": 0
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "hash12-uppercase",
+      "rules": [
+        "id.feature",
+        "id.dict-id-with-scheme"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "layer": 0,
+        "hook": "resid_post",
+        "arch": "relu",
+        "width": 1024,
+        "seed": 0,
+        "hash_scheme": 5,
+        "hash12": "0123456789AB",
+        "index": 0
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "hash12-holding-a-hyphen",
+      "rules": [
+        "id.feature",
+        "id.dict-id-with-scheme"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "layer": 0,
+        "hook": "resid_post",
+        "arch": "relu",
+        "width": 1024,
+        "seed": 0,
+        "hash_scheme": 5,
+        "hash12": "0123-456789a",
+        "index": 0
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "arch-undefined",
+      "rules": [
+        "id.feature",
+        "id.arch"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "layer": 0,
+        "hook": "resid_post",
+        "arch": "gated",
+        "width": 1024,
+        "seed": 0,
+        "hash_scheme": 5,
+        "hash12": "0123456789ab",
+        "index": 0
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "arch-with-hyphen",
+      "rules": [
+        "id.feature",
+        "id.arch"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "layer": 0,
+        "hook": "resid_post",
+        "arch": "top-k",
+        "width": 1024,
+        "seed": 0,
+        "hash_scheme": 5,
+        "hash12": "0123456789ab",
+        "index": 0
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "hook-undefined",
+      "rules": [
+        "id.feature",
+        "id.site"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "layer": 0,
+        "hook": "resid_mid",
+        "arch": "relu",
+        "width": 1024,
+        "seed": 0,
+        "hash_scheme": 5,
+        "hash12": "0123456789ab",
+        "index": 0
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "hook-uppercase",
+      "rules": [
+        "id.feature",
+        "id.site"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "layer": 0,
+        "hook": "Resid_post",
+        "arch": "relu",
+        "width": 1024,
+        "seed": 0,
+        "hash_scheme": 5,
+        "hash12": "0123456789ab",
+        "index": 0
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "hook-making-a-reserved-site",
+      "rules": [
+        "id.feature",
+        "id.site-reserved"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "layer": 0,
+        "hook": "mlp_in-0.mlp_out",
+        "arch": "relu",
+        "width": 1024,
+        "seed": 0,
+        "hash_scheme": 5,
+        "hash12": "0123456789ab",
+        "index": 0
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "unsupported"
+      }
+    },
+    {
+      "id": "hook-with-slash",
+      "rules": [
+        "id.feature"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "layer": 0,
+        "hook": "resid_post/x",
+        "arch": "relu",
+        "width": 1024,
+        "seed": 0,
+        "hash_scheme": 5,
+        "hash12": "0123456789ab",
+        "index": 0
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      }
+    },
+    {
+      "id": "undefined-hook-and-index-out-of-range",
+      "rules": [
+        "id.feature",
+        "id.site",
+        "id.index"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "layer": 0,
+        "hook": "resid_mid",
+        "arch": "relu",
+        "width": 1024,
+        "seed": 0,
+        "hash_scheme": 5,
+        "hash12": "0123456789ab",
+        "index": 1024
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "Malformed wins over unsupported, as in id.parse-feature."
+    },
+    {
+      "id": "hash12-holding-an-index",
+      "rules": [
+        "id.feature",
+        "id.hash12"
+      ],
+      "input": {
+        "models": [
+          {
+            "model_short": "m",
+            "rev7": "1234567"
+          }
+        ],
+        "layer": 0,
+        "hook": "resid_post",
+        "arch": "relu",
+        "width": 1024,
+        "seed": 0,
+        "hash_scheme": 5,
+        "hash12": "0123456789ab:5",
+        "index": null
+      },
+      "expected": {
+        "outcome": "reject",
+        "reason": "malformed"
+      },
+      "note": "The text, `…-0123456789ab:5`, parses to another hash12 and an index, with the same models."
+    }
+  ]
+}

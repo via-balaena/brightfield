@@ -1,0 +1,1 @@
+{"op": "id.check-collisions", "vectors": [{"id": "a", "rules": ["id.collision"], "input": {"dictionaries": {"dict_id": "x", "weights_hash": "abababababababababababababababababababababababababababababababab"}}, "expected": {"outcome": "accept"}}]}

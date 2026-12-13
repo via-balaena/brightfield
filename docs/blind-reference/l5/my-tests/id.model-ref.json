@@ -1,0 +1,268 @@
+{
+  "op": "id.model-ref",
+  "inputs": [
+    {
+      "kind": "hub",
+      "repo": "google/gemma-2-2b",
+      "revision": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+      "alias": null
+    },
+    {
+      "kind": "hub",
+      "repo": "HuggingFaceTB/SmolLM2-135M",
+      "revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "alias": null
+    },
+    {
+      "kind": "hub",
+      "repo": "Model_v1\ud83d\ude00x",
+      "revision": "0000000000000000000000000000000000000000",
+      "alias": null
+    },
+    {
+      "kind": "hub",
+      "repo": "a/b/c/My.Model_",
+      "revision": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+      "alias": null
+    },
+    {
+      "kind": "hub",
+      "repo": "org/\u212amodel",
+      "revision": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+      "alias": null
+    },
+    {
+      "kind": "hub",
+      "repo": "org/\u0130",
+      "revision": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+      "alias": null
+    },
+    {
+      "kind": "hub",
+      "repo": "org/_hidden",
+      "revision": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+      "alias": "custom-alias"
+    },
+    {
+      "kind": "hub",
+      "repo": "",
+      "revision": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+      "alias": "0"
+    },
+    {
+      "kind": "hub",
+      "repo": "google/gemma-2-2b",
+      "revision": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+      "alias": ""
+    },
+    {
+      "kind": "hub",
+      "repo": "google/gemma-2-2b",
+      "revision": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+      "alias": "gemma\n"
+    },
+    {
+      "kind": "hub",
+      "repo": "google/gemma-2-2b",
+      "revision": "a1b2c3d",
+      "alias": null
+    },
+    {
+      "kind": "hub",
+      "repo": "google/gemma-2-2b",
+      "revision": "A1B2C3D4E5F60718293A4B5C6D7E8F9012345678",
+      "alias": null
+    },
+    {
+      "kind": "local",
+      "name": "my-local.0",
+      "local_weights_hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    {
+      "kind": "local",
+      "name": "-bad",
+      "local_weights_hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    {
+      "kind": "local",
+      "name": "my-local",
+      "local_weights_hash": "xyz"
+    },
+    {
+      "kind": "planted",
+      "package": "planted-v1@1.0",
+      "case_id": "case-1",
+      "model": "sham",
+      "local_weights_hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    {
+      "kind": "planted",
+      "package": "planted-v1@1.0",
+      "case_id": "case-1",
+      "model": "c",
+      "local_weights_hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    {
+      "kind": "planted",
+      "package": "planted-v1@1.4294967296",
+      "case_id": "case-1",
+      "model": "a",
+      "local_weights_hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    {
+      "kind": "planted",
+      "package": "planted-v1@01.0",
+      "case_id": "case-1",
+      "model": "b",
+      "local_weights_hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    {
+      "kind": "synthetic",
+      "package": "toy-v0@0.0",
+      "case_id": "c0",
+      "generator_hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    {
+      "kind": "synthetic",
+      "package": "toy-v0@0.0",
+      "case_id": "Case0",
+      "generator_hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    {
+      "kind": "other",
+      "name": "m",
+      "local_weights_hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    {
+      "kind": "hub",
+      "repo": "org/m",
+      "revision": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
+    },
+    {
+      "kind": "synthetic",
+      "package": "toy-v0@0.0",
+      "case_id": "c0",
+      "generator_hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "extra": 1
+    }
+  ],
+  "expected": [
+    {
+      "outcome": "accept",
+      "model_ref": "gemma-2-2b@a1b2c3d",
+      "model_short": "gemma-2-2b",
+      "rev7": "a1b2c3d",
+      "model_repo": "google/gemma-2-2b",
+      "model_revision": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
+    },
+    {
+      "outcome": "accept",
+      "model_ref": "smollm2-135m@0123456",
+      "model_short": "smollm2-135m",
+      "rev7": "0123456",
+      "model_repo": "HuggingFaceTB/SmolLM2-135M",
+      "model_revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    {
+      "outcome": "accept",
+      "model_ref": "model-v1-x@0000000",
+      "model_short": "model-v1-x",
+      "rev7": "0000000",
+      "model_repo": "Model_v1\ud83d\ude00x",
+      "model_revision": "0000000000000000000000000000000000000000"
+    },
+    {
+      "outcome": "accept",
+      "model_ref": "my.model-@a1b2c3d",
+      "model_short": "my.model-",
+      "rev7": "a1b2c3d",
+      "model_repo": "a/b/c/My.Model_",
+      "model_revision": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "accept",
+      "model_ref": "custom-alias@a1b2c3d",
+      "model_short": "custom-alias",
+      "rev7": "a1b2c3d",
+      "model_repo": "org/_hidden",
+      "model_revision": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
+    },
+    {
+      "outcome": "accept",
+      "model_ref": "0@a1b2c3d",
+      "model_short": "0",
+      "rev7": "a1b2c3d",
+      "model_repo": "",
+      "model_revision": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "accept",
+      "model_ref": "my-local.0@0123456",
+      "model_short": "my-local.0",
+      "rev7": "0123456",
+      "model_repo": "local:my-local.0",
+      "model_revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "outcome": "accept",
+      "model_ref": "case-1-sham@0123456",
+      "model_short": "case-1-sham",
+      "rev7": "0123456",
+      "model_repo": "bench:planted-v1@1.0/case-1/sham",
+      "model_revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "accept",
+      "model_ref": "c0@0123456",
+      "model_short": "c0",
+      "rev7": "0123456",
+      "model_repo": "bench:toy-v0@0.0/c0",
+      "model_revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    }
+  ]
+}

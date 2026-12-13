@@ -1,0 +1,86 @@
+{
+  "op": "id.resolve-short",
+  "inputs": [
+    {
+      "binding": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0",
+      "text": ":0"
+    },
+    {
+      "binding": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0",
+      "text": ":16383"
+    },
+    {
+      "binding": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0",
+      "text": ":16384"
+    },
+    {
+      "binding": null,
+      "text": ":0"
+    },
+    {
+      "binding": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0",
+      "text": ":01"
+    },
+    {
+      "binding": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0",
+      "text": "0"
+    },
+    {
+      "binding": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0",
+      "text": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0:0"
+    },
+    {
+      "binding": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0:0",
+      "text": ":1"
+    },
+    {
+      "binding": "m@0123456/0.resid_post/gated-1k-s0-h5-0123456789ab",
+      "text": ":0"
+    },
+    {
+      "binding": "not-a-ref",
+      "text": ":0"
+    },
+    {
+      "binding": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0",
+      "text": 0
+    }
+  ],
+  "expected": [
+    {
+      "outcome": "accept",
+      "feature": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0:0"
+    },
+    {
+      "outcome": "accept",
+      "feature": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0:16383"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    }
+  ]
+}

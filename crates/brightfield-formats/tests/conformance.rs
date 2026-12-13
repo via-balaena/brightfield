@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use brightfield_formats::comparability;
 use brightfield_formats::dict::{self, EncoderError, HashedTensor, Objective, TensorInfo};
 use brightfield_formats::files::{self, Entry, Kind};
-use brightfield_formats::id::{self, Arch, IdError};
+use brightfield_formats::id::{self, Arch, FeatureParts, IdError, ModelSource};
 use brightfield_formats::json as bf_json;
 use brightfield_formats::provenance;
 use brightfield_formats::synth::{self, ConfigError};
@@ -294,12 +294,19 @@ fn id_parse_feature(input: &Value) -> Value {
                 "arch": f.dict.arch.as_str(),
                 "width": f.dict.width,
                 "seed": f.dict.seed,
+                "hash_scheme": f.dict.scheme,
                 "hash12": f.dict.hash12,
                 "index": f.index,
             })
         }
-        Err(IdError::Malformed(_)) => json!({"outcome": "reject", "reason": "malformed"}),
-        Err(IdError::Unsupported(_)) => json!({"outcome": "reject", "reason": "unsupported"}),
+        Err(e) => id_reject(&e),
+    }
+}
+
+fn id_reject(e: &IdError) -> Value {
+    match e {
+        IdError::Malformed(_) => json!({"outcome": "reject", "reason": "malformed"}),
+        IdError::Unsupported(_) => json!({"outcome": "reject", "reason": "unsupported"}),
     }
 }
 
@@ -336,6 +343,237 @@ fn id_parse_package_ref(input: &Value) -> Value {
 
 /// The largest integer in JSON, 2^53 − 1 (rule `json.integer`).
 const MAX_INTEGER: u64 = (1 << 53) - 1;
+
+fn is_hash(v: &Value) -> bool {
+    v.as_str()
+        .is_some_and(|s| s.len() == 64 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')))
+}
+
+fn up_to_max(v: &Value) -> Option<u64> {
+    v.as_u64().filter(|n| *n <= MAX_INTEGER)
+}
+
+/// Valid input for `id.model-ref` (§B.4.1): `kind` and exactly the keys of that kind.
+fn model_ref_input(input: &Value) -> Result<(), Invalid> {
+    let keys: &[&str] = match input["kind"].as_str() {
+        Some("hub") => &["kind", "repo", "revision", "alias"],
+        Some("local") => &["kind", "name", "local_weights_hash"],
+        Some("planted") => &["kind", "package", "case_id", "model", "local_weights_hash"],
+        Some("synthetic") => &["kind", "package", "case_id", "generator_hash"],
+        _ => return bad_input("kind must be hub, local, planted or synthetic"),
+    };
+    let o = exact_keys(input, keys)?;
+    for (k, v) in o {
+        let ok = match k.as_str() {
+            "local_weights_hash" | "generator_hash" => is_hash(v),
+            "alias" => v.is_null() || v.is_string(),
+            _ => v.is_string(),
+        };
+        if !ok {
+            return bad_input(&format!("{k} has the wrong form"));
+        }
+    }
+    Ok(())
+}
+
+/// Operation `id.model-ref` (§B.4.1).
+fn id_model_ref(input: &Value) -> Value {
+    let s = |k: &str| input[k].as_str().unwrap();
+    let source = match s("kind") {
+        "hub" => ModelSource::Hub {
+            repo: s("repo"),
+            revision: s("revision"),
+            alias: input["alias"].as_str(),
+        },
+        "local" => ModelSource::Local {
+            name: s("name"),
+            local_weights_hash: s("local_weights_hash"),
+        },
+        "planted" => ModelSource::Planted {
+            package: s("package"),
+            case_id: s("case_id"),
+            model: s("model"),
+            local_weights_hash: s("local_weights_hash"),
+        },
+        _ => ModelSource::Synthetic {
+            package: s("package"),
+            case_id: s("case_id"),
+            generator_hash: s("generator_hash"),
+        },
+    };
+    match id::model_identity(&source) {
+        Some(m) => json!({
+            "outcome": "accept",
+            "model_ref": m.model_ref.to_string(),
+            "model_short": m.model_ref.model_short,
+            "rev7": m.model_ref.rev7,
+            "model_repo": m.model_repo,
+            "model_revision": m.model_revision,
+        }),
+        None => reject(),
+    }
+}
+
+/// Valid input for `id.dict-id` (§B.4.2).
+fn dict_id_input(input: &Value) -> Result<(), Invalid> {
+    let o = exact_keys(input, &["arch", "width", "seed", "weights_hash"])?;
+    let ok = o["arch"].as_str().and_then(Arch::from_name).is_some()
+        && count(&o["width"]).is_some()
+        && up_to_max(&o["seed"]).is_some()
+        && is_hash(&o["weights_hash"]);
+    if ok {
+        Ok(())
+    } else {
+        bad_input("arch, width, seed or weights_hash has the wrong form")
+    }
+}
+
+/// Operation `id.dict-id` (§B.4.2).
+fn id_dict_id(input: &Value) -> Value {
+    let dict = id::dict_id(
+        Arch::from_name(input["arch"].as_str().unwrap()).unwrap(),
+        input["width"].as_u64().unwrap(),
+        input["seed"].as_u64().unwrap(),
+        input["weights_hash"].as_str().unwrap(),
+    );
+    json!({"outcome": "accept", "dict_id": dict.to_string()})
+}
+
+/// Valid input for `id.check-collisions` (§B.4.2).
+fn check_collisions_input(input: &Value) -> Result<(), Invalid> {
+    let o = exact_keys(input, &["dictionaries"])?;
+    let ok = o["dictionaries"].as_array().is_some_and(|a| {
+        a.iter().all(|d| {
+            d.as_object().is_some_and(|m| {
+                m.len() == 2
+                    && m.get("dict_id").is_some_and(Value::is_string)
+                    && m.get("weights_hash").is_some_and(is_hash)
+            })
+        })
+    });
+    if ok {
+        Ok(())
+    } else {
+        bad_input("dictionaries must be an array of {dict_id, weights_hash}")
+    }
+}
+
+/// Operation `id.check-collisions` (§B.4.2).
+fn id_check_collisions(input: &Value) -> Value {
+    let pairs: Vec<(&str, &str)> = input["dictionaries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| {
+            (
+                d["dict_id"].as_str().unwrap(),
+                d["weights_hash"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    if id::any_collide(&pairs) {
+        reject()
+    } else {
+        json!({"outcome": "accept"})
+    }
+}
+
+/// Valid input for `id.format-feature` (§B.4.3).
+fn format_feature_input(input: &Value) -> Result<(), Invalid> {
+    let o = exact_keys(
+        input,
+        &[
+            "models",
+            "layer",
+            "hook",
+            "arch",
+            "width",
+            "seed",
+            "hash_scheme",
+            "hash12",
+            "index",
+        ],
+    )?;
+    let models_ok = o["models"].as_array().is_some_and(|a| {
+        a.iter().all(|m| {
+            m.as_object().is_some_and(|m| {
+                m.len() == 2
+                    && m.get("model_short").is_some_and(Value::is_string)
+                    && m.get("rev7").is_some_and(Value::is_string)
+            })
+        })
+    });
+    let ok = models_ok
+        && ["hook", "arch", "hash12"].iter().all(|k| o[*k].is_string())
+        && ["layer", "width", "seed", "hash_scheme"]
+            .iter()
+            .all(|k| up_to_max(&o[*k]).is_some())
+        && (o["index"].is_null() || up_to_max(&o["index"]).is_some());
+    if ok {
+        Ok(())
+    } else {
+        bad_input("a part has the wrong form")
+    }
+}
+
+/// Operation `id.format-feature` (§B.4.3).
+fn id_format_feature(input: &Value) -> Value {
+    let s = |k: &str| input[k].as_str().unwrap().to_owned();
+    let n = |k: &str| input[k].as_u64().unwrap();
+    let parts = FeatureParts {
+        models: input["models"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|m| {
+                (
+                    m["model_short"].as_str().unwrap().to_owned(),
+                    m["rev7"].as_str().unwrap().to_owned(),
+                )
+            })
+            .collect(),
+        layer: n("layer"),
+        hook: s("hook"),
+        arch: s("arch"),
+        width: n("width"),
+        seed: n("seed"),
+        scheme: n("hash_scheme"),
+        hash12: s("hash12"),
+        index: input["index"].as_u64(),
+    };
+    match id::format_feature(&parts) {
+        Ok(text) => json!({"outcome": "accept", "text": text}),
+        Err(e) => id_reject(&e),
+    }
+}
+
+/// Valid input for `id.resolve-short` (§B.4.3): `binding` is null or a dictionary reference
+/// that `id.parse-feature` accepts.
+fn resolve_short_input(input: &Value) -> Result<(), Invalid> {
+    let o = exact_keys(input, &["binding", "text"])?;
+    let binding_ok = match &o["binding"] {
+        Value::Null => true,
+        Value::String(b) => id::parse_feature(b).is_ok_and(|f| f.index.is_none()),
+        _ => false,
+    };
+    if binding_ok && o["text"].is_string() {
+        Ok(())
+    } else {
+        bad_input("binding must be null or an accepted dictionary reference, text a string")
+    }
+}
+
+/// Operation `id.resolve-short` (§B.4.3).
+fn id_resolve_short(input: &Value) -> Value {
+    let Some(binding) = input["binding"].as_str() else {
+        return reject();
+    };
+    let binding = id::parse_feature(binding).unwrap();
+    match id::resolve_short(&binding, input["text"].as_str().unwrap()) {
+        Some(f) => json!({"outcome": "accept", "feature": f.to_string()}),
+        None => reject(),
+    }
+}
 
 fn bad_input<T>(m: &str) -> Result<T, Invalid> {
     Err(("input", m.to_owned()))
@@ -821,6 +1059,11 @@ fn operation(op: &str) -> Option<Operation> {
         "id.model-short" => Some((repo_input, id_model_short)),
         "id.rev7" => Some((revision_input, id_rev7)),
         "id.parse-package-ref" => Some((text_input, id_parse_package_ref)),
+        "id.model-ref" => Some((model_ref_input, id_model_ref)),
+        "id.dict-id" => Some((dict_id_input, id_dict_id)),
+        "id.check-collisions" => Some((check_collisions_input, id_check_collisions)),
+        "id.format-feature" => Some((format_feature_input, id_format_feature)),
+        "id.resolve-short" => Some((resolve_short_input, id_resolve_short)),
         "dict.check-tensors" => Some((check_tensors_input, dict_check_tensors)),
         "dict.check-encoder" => Some((check_encoder_input, dict_check_encoder)),
         "dict.weights-hash" => Some((weights_hash_input, dict_weights_hash)),

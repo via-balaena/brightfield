@@ -1,0 +1,283 @@
+{
+  "op": "id.resolve-short",
+  "vectors": [
+    {
+      "id": "index-zero",
+      "rules": [
+        "id.short-form"
+      ],
+      "input": {
+        "binding": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0",
+        "text": ":0"
+      },
+      "expected": {
+        "feature": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0:0",
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "spec-example",
+      "rules": [
+        "id.short-form"
+      ],
+      "input": {
+        "binding": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0",
+        "text": ":4821"
+      },
+      "expected": {
+        "feature": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0:4821",
+        "outcome": "accept"
+      },
+      "note": "§B.4.3's single-model example as a short form."
+    },
+    {
+      "id": "last-index-of-a-k-width",
+      "rules": [
+        "id.short-form"
+      ],
+      "input": {
+        "binding": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0",
+        "text": ":16383"
+      },
+      "expected": {
+        "feature": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0:16383",
+        "outcome": "accept"
+      },
+      "note": "16k is 16,384 features, so 16,383 is the last index."
+    },
+    {
+      "id": "index-equal-to-k-width",
+      "rules": [
+        "id.short-form"
+      ],
+      "input": {
+        "binding": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0",
+        "text": ":16384"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "index-above-n-of-k",
+      "rules": [
+        "id.short-form"
+      ],
+      "input": {
+        "binding": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0",
+        "text": ":17"
+      },
+      "expected": {
+        "feature": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0:17",
+        "outcome": "accept"
+      },
+      "note": "The width is 16,384, not 16."
+    },
+    {
+      "id": "last-index",
+      "rules": [
+        "id.short-form"
+      ],
+      "input": {
+        "binding": "m@1234567/0.resid_post/relu-1000-s0-h5-0123456789ab",
+        "text": ":999"
+      },
+      "expected": {
+        "feature": "m@1234567/0.resid_post/relu-1000-s0-h5-0123456789ab:999",
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "index-equal-to-width",
+      "rules": [
+        "id.short-form"
+      ],
+      "input": {
+        "binding": "m@1234567/0.resid_post/relu-1000-s0-h5-0123456789ab",
+        "text": ":1000"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "two-model-binding",
+      "rules": [
+        "id.short-form"
+      ],
+      "input": {
+        "binding": "smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s42-h5-956d8a7ef168",
+        "text": ":17"
+      },
+      "expected": {
+        "feature": "smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s42-h5-956d8a7ef168:17",
+        "outcome": "accept"
+      },
+      "note": "§B.4.3's two-model example as a short form."
+    },
+    {
+      "id": "no-binding",
+      "rules": [
+        "id.short-form"
+      ],
+      "input": {
+        "binding": null,
+        "text": ":0"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "A short form is malformed in a field with no binding."
+    },
+    {
+      "id": "leading-zero",
+      "rules": [
+        "id.short-form",
+        "id.number"
+      ],
+      "input": {
+        "binding": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0",
+        "text": ":0482"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "sign",
+      "rules": [
+        "id.short-form",
+        "id.number"
+      ],
+      "input": {
+        "binding": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0",
+        "text": ":+1"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "empty-index",
+      "rules": [
+        "id.short-form"
+      ],
+      "input": {
+        "binding": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0",
+        "text": ":"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "no-colon",
+      "rules": [
+        "id.short-form"
+      ],
+      "input": {
+        "binding": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0",
+        "text": "4821"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "full-feature-id",
+      "rules": [
+        "id.short-form"
+      ],
+      "input": {
+        "binding": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0",
+        "text": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0:4821"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "Only a short form resolves; a full feature ID isn't one."
+    },
+    {
+      "id": "trailing-newline",
+      "rules": [
+        "id.short-form"
+      ],
+      "input": {
+        "binding": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0",
+        "text": ":5\n"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "leading-space",
+      "rules": [
+        "id.short-form"
+      ],
+      "input": {
+        "binding": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0",
+        "text": " :5"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "arabic-indic-digit",
+      "rules": [
+        "id.short-form",
+        "id.number"
+      ],
+      "input": {
+        "binding": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0",
+        "text": ":١"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "above-two-to-the-53",
+      "rules": [
+        "id.short-form",
+        "id.number"
+      ],
+      "input": {
+        "binding": "m@1234567/0.resid_post/relu-9007199254740991-s0-h5-0123456789ab",
+        "text": ":9007199254740992"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "largest-index",
+      "rules": [
+        "id.short-form",
+        "id.number"
+      ],
+      "input": {
+        "binding": "m@1234567/0.resid_post/relu-9007199254740991-s0-h5-0123456789ab",
+        "text": ":9007199254740990"
+      },
+      "expected": {
+        "feature": "m@1234567/0.resid_post/relu-9007199254740991-s0-h5-0123456789ab:9007199254740990",
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "two-colons",
+      "rules": [
+        "id.short-form"
+      ],
+      "input": {
+        "binding": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0",
+        "text": "::5"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    }
+  ]
+}

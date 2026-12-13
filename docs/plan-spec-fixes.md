@@ -89,7 +89,7 @@ Where everything else lives:
   - An `xtask` check that every example ID in SPEC.md is computed from a fixture.
 
 ### L6 — Manifest, provenance, comparability, corpus/document/position semantics
-- **Findings:** P2a-17, P1-9 with N7, P1-19, P1-10a, P1-13a, N8 applied, P0-13b, P2a-9, A-4, P0-11 (bench kinds stay provisional until L12), P0-12b, P1-21, C-7's secrets policy, and what a reader does with a `hash_scheme` it doesn't implement (decided with P2a-9). The `--shared-prefix` boundary that L1 changed in §6.5.1 (after A-2's measurement) gets its vectors here, with the per-document gate.
+- **Findings:** P2a-17, P1-9 with N7, P1-19, P1-10a, P1-13a, N8 applied, P0-13b, P2a-9, A-4, P0-11 (bench kinds stay provisional until L12), P0-12b, P1-21, C-7's secrets policy, and what a reader does with a `hash_scheme` it doesn't implement, in a manifest or in an ID's scheme part (decided with P2a-9). The `--shared-prefix` boundary that L1 changed in §6.5.1 (after A-2's measurement) gets its vectors here, with the per-document gate.
 - **Target models:** P1-9 and N7 are decided for contexts of up to 1,048,576 tokens (Ripple-65B Preview's card).
 - **Referents:**
   - Manifest JSON Schemas.
@@ -140,6 +140,7 @@ Where everything else lives:
 - **L10 — Phase 2a statistics.**
   - Findings: P2a-2, P2a-3, P2a-4, P2a-15, P2a-20, P2a-21, P2a-10b, P2a-7b. P1-6b's question was removed at L3 by P1-6a's decision: a dictionary holds no input normalization.
   - A rule L1 changed, which gets its ID and vectors here: flag `A` uses ≥ (P2a-18).
+  - §B.11.3's examples use short forms, which FVF 0.11 doesn't allow (L5's review, G6). P2a-7b's bindings make them valid, or the examples change.
   - Questions: S1–S3, S23, U3, U4.
   - Then review checkpoint 2 (before Phase 2b).
 - **L11 — Phase 2b statistics.**

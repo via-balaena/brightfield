@@ -1,0 +1,1 @@
+{"op": "id.format-feature", "vectors": [{"id": "a", "rules": ["id.hash12"], "input": {"models": [{"model_short": "m", "rev7": "1234567"}], "layer": 0, "hook": "resid_post", "arch": "relu", "width": 1024, "seed": 0, "hash_scheme": 5, "hash12": 123456789012, "index": 0}, "expected": {"outcome": "accept"}}]}

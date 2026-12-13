@@ -1,0 +1,1 @@
+{"op": "id.model-ref", "vectors": [{"id": "a", "rules": ["id.model-ref"], "input": {"kind": "hub", "repo": "google/gemma-2-2b", "revision": "a1b2c3d000000000000000000000000000000000"}, "expected": {"outcome": "accept"}}]}

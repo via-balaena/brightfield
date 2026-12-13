@@ -14,7 +14,7 @@ The open questions of `goodhart-gate` (GQ-numbered) are in `crates/goodhart-gate
 - **N1. Who computes the expected values in conformance vectors?**
   Decided 2026-12-09: `brightfield-formats` and an independent Python reference in `scripts/conformance/`. A vector counts only when both agree. Recorded in CLAUDE.md (decision 2) and SPEC.md §5.4; the first vectors arrived in L1 (`formats/testdata/`).
 - **N3. May dictionary and feature IDs change before formats 1.0?**
-  Decided 2026-12-09: yes. IDs record a hash-scheme version, and a pre-1.0 formats bump may change them, with vectors updated in the same PR. Stable from 1.0. Recorded in CLAUDE.md (decision 5). L1 records the scheme version in every manifest (`hash_scheme`, rule `version.hash-scheme-recorded`); the ID strings record it from L5. L2's dictionary-ID grammar (§B.4.2) doesn't hold it yet; L5 adds it, under a new rule ID (§B.13). The owner confirmed on 2026-12-09 that decision 5 means the ID strings.
+  Decided 2026-12-09: yes. IDs record a hash-scheme version, and a pre-1.0 formats bump may change them, with vectors updated in the same PR. Stable from 1.0. Recorded in CLAUDE.md (decision 5). L1 records the scheme version in every manifest (`hash_scheme`, rule `version.hash-scheme-recorded`); the ID strings record it from L5. L2's dictionary-ID grammar (§B.4.2) didn't hold it; L5 adds it, under a new rule ID (§B.13): rule `id.dict-id-with-scheme`, in the form the owner chose at L5 (below). The owner confirmed on 2026-12-09 that decision 5 means the ID strings.
 - **N2. How are rules named, so a script can link every normative rule to its vectors?**
   Decided 2026-12-09: semantic slugs, such as `version.syntax`, written next to the rule. Recorded in SPEC.md §B.13; checked by `cargo xtask trace`.
 - **P0-15. When the spec text and a conformance vector disagree, which wins?**
@@ -108,6 +108,7 @@ The open questions of `goodhart-gate` (GQ-numbered) are in `crates/goodhart-gate
   - `<model>` is the name of the model's directory in `models/`, which is a name (rule `id.name`), and `model_short` is `<case_id>-<model>`.
   - The recipe is recorded in the package manifest's `provenance` (§B.7).
   - P3-12a stays open with the rule (Left open by L4). L7's repeatability measurement can reopen N9 (Expected revisits).
+  Changed in L5 (SPEC v0.25): the directories are named `a`, `b` and `sham` (the owner's decision below). Claude's, in the same version: the rule no longer says where the recipe is recorded, since §B.7 has no field for it, and that question is now with T2; since the rule's requirement changed, its ID did too: `id.planted-case-models` (§B.13).
 - **N10. How are directory inputs (stores, corpora) hashed, given that manifests contain `created`?**
   Decided 2026-12-12 (owner), the option "Data files, not manifest": "Hash the directory's files except manifest.json, the same way as the local weights hash (sorted paths, lengths, bytes). The writer records the value in its manifest; whoever reads the directory copies it and can recompute it. Inputs that have their own ID keep it: dictionaries their weights hash, models their revision."
   Claude's details, in SPEC v0.24 (§B.5, §B.7 and §B.9, rules `output.content-hash`, `provenance.input-hash` and `comparability.corpus-hash`):
@@ -116,6 +117,25 @@ The open questions of `goodhart-gate` (GQ-numbered) are in `crates/goodhart-gate
   - A link counts as the file it resolves to; a link to a directory, a link that resolves to nothing (its target doesn't exist or can't be reached), or an entry that is neither a file nor a directory is refused. There is no hash when a file can't be read, or when a directory under it that isn't left out can't be listed.
   - The manifest field is `content_hash`, in directory formats only. A single file is recorded by its SHA-256.
   - With P0-12a: `config_hash` is the SHA-256 of the canonical JSON of the run's settings, an object; which settings each command records is defined with the command. The settings aren't a hashed object: rule `json.hashed-object` names two, the `encoder` and `generator.json`.
+- **L5's decisions (2026-12-12).** The owner decided the four entries below at the start of L5, each by choosing the option Claude recommended in one dialog. The option texts are Claude's, quoted as the owner saw them.
+- **N3, its second half. Where in the ID strings is the hash-scheme version written?**
+  Decided 2026-12-12 (owner), the option "Part of the dict ID": "`<arch>-<width>-s<seed>-h<scheme>-<hash12>`, e.g. `topk-16k-s42-h5-3f9a1c08b2d4`. Feature IDs and dictionary references carry it inside their dictionary ID. It also names the scheme of a local, planted or synthetic model's rev7 in the same ID. A model reference on its own has no mark: its file's manifest records hash_scheme, and a Hub rev7 doesn't depend on the scheme."
+  Claude's details, in SPEC v0.25 (§B.4.2, rules `id.dict-id-with-scheme` and `id.scheme-mark`):
+  - The hash scheme goes from 4 to 5, since the ID strings change.
+  - Operation `id.parse-feature` accepts any scheme number and gives it as `hash_scheme`. What a reader does with a scheme it doesn't implement is left to L6, where it is decided with P2a-9 for a manifest's `hash_scheme` (Left open by L5).
+  - The option's example hash is the one P0-19 found used for two dictionaries. SPEC's examples are now computed from fixtures (`formats/spec-examples.json`, checked by `cargo xtask examples`).
+- **§B.12.1. May a case's `models/` give a model by reference?**
+  Decided 2026-12-12 (owner), the option "Only shipped models": "Drop 'or a reference' for now: every model of a planted-diff case ships as a local model directory. Tiny models (2–4 layers) are small enough to ship. Cases that share one A each ship a copy, with the same model_revision. A case built on a Hub model (§10.3's later fine-tuned language models) gets a by-reference form when it is planned, recorded as an open question for L12."
+  "Small enough to ship" is Claude's judgment, not a measurement. Claude's detail: the tree's comment drops the reference for every case type, not only planted-diff cases (Left open by L5).
+- **N9's names. How are a planted case's models named, so that no two models share a `model_short`?**
+  Decided 2026-12-12 (owner), the option "Fixed: a, b, sham": "A planted-diff case's models/ holds exactly `a`, `b` and `sham` (§10.3's A, B and B′). Then no two models share a model_short, case.json needs no list of names, and model_repo reads e.g. `bench:planted-v1@1.0/<case_id>/sham`."
+- **N1 for L5. Who writes the Python reference for L5's operations?**
+  Decided 2026-12-12 (owner), the option "Gemini route again": "I prepare a folder outside the repo with BRIEF.md and the Appendix B text, and you run Gemini 4 Carbon (High) in Antigravity on it, as in L3 and L4. Readings first, then code. I then run the counts chosen in advance and merge its file into check.py."
+- **L5's other choices (Claude's, 2026-12-12).** Claude listed these to the owner before the dialog; they aren't the owner's decisions.
+  - P2a-8: an FVF header and a map's `fq_replicate` (§B.6.1) name a dictionary another file holds by its dictionary reference (rule `id.dict-ref-across-files`), so FVF goes to 0.11.
+  - P0-18: two dictionaries collide when their IDs are the same and their weights hashes differ, and a program that has read both hashes, among one command's inputs or in one file or directory, stops with an error (rule `id.collision`). Its scope has no vector yet (Left open by L5).
+  - P2a-7a: a short form stands for a feature of the dictionary the format binds to its field, and is malformed in a field with none (rule `id.short-form`). FVF binds no dictionary yet; P2a-7b binds them in L10.
+  - A synthetic model's `model_repo` is `bench:<package>@<version>/<case_id>`, and its `model_revision` its generator hash (rule `id.synthetic-model`), following N9's form for planted models.
 - **Cy1–Cy4**, four of the dependency analysis's cycles, are resolved by the order of `docs/plan-spec-fixes.md`, not yet by referents:
   - Cy1 by stating the short-form rule abstractly in L5 and binding it to FVF fields in L10 (P2a-7b);
   - Cy2 by N3 above together with N4 (L3);
@@ -165,6 +185,7 @@ Spec v0.18 (§3) says Brightfield is built for large open-weight models such as 
 - **T2.** A release can be a base model, a post-training of one, a quantization of either, or the next generation of an earlier model, and one release can be several of these: Flint's NVFP4 model was trained with its 16-bit model as teacher. Does provenance record that ancestry, and from what source (a model card's metadata, or the user)? This is not §6.5.1's "fine-tune lineage", which is a structural requirement for diffing.
   - Settled by: the owner's decision, then provenance vectors.
   - When: L6.
+  - From L5 (Claude's): N9's option puts a planted model's recipe in provenance, and §B.7 has no field for it. Rule `id.planted-case-models`, which replaced `id.planted-model`, no longer says where it goes; it is decided with T2, since a planted B and B′ are continued training of A.
 - **T3.** Flint and Ripple-65B Preview are released in NVFP4 as well as BF16. §13 says quantized capture changes activations and is never mixed with unquantized results, and §B.9 marks outputs whose `quantization` differs. Is a model run at the precision it was released in its own model, with its own identity, or a quantized capture of its 16-bit version? Whether the schemas need a dtype name for NVFP4 follows.
   - Settled by: the owner's decision, then comparability vectors.
   - When: L6. Its effect on dtype names was settled in L3: no content L3 hashes names a model's precision, so no NVFP4 name is added (Decided, above).
@@ -310,14 +331,36 @@ SPEC v0.23 (§11) makes Phase 3's go/no-go a hard gate and adds review checkpoin
 - **P0-4b (L4). Tensor elements are hashed in row-major order (rule `dict.weights-hash`), but no vector can test it: operation `dict.weights-hash` takes each tensor's data as bytes, already in an order.**
   - Settled by: a test of the code that writes a dictionary, which hashes one whose tensor is held transposed in memory and compares the hash with the one recomputed from the written file.
   - When: Phase 1 (L9), when that code is written.
-- **Identifiers that L5 composes (L4's two reviews).** None of these has a vector yet; rule `id.planted-model` is pending.
-  - P3-12a: under the rule, a planted model's ID doesn't depend on its package regenerating exactly (N9, above).
-  - `<case_id>-<model>` can give two models one `model_short`, since a name may hold `-`: case `a` with model `b-c`, and case `a-b` with model `c`.
-  - §B.12.1 lets `models/` give a model by reference, and the rule says each planted model is a local model directory.
-  - The rule records how the models were trained in the package manifest's `provenance`, and §B.7 has no field for it.
-  - A synthetic model's `model_repo` and `model_revision`: §B.9 refers to §B.4.1 for them, and §B.4.1 gives a synthetic model only `model_short` and `rev7`.
-  - Settled by: rules and their vectors.
-  - When: L5.
+- **Identifiers that L5 composes (L4's two reviews).** Settled in L5 (SPEC v0.25), except where the training is recorded:
+  - P3-12a: rule `id.planted-case-models`, which replaced `id.planted-model`, has vectors (`formats/testdata/id/model-ref.json`, the `planted-` vectors), and a planted model's `model_revision` is its shipped weights' hash.
+  - The `model_short` collision between two planted models: a case's models are `a`, `b` and `sham` (L5's decisions, above); vector `planted-model-with-hyphen`. Other models can still share one (Left open by L5).
+  - A model by reference: `models/` holds local model directories only (L5's decisions, above).
+  - Where the training is recorded: with T2, in L6.
+  - A synthetic model's `model_repo` and `model_revision`: rule `id.synthetic-model`, the `synthetic` vectors of `formats/testdata/id/model-ref.json`.
+
+## Left open by L5
+
+- **Rule `id.dict-ref-across-files` (P2a-8) has no vector.** Its vectors would validate the dictionaries FVF headers and map manifests name.
+  - Settled by: vectors over FVF headers and map manifests (`formats/pending.json` lists the rule).
+  - When: L6 for map manifests, L10 for FVF headers.
+- **What a reader does with an ID whose hash scheme it doesn't implement.** Operation `id.parse-feature` gives the scheme's number and accepts any. Nor does rule `id.scheme-mark` say whether a writer recomputes a model's `rev7` under its own scheme or copies one computed under an older scheme.
+  - Settled by: a decision, made with the one for a manifest's `hash_scheme` (with P2a-9), and its vectors.
+  - When: L6.
+- **A case built on a Hub model.** The owner's L5 option gives such a case a by-reference form when it is planned.
+  - Settled by: the owner's decision when the case is planned, then vectors.
+  - When: L12, with `planted-v1`.
+- **A feature-recovery or circuit case's models.** §B.12.1 gives every case's models as local model directories. Rule `id.planted-case-models` derives a planted-difference case's `model_short` and `model_repo` from its package and case; no rule does so for other cases.
+  - Settled by: a rule and its vectors.
+  - When: L12 for feature-recovery cases, L13 for Phase 4's circuit cases.
+- **P0-18's scope (rule `id.collision`).** What counts as one command's inputs, or one file or directory, has no vector: no code reads dictionary files yet.
+  - Settled by: tests of the commands that read two dictionaries, `brightfield validate` and seed-replicate matching, each given two that collide.
+  - When: Phase 1 (L9), when those commands are written.
+- **What a planted case's `models/` may hold.** Rule `id.planted-case-models` gives a case three models, `a`, `b` and `sham`; no vector says whether all three are required, or whether other entries are allowed beside them, since nothing reads `models/` yet.
+  - Settled by: vectors over case directories, with the package reader.
+  - When: L12, with `planted-v1`.
+- **Two models of different cases can share a `model_short`.** A synthetic case `c-a` and a planted case `c`'s model `a` both have `model_short` `c-a`, and so do two packages' planted cases with one case ID (§B.4.1). The owner's L5 option says no two models share one, which holds among one package's planted models. Whether a shared `model_short` matters isn't stated.
+  - Settled by: the owner's decision, then vectors.
+  - When: L12, with `planted-v1`.
 
 ## Expected revisits
 

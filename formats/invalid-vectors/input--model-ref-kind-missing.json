@@ -1,0 +1,1 @@
+{"op": "id.model-ref", "vectors": [{"id": "a", "rules": ["id.model-ref"], "input": {"name": "m", "local_weights_hash": "abababababababababababababababababababababababababababababababab"}, "expected": {"outcome": "accept"}}]}

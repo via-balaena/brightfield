@@ -1,13 +1,17 @@
 //! Identifiers: SPEC.md Appendix B §B.4. Names, numbers, model references, dictionary IDs,
-//! sites, feature IDs and truth-set package references.
+//! sites, feature IDs, short forms and truth-set package references.
 //!
 //! Every string a reader accepts is the one way to write its value, so `Display` gives back
 //! the string that was parsed.
 
+use std::collections::HashMap;
 use std::fmt;
 
 use crate::json::MAX_INTEGER;
 use crate::version::FormatVersion;
+
+/// The version of the hash scheme this crate computes hashes and identifiers with (§B.2).
+pub const HASH_SCHEME: u64 = 5;
 
 /// Why an identifier is refused (§B.4).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -156,12 +160,14 @@ pub struct Site {
     pub hook: Hook,
 }
 
-/// `<arch>-<width>-s<seed>-<hash12>` (rule `id.dict-id`).
+/// `<arch>-<width>-s<seed>-h<scheme>-<hash12>` (rule `id.dict-id-with-scheme`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DictId {
     pub arch: Arch,
     pub width: u64,
     pub seed: u64,
+    /// The hash scheme its hashes were computed with (rule `id.scheme-mark`).
+    pub scheme: u64,
     pub hash12: String,
 }
 
@@ -169,13 +175,36 @@ impl fmt::Display for DictId {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{}-{}-s{}-{}",
+            "{}-{}-s{}-h{}-{}",
             self.arch.as_str(),
             format_width(self.width),
             self.seed,
+            self.scheme,
             self.hash12
         )
     }
+}
+
+/// Operation `id.dict-id`: the dictionary ID of a dictionary whose weights hash, as 64 lowercase
+/// hex characters, is `weights_hash`, written with this crate's hash scheme. `hash12` is its first
+/// 12 characters (rule `id.hash12`).
+pub fn dict_id(arch: Arch, width: u64, seed: u64, weights_hash: &str) -> DictId {
+    DictId {
+        arch,
+        width,
+        seed,
+        scheme: HASH_SCHEME,
+        hash12: weights_hash[..12].to_owned(),
+    }
+}
+
+/// Rule `id.collision`: whether two of `dictionaries`, each a dictionary ID and a weights hash,
+/// have the same dictionary ID and different weights hashes. The IDs are compared as strings.
+pub fn any_collide(dictionaries: &[(&str, &str)]) -> bool {
+    let mut seen: HashMap<&str, &str> = HashMap::new();
+    dictionaries
+        .iter()
+        .any(|&(id, hash)| *seen.entry(id).or_insert(hash) != hash)
 }
 
 /// A feature ID, or a dictionary reference when `index` is `None` (rule `id.feature`).
@@ -239,6 +268,7 @@ struct Raw {
     arch: String,
     width: u64,
     seed: u64,
+    scheme: u64,
     hash12: String,
     index: Option<u64>,
 }
@@ -309,8 +339,8 @@ fn raw(text: &str) -> Result<Raw, IdError> {
     let site = site(site_text)?;
 
     let parts: Vec<&str> = dict.split('-').collect();
-    let [arch, width, seed, hash12] = parts[..] else {
-        return malformed(format!("dictionary ID {dict:?} doesn't have four parts"));
+    let [arch, width, seed, scheme, hash12] = parts[..] else {
+        return malformed(format!("dictionary ID {dict:?} doesn't have five parts"));
     };
     let mut a = arch.bytes();
     let arch_shape =
@@ -323,6 +353,9 @@ fn raw(text: &str) -> Result<Raw, IdError> {
     };
     let Some(seed) = seed.strip_prefix('s').and_then(number) else {
         return malformed(format!("seed {seed:?}"));
+    };
+    let Some(scheme) = scheme.strip_prefix('h').and_then(number) else {
+        return malformed(format!("hash scheme {scheme:?}"));
     };
     if !is_lower_hex(hash12, 12) {
         return malformed(format!("hash12 {hash12:?}"));
@@ -340,6 +373,7 @@ fn raw(text: &str) -> Result<Raw, IdError> {
         arch: arch.to_owned(),
         width,
         seed,
+        scheme,
         hash12: hash12.to_owned(),
         index,
     })
@@ -366,10 +400,219 @@ pub fn parse_feature(text: &str) -> Result<FeatureId, IdError> {
             arch,
             width: raw.width,
             seed: raw.seed,
+            scheme: raw.scheme,
             hash12: raw.hash12,
         },
         index: raw.index,
     })
+}
+
+/// The parts of a feature ID or dictionary reference before they are checked: what operation
+/// `id.format-feature` takes. `arch` and `hook` may be names §B.4 doesn't define.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FeatureParts {
+    /// `(model_short, rev7)` for each model reference.
+    pub models: Vec<(String, String)>,
+    pub layer: u64,
+    pub hook: String,
+    pub arch: String,
+    pub width: u64,
+    pub seed: u64,
+    pub scheme: u64,
+    pub hash12: String,
+    pub index: Option<u64>,
+}
+
+impl FeatureParts {
+    /// The text these parts give: each model reference joined by `~`, then `/<layer>.<hook>/`,
+    /// the dictionary ID, and `:<index>` unless `index` is `None`.
+    pub fn text(&self) -> String {
+        let models: Vec<String> = self
+            .models
+            .iter()
+            .map(|(short, rev7)| format!("{short}@{rev7}"))
+            .collect();
+        let mut text = format!(
+            "{}/{}.{}/{}-{}-s{}-h{}-{}",
+            models.join("~"),
+            self.layer,
+            self.hook,
+            self.arch,
+            format_width(self.width),
+            self.seed,
+            self.scheme,
+            self.hash12
+        );
+        if let Some(index) = self.index {
+            text.push_str(&format!(":{index}"));
+        }
+        text
+    }
+
+    fn of(f: &FeatureId) -> Self {
+        Self {
+            models: f
+                .models
+                .iter()
+                .map(|m| (m.model_short.clone(), m.rev7.clone()))
+                .collect(),
+            layer: f.site.layer,
+            hook: f.site.hook.as_str().to_owned(),
+            arch: f.dict.arch.as_str().to_owned(),
+            width: f.dict.width,
+            seed: f.dict.seed,
+            scheme: f.dict.scheme,
+            hash12: f.dict.hash12.clone(),
+            index: f.index,
+        }
+    }
+}
+
+/// Operation `id.format-feature`: the text `parts` give, when [`parse_feature`] accepts it and
+/// gives back the same parts; the error it gives when it rejects the text; and malformed
+/// otherwise.
+pub fn format_feature(parts: &FeatureParts) -> Result<String, IdError> {
+    let text = parts.text();
+    let parsed = parse_feature(&text)?;
+    if FeatureParts::of(&parsed) == *parts {
+        Ok(text)
+    } else {
+        malformed(format!(
+            "{text:?} doesn't give back the parts it was written from"
+        ))
+    }
+}
+
+/// Rule `id.short-form`: the feature a short form `:<index>` stands for in a field bound to the
+/// dictionary reference `binding`, or `None` when `text` isn't a short form or its index isn't
+/// less than the dictionary's width.
+pub fn resolve_short(binding: &FeatureId, text: &str) -> Option<FeatureId> {
+    let index = number(text.strip_prefix(':')?)?;
+    (index < binding.dict.width).then(|| FeatureId {
+        index: Some(index),
+        ..binding.clone()
+    })
+}
+
+/// The three models of a planted-difference case (rule `id.planted-case-models`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlantedModel {
+    A,
+    B,
+    Sham,
+}
+
+impl PlantedModel {
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::A => "a",
+            Self::B => "b",
+            Self::Sham => "sham",
+        }
+    }
+
+    pub fn from_name(s: &str) -> Option<Self> {
+        [Self::A, Self::B, Self::Sham]
+            .into_iter()
+            .find(|m| m.as_str() == s)
+    }
+}
+
+/// Where a model comes from, with what §B.4.1 builds its identity from.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ModelSource<'a> {
+    Hub {
+        repo: &'a str,
+        revision: &'a str,
+        alias: Option<&'a str>,
+    },
+    /// `local_weights_hash` is 64 lowercase hex characters.
+    Local {
+        name: &'a str,
+        local_weights_hash: &'a str,
+    },
+    /// `local_weights_hash` is 64 lowercase hex characters.
+    Planted {
+        package: &'a str,
+        case_id: &'a str,
+        model: &'a str,
+        local_weights_hash: &'a str,
+    },
+    /// `generator_hash` is 64 lowercase hex characters.
+    Synthetic {
+        package: &'a str,
+        case_id: &'a str,
+        generator_hash: &'a str,
+    },
+}
+
+/// A model's reference and what the comparability key records for it (§B.4.1, §B.9).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ModelIdentity {
+    pub model_ref: ModelRef,
+    pub model_repo: String,
+    pub model_revision: String,
+}
+
+/// Operation `id.model-ref`: a model's identity, or `None` when §B.4.1 refuses it.
+pub fn model_identity(source: &ModelSource<'_>) -> Option<ModelIdentity> {
+    let identity = |model_short: String, revision: &str, model_repo: String| ModelIdentity {
+        model_ref: ModelRef {
+            model_short,
+            rev7: revision[..7].to_owned(),
+        },
+        model_repo,
+        model_revision: revision.to_owned(),
+    };
+    match *source {
+        ModelSource::Hub {
+            repo,
+            revision,
+            alias,
+        } => {
+            let model_short = match alias {
+                Some(alias) => is_name(alias).then(|| alias.to_owned())?,
+                None => model_short_from_repo(repo)?,
+            };
+            rev7_from_revision(revision)?;
+            Some(identity(model_short, revision, repo.to_owned()))
+        }
+        ModelSource::Local {
+            name,
+            local_weights_hash,
+        } => is_name(name)
+            .then(|| identity(name.to_owned(), local_weights_hash, format!("local:{name}"))),
+        ModelSource::Planted {
+            package,
+            case_id,
+            model,
+            local_weights_hash,
+        } => {
+            let package = parse_package_ref(package)?;
+            let model = PlantedModel::from_name(model)?;
+            is_name(case_id).then(|| {
+                identity(
+                    format!("{case_id}-{}", model.as_str()),
+                    local_weights_hash,
+                    format!("bench:{package}/{case_id}/{}", model.as_str()),
+                )
+            })
+        }
+        ModelSource::Synthetic {
+            package,
+            case_id,
+            generator_hash,
+        } => {
+            let package = parse_package_ref(package)?;
+            is_name(case_id).then(|| {
+                identity(
+                    case_id.to_owned(),
+                    generator_hash,
+                    format!("bench:{package}/{case_id}"),
+                )
+            })
+        }
+    }
 }
 
 /// `<package>@<version>` (rule `id.package-ref`).
@@ -411,11 +654,11 @@ mod tests {
 
     #[test]
     fn errors_say_which_part_is_wrong() {
-        let err = parse_feature("m@a1b2c3d/12.resid_post/topk-16384-s42-3f9a1c08b2d4")
+        let err = parse_feature("m@a1b2c3d/12.resid_post/topk-16384-s42-h5-3f9a1c08b2d4")
             .unwrap_err()
             .to_string();
         assert_eq!(err, "malformed identifier: width \"16384\"");
-        let err = parse_feature("m@a1b2c3d/12.mlp_in-12.mlp_out/topk-16k-s42-3f9a1c08b2d4")
+        let err = parse_feature("m@a1b2c3d/12.mlp_in-12.mlp_out/topk-16k-s42-h5-3f9a1c08b2d4")
             .unwrap_err()
             .to_string();
         assert_eq!(

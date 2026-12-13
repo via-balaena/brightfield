@@ -1,6 +1,6 @@
 # Brightfield — Genome-Style Mapping for Neural Networks
 
-**Status:** Draft v0.24 (see §17 changelog)
+**Status:** Draft v0.25 (see §17 changelog)
 **Formats:** normative definitions live in Appendix B, versioned separately (§5.5)
 **Language:** Rust, edition 2024, for everything users run. Python only in `scripts/`, where Rust has no reasonable equivalent (§5.4). Toolchain pinned in `rust-toolchain.toml` (candle-mi currently needs Rust 1.95+)
 **Primary dev workflow:** Claude Code
@@ -347,9 +347,9 @@ The formats are defined normatively in **Appendix B** (§5.5). This section summ
 A directory with a manifest, dictionary weights, and Parquet tables for features, activating examples, annotations, and human overrides (§B.6.1).
 
 ### 7.2 Feature IDs
-`<model_short>@<rev7>/<layer>.<hook>/<dict_id>:<index>`, where `dict_id` is `<arch>-<width>-s<seed>-<hash12>` and `hash12` comes from a canonical hash of the dictionary's weights and of the encoder settings that change what it computes, so dictionaries that compute different things get different IDs unless their hashes collide (§B.4.2). Local models without a repository revision use the local weights hash of their files (§B.4.1) plus a `--model-name` alias; dictionaries trained on two models (diff-SAEs, crosscoders) use both model references (§B.4.3).
+`<model_short>@<rev7>/<layer>.<hook>/<dict_id>:<index>`, where `dict_id` is `<arch>-<width>-s<seed>-h<scheme>-<hash12>`, `scheme` is the version of the hash scheme its hashes were computed with (§B.2), and `hash12` comes from a canonical hash of the dictionary's weights and of the encoder settings that change what it computes, so dictionaries that compute different things get different IDs unless their hashes collide (§B.4.2). Local models without a repository revision use the local weights hash of their files (§B.4.1) plus a `--model-name` alias; dictionaries trained on two models (diff-SAEs, crosscoders) use both model references (§B.4.3).
 
-Example: `gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-3f9a1c08b2d4:4821`
+Example: `gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0:4821`
 
 ### 7.3 Feature Variant Format (FVF)
 Tab-separated variant calls with a `##` header, modeled on VCF: variant type, features, match score, QUAL, q-value, FILTER, coverages, label, and extra info. Each `.fvf` file has a sidecar manifest (`<name>.fvf.json`) with provenance, licensing, and both comparability keys (§B.11; examples in §B.11.3).
@@ -481,7 +481,7 @@ Every combination of flags maps to exactly one tier. Reports show flags and tier
 - **QUAL, QVAL, and FILTER** come from each diff mode's own test, null, effect floor, and FDR family, defined in §6.5.3. The null depends on the mode because the noise sources differ: corpus sampling for `same-dict`, dictionary seeds for `match`, and, for `diff-sae`, difference directions taken from other documents and positions.
 - **Not an error probability:** unlike a true Phred score, a p-value isn't the probability that a call is wrong. QUAL is mapped to an error rate only through calibration on truth sets.
 - **FQ (feature quality):** a score on a Phred-like scale, `FQ = −10·log10(1 − P(real))`, capped at 40, where `P(real)` comes from an L2-regularized logistic model **fit on truth sets**, on which a dictionary feature counts as real if it matches a ground-truth feature (cosine ≥ 0.9). `P(real)` is a probability only on the truth-set distribution it was fit on; on real models it's a ranking heuristic. Log coverage uses the same pseudocount as background correction, so dead features don't produce infinities.
-  - **FQ v0 (Phase 3)** uses only inputs that exist by then and on synthetic models: the feature's best match score in a seed replicate (the replicate's dictionary ID is recorded as `fq_replicate`), log coverage, and the dead and dense flags.
+  - **FQ v0 (Phase 3)** uses only inputs that exist by then and on synthetic models: the feature's best match score in a seed replicate (the replicate's dictionary reference is recorded as `fq_replicate`), log coverage, and the dead and dense flags.
   - **FQ v1 (Phase 4)** adds the detection score, pan-dictionary recurrence, and per-feature loss contribution, and is refit.
   - The model's version and coefficients are recorded in every map manifest.
 - **Calibration honesty:** calibration is only meaningful on truth sets, and it is **conditional on the truth-set suite**. The error rate among calls at a given QUAL depends on how common true changes are, which differs between planted toy pairs and real fine-tunes. So:
@@ -737,6 +737,10 @@ Brightfield builds on or interoperates with:
 
 ## 17. Changelog
 
+**v0.25**
+- Layer L5 of `docs/plan-spec-fixes.md`: composed identifiers and references. Appendix B goes to formats 0.8 (§B.14). The owner's decisions behind it are in `docs/open-questions.md` (2026-12-12).
+- §7.2 and §10.2 follow Appendix B: a dictionary ID records the hash scheme its hashes were computed with, and a map records the seed replicate FQ used by its dictionary reference. §7.2's example is computed from a fixture (§B.13).
+
 **v0.24**
 - Layer L4 of `docs/plan-spec-fixes.md`: the hash rules. Appendix B goes to formats 0.7 (§B.14). The owner's decisions behind it are in `docs/open-questions.md` (2026-12-12).
 - §5.4: a model file is converted to safetensors when candle can't read it, or when it is a local model's weights, since a local model's identity covers only safetensors.
@@ -923,7 +927,7 @@ Brightfield builds on or interoperates with:
 
 ## Appendix B. Formats specification (normative)
 
-**Formats version:** Draft 0.7, versioned separately from the rest of this spec (§B.2).
+**Formats version:** Draft 0.8, versioned separately from the rest of this spec (§B.2).
 **Scope:** file formats, identifiers, quality fields, and benchmark packages for mapping and diffing neural-network features.
 **Relationship to the tool:** this appendix is normative and independent of any implementation. The Brightfield tool described in the rest of this spec is one implementation; any program that reads and writes these formats and passes the conformance tests (§B.13) is conformant. When the formats reach 1.0, this appendix is published as a standalone document so other tools can adopt it without the rest of the spec.
 
@@ -949,18 +953,18 @@ The key words MUST, MUST NOT, SHOULD, and MAY are used as in RFC 2119.
 
 | `format` (§B.5) | Defined in | Version | Status |
 |---|---|---|---|
-| `activation-store` | §B.6.2 | 0.7 | core |
-| `bfdict` | §B.6.3 | 0.7 | core; crosscoder dictionaries provisional until Phase 4 |
-| `bfmap` | §B.6.1 | 0.7 | core |
-| `knockout-log` | §B.6.4 | 0.7 | core |
-| `fvf` | §B.11 | 0.10 | core; variant types first used in Phase 4 provisional until then |
-| `bench-package` | §B.12 | 0.7 | core |
-| `bench-results` | §B.12.3 | 0.7 | core |
-| `screen` | §B.6.5 | 0.7 | provisional until Phase 4 |
-| `pan-graph` | §B.6.6 | 0.7 | provisional until Phase 4 |
-| `invariance-report` | §B.6.7 | 0.7 | provisional until Phase 4 |
+| `activation-store` | §B.6.2 | 0.8 | core |
+| `bfdict` | §B.6.3 | 0.8 | core; crosscoder dictionaries provisional until Phase 4 |
+| `bfmap` | §B.6.1 | 0.8 | core |
+| `knockout-log` | §B.6.4 | 0.8 | core |
+| `fvf` | §B.11 | 0.11 | core; variant types first used in Phase 4 provisional until then |
+| `bench-package` | §B.12 | 0.8 | core |
+| `bench-results` | §B.12.3 | 0.8 | core |
+| `screen` | §B.6.5 | 0.8 | provisional until Phase 4 |
+| `pan-graph` | §B.6.6 | 0.8 | provisional until Phase 4 |
+| `invariance-report` | §B.6.7 | 0.8 | provisional until Phase 4 |
 
-- **Hash scheme:** the hashes and identifiers this appendix defines (§B.3's file-set hash, §B.4, §B.5's content hash, §B.7's `config_hash`, §B.9), and §B.3's rules for the JSON they hash (`json.integer`, `json.canonical`, `json.f32-exact`, `json.hashed-object`), form one hash scheme, with an integer version, currently `4`. The version changes whenever one of those rules changes what it computes. Every manifest records, as `hash_scheme` (§B.5), the version its hashes and IDs were computed with. Before 1.0, a formats bump may change the scheme, and with it the IDs of existing dictionaries and features. From 1.0, a scheme change is a MAJOR change of every format. `rule:version.hash-scheme-recorded`
+- **Hash scheme:** the hashes and identifiers this appendix defines (§B.3's file-set hash, §B.4, §B.5's content hash, §B.7's `config_hash`, §B.9), and §B.3's rules for the JSON they hash (`json.integer`, `json.canonical`, `json.f32-exact`, `json.hashed-object`), form one hash scheme, with an integer version, currently `5`. The version changes whenever one of those rules changes what it computes. Every manifest records, as `hash_scheme` (§B.5), the version its hashes and IDs were computed with. Before 1.0, a formats bump may change the scheme, and with it the IDs of existing dictionaries and features. From 1.0, a scheme change is a MAJOR change of every format. `rule:version.hash-scheme-recorded`
 
 ### B.3 Common conventions
 
@@ -983,41 +987,54 @@ The key words MUST, MUST NOT, SHOULD, and MAY are used as in RFC 2119.
 
 ### B.4 Identifiers
 
-- **Names:** a `model_short`, an alias, a case ID (§B.12.1), the name of a planted model's directory (§B.4.1) and a truth-set package name are each a name: lowercase ASCII letters, digits, `.` and `-`, starting with a letter or a digit (`[a-z0-9][a-z0-9.-]*`). `rule:id.name`
-- **Numbers** in identifiers (a layer, a seed, an index, and a width or the `n` of a width written `<n>k`) are ASCII digits with no sign and no leading zero, except `0` itself, and are at most 9007199254740991 (2^53 − 1, as in §B.3). `rule:id.number`
+- **Names:** a `model_short`, an alias, a case ID (§B.12.1) and a truth-set package name are each a name: lowercase ASCII letters, digits, `.` and `-`, starting with a letter or a digit (`[a-z0-9][a-z0-9.-]*`). `rule:id.name`
+- **Numbers** in identifiers (a layer, a seed, a hash scheme's version, an index, and a width or the `n` of a width written `<n>k`) are ASCII digits with no sign and no leading zero, except `0` itself, and are at most 9007199254740991 (2^53 − 1, as in §B.3). `rule:id.number`
 - **Malformed or unsupported:** a reader rejects an identifier that breaks any rule of this section as malformed. It rejects one that breaks none, but has an `arch`, a hook or a site this appendix doesn't define, as unsupported.
 
 #### B.4.1 Model reference
 `<model_short>@<rev7>`, where `rev7` is 7 lowercase hex characters. `rule:id.model-ref`
-- **Hub models:** `model_short` defaults to the repository name, which is the part of the repository ID after its last `/`, or the whole ID if it has none, with ASCII letters lowercased and every other character outside `[a-z0-9.-]` replaced by `-`, one for each Unicode code point, with no normalization first (e.g. `google/gemma-2-2b` → `gemma-2-2b`, `HuggingFaceTB/SmolLM2-135M` → `smollm2-135m`). If the result isn't a name, `--model-name` is required. `rule:id.model-short-from-repo` A user-supplied alias (`--model-name`) MAY replace it and is recorded in the manifest; an alias is a name. `rev7` is the first 7 characters of the repository revision, which is the full git commit ID: 40 lowercase hex characters, or 64 in a repository that uses SHA-256 object IDs. It is not one of this appendix's SHA-256 hashes. `rule:id.rev7-from-revision` The full repository ID and revision MUST be recorded in the comparability key (§B.9).
+- **Hub models:** `model_short` defaults to the repository name, which is the part of the repository ID after its last `/`, or the whole ID if it has none, with ASCII letters lowercased and every other character outside `[a-z0-9.-]` replaced by `-`, one for each Unicode code point, with no normalization first (e.g. `google/gemma-2-2b` → `gemma-2-2b`, `HuggingFaceTB/SmolLM2-135M` → `smollm2-135m`). If the result isn't a name, `--model-name` is required. `rule:id.model-short-from-repo` A user-supplied alias (`--model-name`) MAY replace it and is recorded in the manifest; an alias is a name. `rev7` is the first 7 characters of the repository revision, which is the full git commit ID: 40 lowercase hex characters, or 64 in a repository that uses SHA-256 object IDs. It is not one of this appendix's SHA-256 hashes. `rule:id.rev7-from-revision` The comparability key records the full repository ID as `model_repo` and the full revision as `model_revision` (§B.9). `rule:id.hub-model`
 - **Local models:** `--model-name` is required and becomes `model_short`. `rev7` is the first 7 hex characters of the model directory's **local weights hash**: the file-set hash (§B.3) of its identity files, each with its name as its path. The comparability key records `model_repo: "local:<model-name>"` and the full hash as `model_revision`. `rule:id.local-weights-hash`
 - **Identity files:** `config.json`, `model.safetensors.index.json` if there is one, and each file whose name ends in `.safetensors` and doesn't start with `.`, all directly in the model directory. Nothing in a subdirectory, and no other file, is an identity file; weights in another format are converted to safetensors first (§5.4). The identity files are found by listing the directory, and names are compared as UTF-8 bytes, with no Unicode normalization and no case folding, even where the filesystem ignores case. A symbolic link counts as what it resolves to, as in a Hugging Face cache, where a snapshot's files are links to blobs. The hash is refused when there is no `config.json` or no identity file ending in `.safetensors`, when an entry with an identity file's name resolves to anything but a file, or when an identity file's name isn't UTF-8. `rule:id.local-files`
-- **Synthetic models** (truth-set generators): `model_short` is the case ID, and `rev7` is the first 7 hex characters of the **generator hash**: the weights hash of §B.4.2 computed over the tensors of `embedding.safetensors`, with the canonical JSON of `generator.json` in place of the `encoder`'s. No other file in `generator/` is read, and neither the whitespace and member order of `generator.json` nor the layout of `embedding.safetensors`, such as the order of its tensors, changes it. `rule:id.generator-hash`
-- **Planted models** (the models of a planted-difference case, §10.3): each is a local model directory in its case's `models/` (§B.12.1), and its `model_revision` is that directory's local weights hash, whose first 7 hex characters are its `rev7`, so a package's models are identified by the weights it ships, whether or not training them again would give the same weights (§7.4). Its `model_short` is `<case_id>-<model>` and its `model_repo` is `bench:<package>@<version>/<case_id>/<model>`, where `<package>@<version>` is the package's reference (§B.4.5) and `<model>`, a name (§B.4), is the name of the model's directory. How the models were trained is recorded in the package manifest's `provenance` (§B.7). `rule:id.planted-model`
+- **Synthetic models** (truth-set generators): `model_short` is the case ID, and `rev7` is the first 7 hex characters of the **generator hash**: the weights hash of §B.4.2 computed over the tensors of `embedding.safetensors`, with the canonical JSON of `generator.json` in place of the `encoder`'s. No other file in `generator/` is read, and neither the whitespace and member order of `generator.json` nor the layout of `embedding.safetensors`, such as the order of its tensors, changes it. `rule:id.generator-hash` Its `model_repo` is `bench:<package>@<version>/<case_id>`, where `<package>@<version>` is the package's reference (§B.4.5), and its `model_revision` is the full generator hash. `rule:id.synthetic-model`
+- **Planted models** (the models of a planted-difference case, §10.3): a case has three, the local model directories `a`, `b` and `sham` in its `models/` (§B.12.1), which are §10.3's A, B and B′. A planted model's `model_revision` is its directory's local weights hash, whose first 7 hex characters are its `rev7`, so a package's models are identified by the weights it ships, whether or not training them again would give the same weights (§7.4). Its `model_short` is `<case_id>-<model>` and its `model_repo` is `bench:<package>@<version>/<case_id>/<model>`, where `<package>@<version>` is the package's reference (§B.4.5) and `<model>` is the name of the model's directory: `a`, `b` or `sham`. `rule:id.planted-case-models`
 - **Operation `id.model-short`** (§B.13): the input is an object with exactly one key, `repo`, a string holding a repository ID. The result is `{"outcome": "accept", "model_short": …}` with the default `model_short`, or `{"outcome": "reject"}` when that isn't a name.
 - **Operation `id.rev7`** (§B.13): the input is an object with exactly one key, `revision`, a string. The result is `{"outcome": "accept", "rev7": …}` when the string is a full git commit ID as rule `id.rev7-from-revision` describes, or `{"outcome": "reject"}`.
 - **Operation `id.local-weights-hash`** (§B.13): the input is an object with exactly one key, `entries`, a directory (§B.3). The result is `{"outcome": "accept", "local_weights_hash": …, "rev7": …}`, the directory's local weights hash as 64 lowercase hex characters and its first 7, or `{"outcome": "reject"}` when rule `id.local-files` refuses the directory. A name that isn't UTF-8 can't be given in this input.
 - **Operation `id.generator-hash`** (§B.13): the input is an object with exactly two keys: `text`, a string holding the text of `generator.json`; and `tensors`, as in operation `dict.weights-hash` (§B.4.2). The result is `{"outcome": "reject"}` when the text isn't JSON or breaks rule `json.canonical`, with numbers read as operation `json.canonicalize` reads them; otherwise `{"outcome": "accept", "generator_hash": …, "rev7": …}`, the generator hash as 64 lowercase hex characters and its first 7. The operation checks neither rule `synth.config` nor rule `synth.tensors`.
+- **Operation `id.model-ref`** (§B.13): the input is an object with a key `kind`, one of `hub`, `local`, `planted` and `synthetic`, and exactly these other keys for it:
+  - `hub`: `repo` and `revision`, strings, and `alias`, a string or null;
+  - `local`: `name`, a string, and `local_weights_hash`;
+  - `planted`: `package`, `case_id` and `model`, strings, and `local_weights_hash`;
+  - `synthetic`: `package` and `case_id`, strings, and `generator_hash`.
+
+  Each hash is 64 lowercase hex characters. The result is `{"outcome": "accept", "model_ref": …, "model_short": …, "rev7": …, "model_repo": …, "model_revision": …}` for the model this section describes, where a Hub model's `model_short` is `alias` when that isn't null. The result is `{"outcome": "reject"}` when this section refuses the model: when `alias`, `name` or `case_id` isn't a name, when `alias` is null and the default `model_short` isn't a name, when `revision` isn't a full git commit ID, when `package` isn't a package reference (§B.4.5), or when `model` isn't `a`, `b` or `sham`.
 
 #### B.4.2 Dictionary ID
-`<arch>-<width>-s<seed>-<hash12>`: four parts joined by `-`, where `hash12` is 12 lowercase hex characters. `rule:id.dict-id`
+`<arch>-<width>-s<seed>-h<scheme>-<hash12>`: five parts joined by `-`, where `hash12` is 12 lowercase hex characters. `rule:id.dict-id-with-scheme`
 - `arch`: how the encoder computes its activations: `relu`, `topk`, `batchtopk`, or `jumprelu`. Any other `arch` made of lowercase ASCII letters and digits, starting with a letter, is unsupported, not malformed. `rule:id.arch` Training choices that don't change what the encoder computes, such as an L1 penalty or Matryoshka training, aren't part of `arch`; Matryoshka's prefix sizes are recorded in the manifest (§B.6.3). What the dictionary was trained *for* (`objective`) and where it came from (`origin`) are recorded in its manifest too, not in the ID.
 - `width`: the number of features, from 1 to 9007199254740991. It is written `<n>k`, meaning n × 1,024, if and only if it is an exact multiple of 1,024: 16,384 is written `16k`, never `16384`, and 16,000 is written `16000`. `rule:id.width`
 - `seed`: training seed, or `0` for imported dictionaries without one.
-- `hash12`: the first 12 hex characters (48 bits) of the **weights hash**. The full hash is in the dictionary manifest. `rule:id.hash12` Collisions are improbable at any realistic number of dictionaries; the validator still checks the full hash and reports a collision as an error rather than changing the ID.
+- `scheme`: the version of the hash scheme (§B.2) its hashes were computed with. It covers `hash12`, and the `rev7` of each local, planted or synthetic model in a feature ID or dictionary reference that holds the dictionary ID; a Hub model's `rev7` isn't one of this appendix's hashes. A writer writes the scheme it computed them with. A model reference on its own carries no scheme: the manifest of the file that holds it records `hash_scheme` (§B.2). `rule:id.scheme-mark`
+- `hash12`: the first 12 hex characters (48 bits) of the **weights hash**. The full hash is in the dictionary manifest. `rule:id.hash12`
+- **Collisions:** two dictionaries collide when their dictionary IDs are the same and their weights hashes differ. A program that has read the weights hashes of two dictionaries that collide, among the inputs of one command or in one file or directory, stops with an error, and changes neither ID. `rule:id.collision`
 
 **Weights hash:** SHA-256 over the dictionary's tensors and its `encoder` in a canonical form, so re-saving the same dictionary in the same dtype doesn't change it, and dictionaries that compute different things get different hashes. A dictionary re-saved in another dtype gets a different hash. Sort tensor names by their UTF-8 bytes. For each tensor, append, in order: the name's byte length (u64 little-endian) and bytes; the dtype name's byte length (u64 little-endian) and bytes; the rank (u64 little-endian); each dimension (u64 little-endian); the data's byte length (u64 little-endian) and its raw little-endian bytes, with the elements in row-major order (the last index varies fastest). Then append the byte length (u64 little-endian) and bytes of the canonical JSON (§B.3) of the manifest's `encoder` object (§B.6.3), since it changes what the dictionary computes. Nothing else is hashed. `rule:dict.weights-hash`
 - **Operation `dict.weights-hash`** (§B.13): the input is an object with exactly two keys: `encoder`, an object; and `tensors`, an array of objects, each with exactly the keys `name`, a string; `dtype`, `F32` or `BF16`; `shape`, an array of integers from 0 to 2^53 − 1; and `data`, a string of lowercase hex digits holding the tensor's raw little-endian bytes in row-major order, two digits for each byte, as many bytes as the shape and dtype require. No two tensors have the same name. The result is `{"outcome": "accept", "weights_hash": …, "hash12": …}`: the weights hash of those tensors and that `encoder`, as 64 lowercase hex characters, and its first 12. The operation checks neither the tensors (rule `dict.tensors`) nor the `encoder` (rule `dict.encoder`).
+- **Operation `id.dict-id`** (§B.13): the input is an object with exactly four keys: `arch`, one of the four `arch` values; `width`, an integer from 1 to 2^53 − 1; `seed`, an integer from 0 to 2^53 − 1; and `weights_hash`, 64 lowercase hex characters. The result is `{"outcome": "accept", "dict_id": …}`: the dictionary ID of a dictionary with that `arch`, width, seed and weights hash, whose hashes were computed with this appendix's hash scheme (§B.2).
+- **Operation `id.check-collisions`** (§B.13): the input is an object with exactly one key, `dictionaries`, an array of objects, each with exactly the keys `dict_id`, a string, and `weights_hash`, 64 lowercase hex characters. The result is `{"outcome": "reject"}` when two of them collide (rule `id.collision`), with the dictionary IDs compared as strings, and `{"outcome": "accept"}` otherwise. The operation doesn't check the dictionary IDs against this section's rules.
 
 #### B.4.3 Feature ID
-- **Single-model dictionaries:** `<model_ref>/<site>/<dict_id>:<index>`, e.g. `gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-3f9a1c08b2d4:4821`.
-- **Two-model dictionaries** (diff-SAEs, crosscoders): `<model_ref_A>~<model_ref_B>/<site>/<dict_id>:<index>`, e.g. `smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s42-9c0d1e5a7f31:17`. A feature ID holds one model reference or two. `rule:id.feature`
+- **Single-model dictionaries:** `<model_ref>/<site>/<dict_id>:<index>`, e.g. `gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0:4821`.
+- **Two-model dictionaries** (diff-SAEs, crosscoders): `<model_ref_A>~<model_ref_B>/<site>/<dict_id>:<index>`, e.g. `smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s42-h5-956d8a7ef168:17`. A feature ID holds one model reference or two. `rule:id.feature`
 - **Site** `<layer>.<hook>`: ASCII digits, then `.`, then a lowercase ASCII letter followed by lowercase letters, digits and `_`. The digits are the zero-based layer index, a number; the rest is the hook, one of the names §B.4.4 defines, and `synthetic` only with layer `0`. A hook of this form that §B.4.4 doesn't define is unsupported, not malformed. `rule:id.site`
 - **Reserved sites:** a non-empty site of any other form, made only of `[a-z0-9._-]`, is reserved for dictionaries that read one site and write another, such as transcoders (Phase 5). It is unsupported, not malformed. `rule:id.site-reserved`
 - `index`: the zero-based feature index, a number less than the dictionary's width. `rule:id.index`
-- **Dictionary reference:** a feature ID without `:<index>` identifies a whole dictionary; FVF headers use it (§B.11.1).
-- **Short form** `:<index>` MAY be used inside a file whose header or manifest names the dictionary it refers to. When a header lists several dictionaries (e.g. two diff-SAE seeds), the short form refers to the **first** one listed.
-- **Operation `id.parse-feature`** (§B.13): the input is an object with exactly one key, `text`, a string. The result is `{"outcome": "reject", "reason": "malformed"}` when the text isn't a feature ID or a dictionary reference as §B.4 defines them; otherwise `{"outcome": "reject", "reason": "unsupported"}` when its `arch`, hook or site is one this appendix doesn't define; otherwise `{"outcome": "accept"}` with the parts: `models`, an array holding `{"model_short": …, "rev7": …}` for each model reference; `layer`, `hook`, `arch`, `width`, `seed` and `hash12`; and `index`, which is null for a dictionary reference. Numbers are integers, and `width` is the number of features.
+- **Dictionary reference:** a feature ID without `:<index>` identifies a whole dictionary; FVF headers use it (§B.11.1). An FVF header, and a map manifest's `fq_replicate` (§B.6.1), name a dictionary another file holds by its dictionary reference, not by its dictionary ID alone, which doesn't say which models and site the dictionary reads. `rule:id.dict-ref-across-files`
+- **Short form:** `:<index>`, where `index` is a number, stands for the feature ID `<reference>:<index>`, where `<reference>` is the dictionary reference that the file's format binds to the field holding the short form. A format binds at most one dictionary reference to a field, from the file's header or manifest, and allows short forms only in fields it binds one to. A short form is malformed in a field with no binding, and when its index isn't less than the bound dictionary's width. `rule:id.short-form`
+- **Operation `id.parse-feature`** (§B.13): the input is an object with exactly one key, `text`, a string. The result is `{"outcome": "reject", "reason": "malformed"}` when the text isn't a feature ID or a dictionary reference as §B.4 defines them; otherwise `{"outcome": "reject", "reason": "unsupported"}` when its `arch`, hook or site is one this appendix doesn't define; otherwise `{"outcome": "accept"}` with the parts: `models`, an array holding `{"model_short": …, "rev7": …}` for each model reference; `layer`, `hook`, `arch`, `width`, `seed`, `hash_scheme` and `hash12`; and `index`, which is null for a dictionary reference. Numbers are integers, and `width` is the number of features.
+- **Operation `id.format-feature`** (§B.13): the input is an object with exactly the keys of operation `id.parse-feature`'s accepted result other than `outcome`: `models`, an array of objects, each with exactly the keys `model_short` and `rev7`, strings; `hook`, `arch` and `hash12`, strings; `layer`, `width`, `seed` and `hash_scheme`, integers from 0 to 2^53 − 1; and `index`, null or an integer from 0 to 2^53 − 1. The text they give is each model's `<model_short>@<rev7>`, joined by `~`; then `/`, the layer, `.`, the hook and `/`; then `<arch>-<width>-s<seed>-h<hash_scheme>-<hash12>`; then `:` and the index, unless `index` is null. Each integer is written in decimal, and the width as rule `id.width` says. The result is `{"outcome": "accept", "text": …}` when operation `id.parse-feature` accepts that text and gives back these parts; the result that operation gives when it rejects the text; and `{"outcome": "reject", "reason": "malformed"}` otherwise.
+- **Operation `id.resolve-short`** (§B.13): the input is an object with exactly two keys: `binding`, null or a dictionary reference that operation `id.parse-feature` accepts; and `text`, a string. The result is `{"outcome": "accept", "feature": …}`, the feature ID that the short form `text` stands for in a field bound to `binding`, or `{"outcome": "reject"}` when `binding` is null, when `text` isn't a short form, or when its index isn't less than the width of `binding`'s dictionary.
 
 #### B.4.4 Hooks
 A hook names a tensor of `d_model` values per token position, at one layer `n` of a transformer whose layers each apply attention and then an MLP, or a mixture-of-experts block in the MLP's place (below), each adding a tensor to the residual stream. A model whose layers are built otherwise isn't supported until its hooks are defined here.
@@ -1244,7 +1261,7 @@ Tab-separated text with a `##` header block, modeled on VCF, plus a sidecar mani
 Lines starting with `##` are `key=value` metadata. Required keys:
 - `fvf_version`
 - `diff_mode`: `same-dict`, `match`, `diff-sae`, or `crosscoder`
-- what was compared, by mode: `same-dict`: `map_a` and `model_b`; `match`: `map_a`, `map_b`, and `replicates` (comma-separated dictionary IDs); `diff-sae`: `diff_dicts` (comma-separated, two or more seeds), `model_a`, and `model_b`; `crosscoder`: `diff_dicts`, `model_a`, and `model_b`
+- what was compared, by mode: `same-dict`: `map_a` and `model_b`; `match`: `map_a`, `map_b`, and `replicates` (comma-separated dictionary references, §B.4.3); `diff-sae`: `diff_dicts` (comma-separated, two or more seeds), `model_a`, and `model_b`; `crosscoder`: `diff_dicts`, `model_a`, and `model_b`
 - `test`: the test used (`doc_bootstrap_z`, `empirical_replicate_z`, `empirical_latent_z`, `empirical_own_replicate`, `empirical_own_replicate_r2`, or `none`)
 - `null`: the null used and its size (e.g. `bootstrap:2000` for `same-dict`, `latent_standardized_difference_directions:12800` for `diff-sae`)
 - `qual_cap`, `fdr`, `alpha`, `effect_floor`, `min_count`, `tests` (FDR family size)
@@ -1259,7 +1276,7 @@ The single line starting with `#` names the columns.
 | Column | Meaning |
 |---|---|
 | `TYPE` | `MATCH`, `INS`, `DEL`, `SHIFT`, `SPLIT`, `MERGE`, or `DIFF` |
-| `FEATURE_A`, `FEATURE_B` | Feature IDs (short form allowed); `.` if absent; comma-separated for the multi-feature side of `SPLIT` / `MERGE`. In `same-dict` files both columns hold the same A-dictionary feature. In `DIFF` rows, `FEATURE_A` is `.` and `FEATURE_B` is the diff latent's ID (§B.4.3). |
+| `FEATURE_A`, `FEATURE_B` | Feature IDs; `.` if absent; comma-separated for the multi-feature side of `SPLIT` / `MERGE`. In `same-dict` files both columns hold the same A-dictionary feature. In `DIFF` rows, `FEATURE_A` is `.` and `FEATURE_B` is the diff latent's ID (§B.4.3). |
 | `SCORE` | Match score (§6.5.2), if applicable; `.` otherwise |
 | `QUAL`, `QVAL`, `FILTER` | §B.10.2 |
 | `COV_A`, `COV_B` | Coverage on the paired statistics stores, the stores the coverage tests use (§6.5.3); comma-separated in the same order as the feature lists. In `DIFF` rows, `COV_A` is `.` and `COV_B` is the latent's firing rate on the evaluation store. |
@@ -1268,14 +1285,16 @@ The single line starting with `#` names the columns.
 
 Columns are separated by **single tab characters**.
 
+**Short forms:** this version of FVF binds no dictionary to a column or an `INFO` key, so it allows no short form (rule `id.short-form`). The short forms in §B.11.3's examples need bindings it doesn't define yet.
+
 #### B.11.3 Examples
 Space-aligned here for readability; real files use tabs. Rows are excerpts, so the q-values come from the full family named in `##tests=`.
 
 A `same-dict` file (Phase 2a):
 ```
-##fvf_version=0.10
+##fvf_version=0.11
 ##diff_mode=same-dict
-##map_a=smollm2-135m@12ab34c/6.resid_post/topk-16k-s42-3f9a1c08b2d4
+##map_a=smollm2-135m@12ab34c/6.resid_post/topk-16k-s42-h5-1456ffdb3b60
 ##model_b=smollm2-135m-instruct@56de78f
 ##test=doc_bootstrap_z
 ##null=bootstrap:2000
@@ -1296,9 +1315,9 @@ SHIFT  :640       :640       .      .     .       low_count              0.00000
 
 A `diff-sae` file (Phase 2b):
 ```
-##fvf_version=0.10
+##fvf_version=0.11
 ##diff_mode=diff-sae
-##diff_dicts=smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s42-9c0d1e5a7f31,smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s43-77a0b2c4e9d6
+##diff_dicts=smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s42-h5-956d8a7ef168,smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s43-h5-ff6cd8cc5a26
 ##model_a=smollm2-135m@12ab34c
 ##model_b=smollm2-135m-instruct@56de78f
 ##test=empirical_latent_z
@@ -1326,7 +1345,7 @@ planted-v1.bench/
 └── cases/
     └── <case_id>/
         ├── case.json            # case type, models, layer/hook, task description
-        ├── models/              # one local model directory (§B.4.1) per model, or a reference; planted-diff cases include A, B, and the sham B′
+        ├── models/              # one local model directory (§B.4.1) per model; a planted-diff case's are a, b and sham (§10.3's A, B and B′)
         ├── generator/           # synthetic cases only: the activation generator (weights + config)
         ├── truth/
         │   ├── features.parquet   # feature-recovery cases: index, direction (list<f32>), label
@@ -1368,9 +1387,20 @@ A `generator/` directory holds `generator.json` and `embedding.safetensors`, and
 - **Vectors win:** when this text and a vector in the suite disagree, the vector is authoritative, and the next version of this appendix corrects the text.
 - **Schemas:** `formats/schemas/` holds a JSON Schema for each hashed object (§B.3). A schema checks an object's structure, but not every rule: JSON Schema's `integer` accepts `1.0`, which rule `json.integer` rejects. So the validator decides, and every object a schema rejects, the validator rejects too.
 - **Validator:** the `brightfield-formats` crate provides readers, writers, and validators with no dependency on models or GPUs.
+- **Examples:** the model references, dictionary IDs and dictionary references this spec gives as examples are computed from the fixtures in `formats/spec-examples.json`, whose Hub revisions are made up.
 - **Conformant implementation:** one whose result matches `expected` for every vector in the suite, and whose outputs pass the validator.
 
 ### B.14 Changelog
+
+**0.8** — Composed identifiers and references, with operations that test them (§B.13).
+- §B.4: a hash scheme's version, in an identifier, is a number. A planted model's directory is no longer among the names, since its name is fixed (§B.4.1).
+- §B.4.1: a planted-difference case has three models, the local model directories `a`, `b` and `sham`, and the rule no longer says where their training is recorded. Since that changes what the rule requires, its ID changes too: `id.planted-case-models` replaces `id.planted-model`. A synthetic model's `model_repo` names its package and case, and its `model_revision` is its generator hash. A Hub model's `model_repo` and `model_revision` have a rule ID, `id.hub-model`. Operation `id.model-ref` gives a model's reference, `model_repo` and `model_revision`.
+- §B.4.2: a dictionary ID has a fifth part, `h<scheme>`, the hash scheme its hashes were computed with, which also covers the `rev7` of each local, planted or synthetic model in the same feature ID. Rule `id.dict-id-with-scheme` replaces rule `id.dict-id`, whose name is now an operation's. Two dictionaries collide when their IDs are the same and their weights hashes differ, and a program that has read both hashes stops with an error. Operations `id.dict-id` and `id.check-collisions`.
+- §B.4.3: an FVF header and a map's `fq_replicate` name a dictionary another file holds by its dictionary reference. A short form stands for a feature of the dictionary the format binds to its field, and is malformed in a field with none; it no longer refers to the first dictionary a header lists. Operation `id.parse-feature` gives the hash scheme. Operations `id.format-feature` and `id.resolve-short`.
+- §B.11: `replicates` holds dictionary references. FVF binds no dictionary to a column or `INFO` key yet, so it allows no short form.
+- §B.12.1: a case's `models/` holds local model directories, and no references.
+- §B.13: the examples' model references, dictionary IDs and dictionary references are computed from fixtures.
+- The hash scheme goes to `5` (§B.2), since dictionary and feature IDs change. Every format's version goes up: FVF to 0.11 and the others to 0.8.
 
 **0.7** — The hash rules, with operations that test them (§B.13).
 - §B.3: the file-set hash covers each file's path, as its UTF-8 bytes, byte length and SHA-256, so files can be hashed in parallel, and there is none when a file can't be read. Nothing is removed from a file read as text, not even a byte-order mark. An operation's input can give a directory.

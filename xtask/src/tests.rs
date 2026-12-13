@@ -600,3 +600,130 @@ fn inputs_keeps_the_op_and_inputs_only() {
     let no_input = serde_json::json!({"op": "id.rev7", "vectors": [{"id": "a"}]});
     assert!(crate::inputs::strip(&no_input).is_err());
 }
+
+/// One model and one dictionary fixture, and the example that uses them. The dictionary ID's
+/// hash was computed by `brightfield-formats` and, separately, from §B.4.2's text in Python.
+const EXAMPLE: &str = "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0:4821";
+
+const FIXTURES: &str = r#"{
+  "models": [
+    {"model_ref": "gemma-2-2b@a1b2c3d", "repo": "google/gemma-2-2b",
+     "revision": "a1b2c3d000000000000000000000000000000000"}
+  ],
+  "dictionaries": [
+    {"reference": "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0",
+     "objective": "reconstruct", "d_in": 1, "d_out": 1, "dtype": "F32", "fill": 1,
+     "encoder": {"arch": "topk", "k": 32, "subtract_b_dec": false}}
+  ]
+}"#;
+
+/// The examples check on a SPEC.md whose text outside the changelogs is `text`.
+fn example_errors(text: &str, fixtures: &str) -> Vec<String> {
+    let spec = format!(
+        "# Spec\n\n{text}\n\n## 17. Changelog\n\n**v0.1**\n- `x-1k-s1-0123456789ab`\n\n## Appendix B\n\n### B.14 Changelog\n\n**0.1** — start.\n"
+    );
+    let root = repo(&[("SPEC.md", "", &spec)]);
+    let spec = Spec::load(&root).unwrap();
+    let errors = crate::examples::check(&spec, fixtures);
+    fs::remove_dir_all(&root).unwrap();
+    errors
+}
+
+#[track_caller]
+fn assert_has(errors: &[String], expected: &str) {
+    assert!(
+        errors.iter().any(|e| e.contains(expected)),
+        "expected an error containing {expected:?}, got {errors:#?}"
+    );
+}
+
+#[test]
+fn examples_pass_when_computed_from_fixtures() {
+    assert_eq!(
+        example_errors(&format!("Example: `{EXAMPLE}`"), FIXTURES),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn examples_catch_a_dictionary_id_without_a_scheme() {
+    let text = format!("`{}`", EXAMPLE.replace("-h5-", "-"));
+    assert_has(
+        &example_errors(&text, FIXTURES),
+        "dictionary ID topk-16k-s42-b3ac235eb1e0 has no hash-scheme part",
+    );
+}
+
+#[test]
+fn examples_catch_a_hash_no_fixture_computes() {
+    let text = format!(
+        "`{EXAMPLE}` and `{}`",
+        EXAMPLE.replace("b3ac235eb1e0", "3f9a1c08b2d4")
+    );
+    let errors = example_errors(&text, FIXTURES);
+    assert_has(
+        &errors,
+        "dictionary ID topk-16k-s42-h5-3f9a1c08b2d4 is not computed from a fixture",
+    );
+    assert_has(&errors, "is not a dictionary fixture's reference");
+}
+
+#[test]
+fn examples_catch_one_dictionary_id_given_to_two_dictionaries() {
+    // P0-19: one hash12 used for dictionaries on two models.
+    let other = "smollm2-135m@12ab34c/6.resid_post/topk-16k-s42-h5-b3ac235eb1e0";
+    let errors = example_errors(&format!("`{EXAMPLE}` and `{other}`"), FIXTURES);
+    assert_has(
+        &errors,
+        &format!("SPEC.md:3: {other} is not a dictionary fixture's reference"),
+    );
+    assert_has(
+        &errors,
+        "model reference smollm2-135m@12ab34c is not computed",
+    );
+    // The same, with a fixture for each: both dictionaries have the same tensors and encoder,
+    // so both compute that ID.
+    let mut fixtures: serde_json::Value = serde_json::from_str(FIXTURES).unwrap();
+    fixtures["models"]
+        .as_array_mut()
+        .unwrap()
+        .push(serde_json::json!({
+            "model_ref": "smollm2-135m@12ab34c", "repo": "HuggingFaceTB/SmolLM2-135M",
+            "revision": "12ab34c000000000000000000000000000000000"
+        }));
+    let mut second = fixtures["dictionaries"][0].clone();
+    second["reference"] = other.into();
+    fixtures["dictionaries"]
+        .as_array_mut()
+        .unwrap()
+        .push(second);
+    let errors = example_errors(&format!("`{EXAMPLE}` and `{other}`"), &fixtures.to_string());
+    assert_eq!(
+        errors,
+        [
+            "formats/spec-examples.json: dictionary ID topk-16k-s42-h5-b3ac235eb1e0 is in two fixtures"
+        ]
+    );
+}
+
+#[test]
+fn examples_catch_a_fixture_that_computes_another_id() {
+    let fixtures = FIXTURES.replace("\"fill\": 1", "\"fill\": 2");
+    assert_has(
+        &example_errors(&format!("`{EXAMPLE}`"), &fixtures),
+        "computes to dictionary ID topk-16k-s42-h5-1456ffdb3b60",
+    );
+    let fixtures = FIXTURES.replace("a1b2c3d000", "a1b2c3e000");
+    assert_has(
+        &example_errors(&format!("`{EXAMPLE}`"), &fixtures),
+        "model gemma-2-2b@a1b2c3d computes to Some(\"gemma-2-2b@a1b2c3e\")",
+    );
+}
+
+#[test]
+fn examples_catch_a_fixture_no_example_uses() {
+    assert_has(
+        &example_errors("No identifiers here.", FIXTURES),
+        "gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-h5-b3ac235eb1e0 appears nowhere in SPEC.md",
+    );
+}

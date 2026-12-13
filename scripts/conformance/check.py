@@ -1373,9 +1373,9 @@ OPERATIONS = {
 import importlib.util  # noqa: E402
 
 
-def _load_l4():
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "l4.py")
-    spec = importlib.util.spec_from_file_location("brightfield_conformance_l4", path)
+def _load_module(file_name, module_name):
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), file_name)
+    spec = importlib.util.spec_from_file_location(module_name, path)
     module = importlib.util.module_from_spec(spec)
     write_bytecode = sys.dont_write_bytecode
     sys.dont_write_bytecode = True
@@ -1398,10 +1398,34 @@ def _l4_operation(module, fn):
     return run
 
 
-_L4 = _load_l4()
+_L4 = _load_module("l4.py", "brightfield_conformance_l4")
 for _name, _fn in _L4.OPERATIONS.items():
     assert _name not in OPERATIONS, _name
     OPERATIONS[_name] = _l4_operation(_L4, _fn)
+
+
+# ---------------------------------------------------------------------------
+# L5's operations: l5.py, beside this file, from the L5 blind run
+# (docs/blind-reference/l5/README.md), kept as its writer left it. Its
+# id.parse-feature replaces op_id_parse_feature above, which reads the
+# dictionary-ID grammar from before L5.
+# ---------------------------------------------------------------------------
+
+
+def _l5_operation(fn):
+    """l5.py's operations return {"invalid_input": true} for invalid input; here they return None."""
+
+    def run(inp):
+        res = fn(inp)
+        return None if res == {"invalid_input": True} else res
+
+    return run
+
+
+_L5 = _load_module("l5.py", "brightfield_conformance_l5")
+for _name, _fn in _L5.OPERATIONS.items():
+    assert _name not in OPERATIONS or _name == "id.parse-feature", _name
+    OPERATIONS[_name] = _l5_operation(_fn)
 
 
 # ---------------------------------------------------------------------------
