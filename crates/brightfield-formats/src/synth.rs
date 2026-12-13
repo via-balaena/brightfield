@@ -1,7 +1,7 @@
 //! Synthetic generators: SPEC.md Appendix B §B.12.4's `generator.json` and its tensors.
 
-use crate::dict::TensorInfo;
-use crate::json::{self, Value};
+use crate::dict::{self, HashedTensor, TensorInfo};
+use crate::json::{self, JsonError, Value};
 
 /// The distribution of an active feature's value.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -135,4 +135,11 @@ pub fn tensors_ok(config: &Config, tensors: &[TensorInfo]) -> bool {
                 .map(|t| t.dtype == "F32" && t.shape == *shape)
                 .eq([true])
         })
+}
+
+/// Rule `id.generator-hash` (§B.4.1): the weights hash of `embedding.safetensors`' tensors with
+/// `generator.json`'s canonical JSON in place of the `encoder`'s. An error when `text` isn't JSON
+/// or breaks rule `json.canonical`; neither `synth.config` nor `synth.tensors` is checked.
+pub fn generator_hash(text: &str, tensors: &[HashedTensor<'_>]) -> Result<[u8; 32], JsonError> {
+    Ok(dict::weights_hash(tensors, &json::canonicalize(text)?))
 }

@@ -1,0 +1,110 @@
+{
+  "op": "comparability.tokenizer-hash",
+  "inputs": [
+    {
+      "text": "{}"
+    },
+    {
+      "text": "{\"normalizer\": null, \"decoder\": {\"type\": \"ByteLevel\"}, \"truncation\": {\"max_length\": 512}, \"padding\": {\"strategy\": \"BatchLongest\"}, \"chat_template\": \"{{ messages }}\"}"
+    },
+    {
+      "text": "{\"version\": \"1.0\", \"pre_tokenizer\": {\"type\": \"Whitespace\"}, \"post_processor\": {\"type\": \"TemplateProcessing\"}, \"normalizer\": {\"type\": \"NFC\"}, \"added_tokens\": [{\"id\": -0, \"content\": \"<s>\"}], \"model\": {\"vocab\": [[\"<s>\", 0.0], [\"a\", -1.50]], \"type\": \"Unigram\"}, \"decoder\": {\"type\": \"Metaspace\"}}"
+    },
+    {
+      "text": "{\"model\": [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}"
+    },
+    {
+      "text": "{\"model\": {}, \"decoder\": {\"dup\": 1, \"dup\": 2}}"
+    },
+    {
+      "text": "{\"model\": {}, \"decoder\": 1e400}"
+    },
+    {
+      "text": "{\"model\": {}, \"decoder\": \"\\uD800\"}"
+    },
+    {
+      "text": "{\"model\": {}, \"decoder\": [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}"
+    },
+    {
+      "text": "null"
+    },
+    {
+      "text": "[]"
+    },
+    {
+      "text": "42"
+    },
+    {
+      "text": "\ufeff{}"
+    },
+    {
+      "text": "{unclosed"
+    },
+    {},
+    {
+      "text": null
+    },
+    {
+      "text": "{}",
+      "extra": 0
+    },
+    "raw"
+  ],
+  "expected": [
+    {
+      "outcome": "accept",
+      "tokenizer_hash": "7c9b98326fc145b371965d371f8ca1a370a34a1043b3afbad274ee01279ac999"
+    },
+    {
+      "outcome": "accept",
+      "tokenizer_hash": "7c9b98326fc145b371965d371f8ca1a370a34a1043b3afbad274ee01279ac999"
+    },
+    {
+      "outcome": "accept",
+      "tokenizer_hash": "0bc373ab01e24a88e89008ef3713418dc799dbde6b9c06dd814ac8dd9e645209"
+    },
+    {
+      "outcome": "accept",
+      "tokenizer_hash": "41b207d52874f2e34c6f51c277fd887e51a5dc5cd6f9bd3b7eda0129ab6399d6"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    }
+  ]
+}

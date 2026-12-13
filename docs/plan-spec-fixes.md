@@ -68,12 +68,13 @@ Where everything else lives:
 ### L4 — Hash rules
 - **Findings:** P0-3, P0-4b, P0-7, P0-8, P0-6b, P0-12a with N10, P3-12a with N9.
 - **Target models:** P0-7's local weights hash is timed on a model directory of about 80 GB (Flint's 39.8B parameters at bf16) before its rule is fixed.
+  - Timed 2026-12-12 on the M4 Pro's internal SSD: 16 files of 4.975 GB of pseudo-random bytes plus `config.json` and the index, 79.6 GB, read with the page cache off (`F_NOCACHE`), with sha2 0.11. One SHA-256 over every file's bytes, v0.14's rule, took 28.0 s and 28.2 s, the rate of one core's SHA-256 in memory (2.7–2.8 GB/s). A SHA-256 per file took 15.5 s on 12 threads and 15.7 s on 4, and reading the files without hashing took 14.8 s on 4 threads. So the rule hashes each file on its own (`hash.file-set`). Not measured: other disks, cloud storage, and a directory of one large file, which this split can't hash in parallel. The timing program isn't kept.
 - **Referents:**
   - Computed-value vectors over:
     - fixture directory trees containing a `.DS_Store`, a nested directory, a symlink, an NFD file name and a pretty-printed `generator.json`;
     - `tokenizer.json` fixtures;
     - tiny dictionaries.
-  - "Must not match" vectors: one for each divergent reading in the review's `weights_hash.py`, `tokenizer_hash.py` and `local_hash.py`. These scripts are not in the repo; the owner has them.
+  - "Must not match" vectors: one for each divergent reading in the review's `weights_hash.py`, `tokenizer_hash.py` and `local_hash.py`. These scripts are not in the repo; the owner has them. L4 made them a test, `crates/brightfield-formats/tests/readings.rs`.
 
 ### L5 — Composed identifiers and references
 - **Findings:**

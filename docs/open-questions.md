@@ -82,11 +82,40 @@ The open questions of `goodhart-gate` (GQ-numbered) are in `crates/goodhart-gate
 - **N1, revisited at the start of L3. How is the Python reference made independent of Claude's reading of the text, and are L1–L2 redone that way?**
   Decided 2026-12-11: a blind writer, a fresh agent given only Appendix B, writes the Python reference. It writes its list of readings before its code, and computes the vectors from inputs without expected values (`cargo xtask inputs`). The PR records how many vectors it first disagreed on. Before that, a pilot pre-registered in `docs/pilots/n1-pilot.md` re-implemented `id.model-short` blind: L1–L2 would be redone only if a blind writer named the grapheme reading. Both runs did, so L1–L2's operations are redone blind. The pilot also showed that the readings lists find readings that a disagreement between runners doesn't, so each listed reading needs a vector that separates it.
   Status, 2026-12-12: three runs of the blind writer on Claude models were stopped by a safety classifier before writing a file: two on Fable 5.2, with no category shown, and one on Opus 5.5, whose stop named `reasoning_extraction`. What set them off isn't known. The owner then ran the writer on Gemini 4 Carbon at thinking level High, in Antigravity, for L1–L3 at once. Its `check.py` is now `scripts/conformance/check.py`. On its first run it disagreed with the Rust on 0 of 385 vectors and misjudged 0 of 58 invalid files. Its readings found two bugs in the Rust conformance harness, and its points became vectors or are listed as having none. The layer's fresh review then found four defects in its `check.py`, Python mistakes where the text is clear: a regex's `$` matched before a final newline, and a list where a string was expected crashed it. Claude patched them, with the owner's approval (2026-12-12). `docs/blind-reference/README.md` records the run and the patch.
+  Status, L4 (2026-12-12): the owner chose a Claude subagent as the writer for L4's five operations. It was stopped at its first step, reading the brief, and wrote nothing; what set it off isn't known. The owner then ran the writer on Gemini 4 Carbon at High in Antigravity. Its `l4.py`, unchanged, is now `scripts/conformance/l4.py`, which `check.py` loads. It disagreed with the Rust on 0 of L4's 85 vectors; its 52 points led to 31 vectors, 12 invalid-input files, a corrected vector and one sentence of §B.5. `docs/blind-reference/l4/README.md` records the run.
   The measurements from PR #5's review that led here:
   - On the `id.model-short` vectors as they stood when PR #4's second review found L2's Major (`86a2b49`), no input holds a code point that joins a grapheme, so reading "character" as a grapheme agrees on all 23. That reviewer found the Major by running its own readings on inputs it generated.
   - Each vector holds its input and `expected` in one object, and `check.py` requires `expected`. 82 of the 274 vectors have a `note`, and some state the expected value (`combining-accent`).
   - `check.py` is organised by operation, not by rule. Where Appendix B hashes JSON, it hashes the canonical form (§B.3), which `check.py` computes with `canonical()`; the hash rules arrive in L4.
 - **T3, its part in L3.** No content that L3 hashes names a model's precision, so L3 adds no dtype name for NVFP4. T3 itself is decided in L6.
+- **P0-7. Which files define a local model's identity?**
+  Decided 2026-12-12 (owner), the option "Loader's files": "config.json plus the top-level *.safetensors files and model.safetensors.index.json, as raw bytes, with no subdirectories. Other formats are converted to safetensors first (§5.4). config.json is included because the same weights with another config (e.g. rope_theta) compute something else. The cost: re-saving config.json changes rev7, so tools refuse to compare instead of comparing two different models without noticing."
+  Claude's details, in SPEC v0.24 (§B.3 and §B.4.1, rules `hash.file-set`, `id.local-files` and `id.local-weights-hash`):
+  - The hash covers each file's name, byte length and SHA-256, not every byte in one stream. On a directory of 79.6 GB (the plan's L4 timing), one stream took 28 s, at one core's SHA-256 rate, and a SHA-256 per file on 4 threads took 16 s, within about 6% of reading the files alone.
+  - A name starting with `.` isn't an identity file, so the `._` files macOS writes on volumes without extended attributes are left out. Every other top-level `.safetensors` file is one, including a file a loader doesn't read, such as a Mistral release's `consolidated.safetensors` beside its shards.
+  - The identity files are found by listing the directory, and names are compared as UTF-8 bytes, with no Unicode normalization and no case folding, even where the filesystem ignores case.
+  - A symbolic link counts as what it resolves to, as in a Hugging Face cache.
+  - The hash is refused when the identity files lack `config.json` or a `.safetensors` file, or when an identity file's name resolves to anything but a file.
+  - A release only in GGUF or another format is refused as a local model until it is converted; whether a quantized release has an identity of its own is T3 (L6).
+- **P0-8. Does the synthetic `rev7` hash raw bytes with an allowlist, or canonical content?**
+  Decided 2026-12-12 (owner), the option "Canonical content": "Hash generator.json's canonical JSON (§B.3) and embedding.safetensors' two tensors the way the dictionary weights hash does (name, dtype, shape, bytes). Other files are ignored. Whitespace, key order and the safetensors header layout don't change rev7."
+  Claude's details, in SPEC v0.24 (§B.4.1, rule `id.generator-hash`):
+  - The generator hash is §B.4.2's weights hash of the tensors, with `generator.json`'s canonical JSON in place of the `encoder`'s.
+  - Operation `id.generator-hash` checks neither `synth.config` nor `synth.tensors`, as `dict.weights-hash` doesn't check `dict.encoder`.
+- **N9. Is a planted tiny model identified by its shipped weights or by its recipe, and what is its `model_repo`?**
+  Decided 2026-12-12 (owner), the option "Shipped weights": "rev7 and model_revision come from the local weights hash of the case's shipped model files (P0-7's rule), so identity holds whether or not training repeats. model_repo names the package, case and model, e.g. bench:planted-v1@1.0/<case_id>/b, and the recipe goes in provenance."
+  Claude's details, in SPEC v0.24 (§B.4.1, rule `id.planted-model`, pending until L5 composes identifiers):
+  - `<model>` is the name of the model's directory in `models/`, which is a name (rule `id.name`), and `model_short` is `<case_id>-<model>`.
+  - The recipe is recorded in the package manifest's `provenance` (§B.7).
+  - P3-12a stays open with the rule (Left open by L4). L7's repeatability measurement can reopen N9 (Expected revisits).
+- **N10. How are directory inputs (stores, corpora) hashed, given that manifests contain `created`?**
+  Decided 2026-12-12 (owner), the option "Data files, not manifest": "Hash the directory's files except manifest.json, the same way as the local weights hash (sorted paths, lengths, bytes). The writer records the value in its manifest; whoever reads the directory copies it and can recompute it. Inputs that have their own ID keep it: dictionaries their weights hash, models their revision."
+  Claude's details, in SPEC v0.24 (§B.5, §B.7 and §B.9, rules `output.content-hash`, `provenance.input-hash` and `comparability.corpus-hash`):
+  - "The same way" is the file-set hash, so each file contributes its SHA-256 rather than its bytes (P0-7's timing). Paths are their UTF-8 bytes, names joined by `/`, with no Unicode normalization.
+  - Only the top-level `manifest.json` is left out, with everything under it; one in a subdirectory is hashed. Entries whose names start with `.`, at any depth, are left out too, with everything under them.
+  - A link counts as the file it resolves to; a link to a directory, a link that resolves to nothing (its target doesn't exist or can't be reached), or an entry that is neither a file nor a directory is refused. There is no hash when a file can't be read, or when a directory under it that isn't left out can't be listed.
+  - The manifest field is `content_hash`, in directory formats only. A single file is recorded by its SHA-256.
+  - With P0-12a: `config_hash` is the SHA-256 of the canonical JSON of the run's settings, an object; which settings each command records is defined with the command. The settings aren't a hashed object: rule `json.hashed-object` names two, the `encoder` and `generator.json`.
 - **Cy1–Cy4**, four of the dependency analysis's cycles, are resolved by the order of `docs/plan-spec-fixes.md`, not yet by referents:
   - Cy1 by stating the short-form rule abstractly in L5 and binding it to FVF fields in L10 (P2a-7b);
   - Cy2 by N3 above together with N4 (L3);
@@ -99,10 +128,6 @@ The plan points here. With the Decided section above, this table holds every "Ow
 
 | ID | Question | Layer |
 |---|---|---|
-| P0-7 | Which files define a local model's identity | L4 |
-| P0-8 | Does the synthetic `rev7` hash raw bytes with an allowlist, or canonical content? | L4 |
-| N9 | Is a planted tiny model identified by its shipped weights or by its recipe, and what is its `model_repo`? | L4; L7's repeatability measurement can reopen it (see Expected revisits) |
-| N10 | How directory inputs (stores, corpora) are hashed, given that manifests contain `created` | L4 |
 | T2 | Does provenance record a model's ancestry? | L6 |
 | T3 | Is a model run at the quantized precision it was released in its own model, or a quantized capture of its 16-bit version? | L6 |
 | P0-11 | The manifest `kind` values, and the name of the hub-alias field | L6 |
@@ -143,6 +168,7 @@ Spec v0.18 (§3) says Brightfield is built for large open-weight models such as 
 - **T3.** Flint and Ripple-65B Preview are released in NVFP4 as well as BF16. §13 says quantized capture changes activations and is never mixed with unquantized results, and §B.9 marks outputs whose `quantization` differs. Is a model run at the precision it was released in its own model, with its own identity, or a quantized capture of its 16-bit version? Whether the schemas need a dtype name for NVFP4 follows.
   - Settled by: the owner's decision, then comparability vectors.
   - When: L6. Its effect on dtype names was settled in L3: no content L3 hashes names a model's precision, so no NVFP4 name is added (Decided, above).
+  - From L4 (P0-7): a local model's identity covers only `config.json` and safetensors files, so a release only in GGUF is refused as a local model until it is converted.
 
 ## Statistics and truth-set design: settled by experiment (decision 4)
 
@@ -279,6 +305,20 @@ SPEC v0.23 (§11) makes Phase 3's go/no-go a hard gate and adds review checkpoin
   - Settled by: the owner's decision, asked at the start of L9 (see the owner table).
   - When: L9, before checkpoint 1.
 
+## Left open by L4
+
+- **P0-4b (L4). Tensor elements are hashed in row-major order (rule `dict.weights-hash`), but no vector can test it: operation `dict.weights-hash` takes each tensor's data as bytes, already in an order.**
+  - Settled by: a test of the code that writes a dictionary, which hashes one whose tensor is held transposed in memory and compares the hash with the one recomputed from the written file.
+  - When: Phase 1 (L9), when that code is written.
+- **Identifiers that L5 composes (L4's two reviews).** None of these has a vector yet; rule `id.planted-model` is pending.
+  - P3-12a: under the rule, a planted model's ID doesn't depend on its package regenerating exactly (N9, above).
+  - `<case_id>-<model>` can give two models one `model_short`, since a name may hold `-`: case `a` with model `b-c`, and case `a-b` with model `c`.
+  - §B.12.1 lets `models/` give a model by reference, and the rule says each planted model is a local model directory.
+  - The rule records how the models were trained in the package manifest's `provenance`, and §B.7 has no field for it.
+  - A synthetic model's `model_repo` and `model_revision`: §B.9 refers to §B.4.1 for them, and §B.4.1 gives a synthetic model only `model_short` and `rev7`.
+  - Settled by: rules and their vectors.
+  - When: L5.
+
 ## Expected revisits
 
 Places where a later layer can reopen an earlier one. When one happens, the change goes through the earlier layer's vectors and version bump, inside the later PR.
@@ -291,4 +331,4 @@ Places where a later layer can reopen an earlier one. When one happens, the chan
 - **Cy9.** Changing the `match` score (S5) reopens the evidence for Phase 1's default architecture and for FQ v0.
 - **Cy10.** The measured cost of a `B_rest` run (review C-2) may force a redesign of the null, which changes the FVF `null` key and S13.
 - **Cy11.** Whether the Phase 2b go/no-go is valid can only be checked at L12 (S4).
-- **N9 and P3-12, from L7.** The dependency analysis ties P3-12a with N9 (L4), and P3-12b, to v0.14's determinism rule (its line 338). SPEC v0.20's §7.4 replaces that rule with a measurement in Phase 0 (L7), so L4 decides N9 before the measurement, and L7's result can reopen it. Also from L7: if a CPU result depends on its thread count, provenance (§B.7) doesn't record the thread count yet.
+- **N9 and P3-12, from L7.** The dependency analysis ties P3-12a with N9 (L4), and P3-12b, to v0.14's determinism rule (its line 338). SPEC v0.20's §7.4 replaces that rule with a measurement in Phase 0 (L7), so L4 decided N9 before the measurement (Decided, above), and L7's result can reopen it. Also from L7: if a CPU result depends on its thread count, provenance (§B.7) doesn't record the thread count yet.

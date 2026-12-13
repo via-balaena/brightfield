@@ -1,0 +1,1 @@
+{"op": "provenance.config-hash", "vectors": [{"id": "a", "rules": ["provenance.config-hash"], "input": {"text": 1}, "expected": {"outcome": "accept"}}]}

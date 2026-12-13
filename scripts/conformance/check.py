@@ -1366,6 +1366,45 @@ OPERATIONS = {
 
 
 # ---------------------------------------------------------------------------
+# L4's operations: l4.py, beside this file, from the L4 blind run
+# (docs/blind-reference/l4/README.md), kept as its writer left it
+# ---------------------------------------------------------------------------
+
+import importlib.util  # noqa: E402
+
+
+def _load_l4():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "l4.py")
+    spec = importlib.util.spec_from_file_location("brightfield_conformance_l4", path)
+    module = importlib.util.module_from_spec(spec)
+    write_bytecode = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.dont_write_bytecode = write_bytecode
+    return module
+
+
+def _l4_operation(module, fn):
+    """l4.py's operations raise InvalidInputError for invalid input; here they return None."""
+
+    def run(inp):
+        try:
+            return fn(inp)
+        except module.InvalidInputError:
+            return None
+
+    return run
+
+
+_L4 = _load_l4()
+for _name, _fn in _L4.OPERATIONS.items():
+    assert _name not in OPERATIONS, _name
+    OPERATIONS[_name] = _l4_operation(_L4, _fn)
+
+
+# ---------------------------------------------------------------------------
 # §B.13 Vector file validation and JSON exact value matching
 # ---------------------------------------------------------------------------
 

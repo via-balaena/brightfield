@@ -45,10 +45,6 @@
       "reason": "Its vectors need tokenized documents and the activation store's schema; N8 is applied in L6 (docs/plan-spec-fixes.md) and the store format in L8."
     },
     {
-      "rule": "comparability.tokenizer-sections",
-      "reason": "Its vectors are tokenizer hashes, and how the sections are combined into the hashed value is P0-6b, settled in L4 (docs/plan-spec-fixes.md)."
-    },
-    {
       "rule": "comparability.tokenizer-settings",
       "reason": "It governs how a tool tokenizes, which brightfield-formats doesn't do; its referent is a capture test, with the Phase 0 code in L7 (docs/plan-spec-fixes.md)."
     },
@@ -63,6 +59,18 @@
     {
       "rule": "dict.subtract-b-dec-dims",
       "reason": "Its vectors validate dictionary manifests, which need the manifest schemas (docs/plan-spec-fixes.md, L6)."
+    },
+    {
+      "rule": "id.planted-model",
+      "reason": "Its model_revision and rev7 are the local weights hash, whose vectors are id.local-weights-hash's; its model_short and model_repo are composed identifiers, whose operations come in L5 (docs/plan-spec-fixes.md). Where the training is recorded is open with them (docs/open-questions.md, Left open by L4)."
+    },
+    {
+      "rule": "provenance.input-hash",
+      "reason": "Its vectors validate provenance's inputs, whose types come with P0-12b in L6 (docs/plan-spec-fixes.md); the hashes it names have their own vectors."
+    },
+    {
+      "rule": "comparability.corpus-hash",
+      "reason": "Its vectors validate a comparability key's corpus, whose shape comes with P0-13b in L6 (docs/plan-spec-fixes.md), and with P1-10a for a corpus that is a Hugging Face dataset; the content hash it names has its own vectors."
     }
   ]
 }

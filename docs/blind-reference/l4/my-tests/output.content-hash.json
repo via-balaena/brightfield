@@ -1,0 +1,253 @@
+{
+  "op": "output.content-hash",
+  "inputs": [
+    {
+      "entries": []
+    },
+    {
+      "entries": [
+        {
+          "path": "manifest.json",
+          "kind": "directory",
+          "link": false
+        },
+        {
+          "path": "manifest.json/ignored",
+          "kind": "file",
+          "link": false,
+          "data": "deadbeef"
+        },
+        {
+          "path": ".DS_Store",
+          "kind": "file",
+          "link": false,
+          "data": "00"
+        },
+        {
+          "path": ".git",
+          "kind": "directory",
+          "link": false
+        },
+        {
+          "path": ".git/broken",
+          "kind": "missing",
+          "link": true
+        },
+        {
+          "path": ".sock",
+          "kind": "other",
+          "link": false
+        },
+        {
+          "path": ".dlink",
+          "kind": "directory",
+          "link": true
+        },
+        {
+          "path": "empty_dir",
+          "kind": "directory",
+          "link": false
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "manifest.json",
+          "kind": "file",
+          "link": false,
+          "data": "7b7d"
+        },
+        {
+          "path": "dictionary.bfdict/weights.safetensors",
+          "kind": "file",
+          "link": true,
+          "data": "1020"
+        },
+        {
+          "path": "dictionary.bfdict/manifest.json",
+          "kind": "file",
+          "link": false,
+          "data": "7b22666f726d6174223a22626664696374227d"
+        },
+        {
+          "path": "dictionary.bfdict/.DS_Store",
+          "kind": "missing",
+          "link": true
+        },
+        {
+          "path": "dictionary.bfdict",
+          "kind": "directory",
+          "link": false
+        },
+        {
+          "path": "features.parquet",
+          "kind": "file",
+          "link": false,
+          "data": "50415231"
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "a",
+          "kind": "directory",
+          "link": false
+        },
+        {
+          "path": "a/b",
+          "kind": "file",
+          "link": false,
+          "data": "02"
+        },
+        {
+          "path": "a.b",
+          "kind": "file",
+          "link": false,
+          "data": "01"
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "a\\b",
+          "kind": "file",
+          "link": false,
+          "data": "ff"
+        },
+        {
+          "path": "a\u0000b",
+          "kind": "file",
+          "link": false,
+          "data": ""
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "dlink",
+          "kind": "directory",
+          "link": true
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "sub",
+          "kind": "directory",
+          "link": false
+        },
+        {
+          "path": "sub/missing_file",
+          "kind": "missing",
+          "link": true
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "fifo",
+          "kind": "other",
+          "link": false
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "d",
+          "kind": "directory",
+          "link": true
+        },
+        {
+          "path": "d/f",
+          "kind": "file",
+          "link": false,
+          "data": ""
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": ".d",
+          "kind": "directory",
+          "link": true
+        },
+        {
+          "path": ".d/f",
+          "kind": "file",
+          "link": false,
+          "data": ""
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "/abs",
+          "kind": "file",
+          "link": false,
+          "data": ""
+        }
+      ]
+    },
+    {
+      "entries": [
+        {
+          "path": "trail/",
+          "kind": "directory",
+          "link": false
+        }
+      ]
+    }
+  ],
+  "expected": [
+    {
+      "outcome": "accept",
+      "content_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "outcome": "accept",
+      "content_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "outcome": "accept",
+      "content_hash": "75a2fd86cd03071aa79985aee37e43f3b4fcde0d6ef47b63c7e42d7dd328cb82"
+    },
+    {
+      "outcome": "accept",
+      "content_hash": "ea334fb6bcde20bc0eb8c104d1b133d901d0519bcef4985bb2d8cc377502ce60"
+    },
+    {
+      "outcome": "accept",
+      "content_hash": "bf4ebe12bf6101d13188006c98c1d8879359d9548050c141c18174c9c18f3835"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    }
+  ]
+}

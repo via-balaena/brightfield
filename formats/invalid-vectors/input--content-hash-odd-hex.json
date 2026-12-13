@@ -1,0 +1,1 @@
+{"op": "output.content-hash", "vectors": [{"id": "a", "rules": ["output.content-hash"], "input": {"entries": [{"path": "a", "kind": "file", "link": false, "data": "f"}]}, "expected": {"outcome": "accept"}}]}

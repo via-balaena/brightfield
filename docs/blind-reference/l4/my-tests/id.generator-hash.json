@@ -1,0 +1,262 @@
+{
+  "op": "id.generator-hash",
+  "inputs": [
+    {
+      "text": "{\r\n  \"seed\": -0,\r\n  \"n_samples\": 9007199254740993,\r\n  \"samples_per_document\": 10.0,\r\n  \"noise_std\": 0.0000001,\r\n  \"d\": 2,\r\n  \"n_features\": 1,\r\n  \"magnitude\": {\"low\": 0.10000000149011612, \"high\": 1.50, \"kind\": \"uniform\"}\r\n}",
+      "tensors": [
+        {
+          "name": "sparsity",
+          "dtype": "F32",
+          "shape": [
+            1
+          ],
+          "data": "cdcc4c3e"
+        },
+        {
+          "name": "E",
+          "dtype": "F32",
+          "shape": [
+            1,
+            2
+          ],
+          "data": "0000803f00000000"
+        }
+      ]
+    },
+    {
+      "text": " [ ] ",
+      "tensors": []
+    },
+    {
+      "text": "{\"ok\": true}",
+      "tensors": [
+        {
+          "name": "zero_big",
+          "dtype": "F32",
+          "shape": [
+            9007199254740991,
+            9007199254740991,
+            0
+          ],
+          "data": ""
+        },
+        {
+          "name": "",
+          "dtype": "BF16",
+          "shape": [],
+          "data": "003c"
+        },
+        {
+          "name": "nan_negzero",
+          "dtype": "F32",
+          "shape": [
+            2
+          ],
+          "data": "000000800000c07f"
+        }
+      ]
+    },
+    {
+      "text": "{\"s\": \"\\uD83D\\uDE00\"}",
+      "tensors": []
+    },
+    {
+      "text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+      "tensors": []
+    },
+    {
+      "text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+      "tensors": []
+    },
+    {
+      "text": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+      "tensors": []
+    },
+    {
+      "text": "{\"s\": \"\\uD800\"}",
+      "tensors": []
+    },
+    {
+      "text": "{\"s\": \"\\uDC00\"}",
+      "tensors": []
+    },
+    {
+      "text": "{\"s\": \"\\uD800\\uD800\"}",
+      "tensors": []
+    },
+    {
+      "text": "{\"a\": 1, \"\\u0061\": 2}",
+      "tensors": []
+    },
+    {
+      "text": "{\"x\": 1e400}",
+      "tensors": []
+    },
+    {
+      "text": "\ufeff{}",
+      "tensors": []
+    },
+    {
+      "text": "{bad}",
+      "tensors": []
+    },
+    {
+      "encoder": {},
+      "tensors": []
+    },
+    {
+      "text": 123,
+      "tensors": []
+    },
+    {
+      "text": "{}",
+      "tensors": [
+        {
+          "name": "a",
+          "dtype": "F64",
+          "shape": [
+            1
+          ],
+          "data": "0000000000000000"
+        }
+      ]
+    },
+    {
+      "text": "{}",
+      "tensors": [
+        {
+          "name": "a",
+          "dtype": "F32",
+          "shape": [
+            2
+          ],
+          "data": "00000000"
+        }
+      ]
+    },
+    {
+      "text": "{}",
+      "tensors": [
+        {
+          "name": "a",
+          "dtype": "F32",
+          "shape": [
+            -1
+          ],
+          "data": ""
+        }
+      ]
+    },
+    {
+      "text": "{}",
+      "tensors": [
+        {
+          "name": "a",
+          "dtype": "F32",
+          "shape": [
+            true
+          ],
+          "data": "00000000"
+        }
+      ]
+    },
+    {
+      "text": "{}",
+      "tensors": [
+        {
+          "name": "dup",
+          "dtype": "BF16",
+          "shape": [
+            1
+          ],
+          "data": "0000"
+        },
+        {
+          "name": "dup",
+          "dtype": "BF16",
+          "shape": [
+            1
+          ],
+          "data": "0000"
+        }
+      ]
+    }
+  ],
+  "expected": [
+    {
+      "outcome": "accept",
+      "generator_hash": "d4584e3dfe21270058cdb97da8d4309a4f00fbec8018d87e9830b7fe4d083fa2",
+      "rev7": "d4584e3"
+    },
+    {
+      "outcome": "accept",
+      "generator_hash": "ef3d7163ebe935281a84ad538362c3f1b2e89502b65bd1e836ff63b5678ae1da",
+      "rev7": "ef3d716"
+    },
+    {
+      "outcome": "accept",
+      "generator_hash": "0eee763ffcde524442fd99742d9a4ee29c5ebdafcbd36cb9b0efaa9948d7f17c",
+      "rev7": "0eee763"
+    },
+    {
+      "outcome": "accept",
+      "generator_hash": "1ffbf486951f4b0d46934d06c007c222810e67048d58b981539502c75057c9c5",
+      "rev7": "1ffbf48"
+    },
+    {
+      "outcome": "accept",
+      "generator_hash": "7dbcfc42c2c672b22eca3b252237f8a833e818ee8a4f99ba56da1602c00e1d4c",
+      "rev7": "7dbcfc4"
+    },
+    {
+      "outcome": "accept",
+      "generator_hash": "d9462585d83bdd03ccec64ce7ed0b803253cb644f5cbc935a139d4fb328bd897",
+      "rev7": "d946258"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "outcome": "reject"
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    },
+    {
+      "invalid_input": true
+    }
+  ]
+}

@@ -1,0 +1,973 @@
+{
+  "op": "output.content-hash",
+  "vectors": [
+    {
+      "id": "store",
+      "rules": [
+        "output.content-hash",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "manifest.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b22666f726d6174223a2261637469766174696f6e2d73746f7265222c22666f726d61745f76657273696f6e223a22302e37222c2263726561746564223a22323032362d31322d31325431393a33303a30305a227d0a"
+          },
+          {
+            "path": "index.parquet",
+            "kind": "file",
+            "link": false,
+            "data": "5041523100010250415231"
+          },
+          {
+            "path": "shards",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "shards/000000.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+          },
+          {
+            "path": "shards/000001.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "202122232425262728292a2b2c2d2e2f"
+          }
+        ]
+      },
+      "expected": {
+        "content_hash": "ab035414a8cd9c6756b02779c3056598ce6c74db3742bef8bdfa8007637d5295",
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "manifest-differs",
+      "rules": [
+        "output.content-hash",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "manifest.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b22666f726d6174223a2261637469766174696f6e2d73746f7265222c22666f726d61745f76657273696f6e223a22302e37222c2263726561746564223a22323032362d31322d31325432303a34353a31325a227d0a"
+          },
+          {
+            "path": "index.parquet",
+            "kind": "file",
+            "link": false,
+            "data": "5041523100010250415231"
+          },
+          {
+            "path": "shards",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "shards/000000.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+          },
+          {
+            "path": "shards/000001.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "202122232425262728292a2b2c2d2e2f"
+          }
+        ]
+      },
+      "expected": {
+        "content_hash": "ab035414a8cd9c6756b02779c3056598ce6c74db3742bef8bdfa8007637d5295",
+        "outcome": "accept"
+      },
+      "note": "Same hash as store: the manifest.json directly in the directory is left out, so its created time doesn't change the hash (N10)."
+    },
+    {
+      "id": "no-manifest",
+      "rules": [
+        "output.content-hash",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "index.parquet",
+            "kind": "file",
+            "link": false,
+            "data": "5041523100010250415231"
+          },
+          {
+            "path": "shards",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "shards/000000.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+          },
+          {
+            "path": "shards/000001.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "202122232425262728292a2b2c2d2e2f"
+          }
+        ]
+      },
+      "expected": {
+        "content_hash": "ab035414a8cd9c6756b02779c3056598ce6c74db3742bef8bdfa8007637d5295",
+        "outcome": "accept"
+      },
+      "note": "Same hash as store."
+    },
+    {
+      "id": "manifest-is-a-directory",
+      "rules": [
+        "output.content-hash",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "index.parquet",
+            "kind": "file",
+            "link": false,
+            "data": "5041523100010250415231"
+          },
+          {
+            "path": "shards",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "shards/000000.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+          },
+          {
+            "path": "shards/000001.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "202122232425262728292a2b2c2d2e2f"
+          },
+          {
+            "path": "manifest.json",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "manifest.json/notes.txt",
+            "kind": "file",
+            "link": false,
+            "data": "78"
+          }
+        ]
+      },
+      "expected": {
+        "content_hash": "ab035414a8cd9c6756b02779c3056598ce6c74db3742bef8bdfa8007637d5295",
+        "outcome": "accept"
+      },
+      "note": "Same hash as store: the entry manifest.json is left out with everything under it, whatever it is."
+    },
+    {
+      "id": "dot-entries-left-out",
+      "rules": [
+        "output.content-hash",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "manifest.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b22666f726d6174223a2261637469766174696f6e2d73746f7265222c22666f726d61745f76657273696f6e223a22302e37222c2263726561746564223a22323032362d31322d31325431393a33303a30305a227d0a"
+          },
+          {
+            "path": "index.parquet",
+            "kind": "file",
+            "link": false,
+            "data": "5041523100010250415231"
+          },
+          {
+            "path": "shards",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "shards/000000.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+          },
+          {
+            "path": "shards/000001.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "202122232425262728292a2b2c2d2e2f"
+          },
+          {
+            "path": ".DS_Store",
+            "kind": "file",
+            "link": false,
+            "data": "0000000142756431"
+          },
+          {
+            "path": "shards/.DS_Store",
+            "kind": "file",
+            "link": false,
+            "data": "00"
+          },
+          {
+            "path": ".git",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": ".git/HEAD",
+            "kind": "file",
+            "link": false,
+            "data": "7265663a20726566732f68656164732f6d61696e0a"
+          },
+          {
+            "path": ".cache",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": ".cache/lock",
+            "kind": "missing",
+            "link": true
+          },
+          {
+            "path": ".socket",
+            "kind": "other",
+            "link": false
+          }
+        ]
+      },
+      "expected": {
+        "content_hash": "ab035414a8cd9c6756b02779c3056598ce6c74db3742bef8bdfa8007637d5295",
+        "outcome": "accept"
+      },
+      "note": "Same hash as store: an entry whose name starts with . is left out, with everything under it, at any depth, whatever it is."
+    },
+    {
+      "id": "nested-manifest-hashed",
+      "rules": [
+        "output.content-hash",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "manifest.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b22666f726d6174223a2261637469766174696f6e2d73746f7265222c22666f726d61745f76657273696f6e223a22302e37222c2263726561746564223a22323032362d31322d31325431393a33303a30305a227d0a"
+          },
+          {
+            "path": "index.parquet",
+            "kind": "file",
+            "link": false,
+            "data": "5041523100010250415231"
+          },
+          {
+            "path": "shards",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "shards/000000.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+          },
+          {
+            "path": "shards/000001.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "202122232425262728292a2b2c2d2e2f"
+          },
+          {
+            "path": "shards/manifest.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b22666f726d6174223a2261637469766174696f6e2d73746f7265222c22666f726d61745f76657273696f6e223a22302e37222c2263726561746564223a22323032362d31322d31325431393a33303a30305a227d0a"
+          }
+        ]
+      },
+      "expected": {
+        "content_hash": "e1708f3a38680f5b3ddd3777ad64d765a2573d0b634e0051fb96f933a92a9699",
+        "outcome": "accept"
+      },
+      "note": "Differs from store: only the manifest.json directly in the directory is left out."
+    },
+    {
+      "id": "uppercase-manifest-hashed",
+      "rules": [
+        "output.content-hash",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "index.parquet",
+            "kind": "file",
+            "link": false,
+            "data": "5041523100010250415231"
+          },
+          {
+            "path": "shards",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "shards/000000.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+          },
+          {
+            "path": "shards/000001.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "202122232425262728292a2b2c2d2e2f"
+          },
+          {
+            "path": "Manifest.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b22666f726d6174223a2261637469766174696f6e2d73746f7265222c22666f726d61745f76657273696f6e223a22302e37222c2263726561746564223a22323032362d31322d31325431393a33303a30305a227d0a"
+          }
+        ]
+      },
+      "expected": {
+        "content_hash": "25e7c5a9cc1b516c30108622b49efa2370cba31a00721f5fea5506374b3f1d54",
+        "outcome": "accept"
+      },
+      "note": "Differs from store: Manifest.json isn't manifest.json, so it is hashed. (The vector holds no manifest.json, so that it can be built on a filesystem that ignores case.)"
+    },
+    {
+      "id": "empty-directories-add-nothing",
+      "rules": [
+        "output.content-hash",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "manifest.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b22666f726d6174223a2261637469766174696f6e2d73746f7265222c22666f726d61745f76657273696f6e223a22302e37222c2263726561746564223a22323032362d31322d31325431393a33303a30305a227d0a"
+          },
+          {
+            "path": "index.parquet",
+            "kind": "file",
+            "link": false,
+            "data": "5041523100010250415231"
+          },
+          {
+            "path": "shards",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "shards/000000.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+          },
+          {
+            "path": "shards/000001.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "202122232425262728292a2b2c2d2e2f"
+          },
+          {
+            "path": "extra",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "shards/empty",
+            "kind": "directory",
+            "link": false
+          }
+        ]
+      },
+      "expected": {
+        "content_hash": "ab035414a8cd9c6756b02779c3056598ce6c74db3742bef8bdfa8007637d5295",
+        "outcome": "accept"
+      },
+      "note": "Same hash as store: a directory contributes nothing but the files under it."
+    },
+    {
+      "id": "link-to-file-followed",
+      "rules": [
+        "output.content-hash",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "manifest.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b22666f726d6174223a2261637469766174696f6e2d73746f7265222c22666f726d61745f76657273696f6e223a22302e37222c2263726561746564223a22323032362d31322d31325431393a33303a30305a227d0a"
+          },
+          {
+            "path": "index.parquet",
+            "kind": "file",
+            "link": false,
+            "data": "5041523100010250415231"
+          },
+          {
+            "path": "shards",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "shards/000000.safetensors",
+            "kind": "file",
+            "link": true,
+            "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+          },
+          {
+            "path": "shards/000001.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "202122232425262728292a2b2c2d2e2f"
+          }
+        ]
+      },
+      "expected": {
+        "content_hash": "ab035414a8cd9c6756b02779c3056598ce6c74db3742bef8bdfa8007637d5295",
+        "outcome": "accept"
+      },
+      "note": "Same hash as store: a link counts as the file it resolves to, under its own path."
+    },
+    {
+      "id": "file-renamed",
+      "rules": [
+        "output.content-hash",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "manifest.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b22666f726d6174223a2261637469766174696f6e2d73746f7265222c22666f726d61745f76657273696f6e223a22302e37222c2263726561746564223a22323032362d31322d31325431393a33303a30305a227d0a"
+          },
+          {
+            "path": "index.parquet",
+            "kind": "file",
+            "link": false,
+            "data": "5041523100010250415231"
+          },
+          {
+            "path": "shards",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "shards/000000.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+          },
+          {
+            "path": "shards/000002.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "202122232425262728292a2b2c2d2e2f"
+          }
+        ]
+      },
+      "expected": {
+        "content_hash": "7a5ce2de27ab3d502ee0af5167e913d9aef52e4bd88e28b25d1f606210fc67ef",
+        "outcome": "accept"
+      },
+      "note": "Differs from store: each file's path is hashed."
+    },
+    {
+      "id": "paths-sorted-by-bytes",
+      "rules": [
+        "output.content-hash",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "a",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "a/x",
+            "kind": "file",
+            "link": false,
+            "data": "31"
+          },
+          {
+            "path": "a-b",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "a-b/x",
+            "kind": "file",
+            "link": false,
+            "data": "32"
+          }
+        ]
+      },
+      "expected": {
+        "content_hash": "c28b5371cf5912a82161ffada6fe98993761abae50040595a28a714583886f65",
+        "outcome": "accept"
+      },
+      "note": "By the bytes of whole paths, a-b/x comes before a/x, since - (0x2D) is below / (0x2F); comparing names directory by directory puts a/x first."
+    },
+    {
+      "id": "path-not-ascii",
+      "rules": [
+        "output.content-hash",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "données",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "données/x",
+            "kind": "file",
+            "link": false,
+            "data": "31"
+          }
+        ]
+      },
+      "expected": {
+        "content_hash": "7849eea0e6dd107b3b0600b70ec7679d3e35306562380d0c519e0668bac0217c",
+        "outcome": "accept"
+      },
+      "note": "The path's byte length, 10, counts the U+00E9 as 2 bytes."
+    },
+    {
+      "id": "path-not-ascii-nfd",
+      "rules": [
+        "output.content-hash",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "données",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "données/x",
+            "kind": "file",
+            "link": false,
+            "data": "31"
+          }
+        ]
+      },
+      "expected": {
+        "content_hash": "b15d80aacb53e318e5f5cfa454b87da22847f2d117a4a23de2eca965c4578c20",
+        "outcome": "accept"
+      },
+      "note": "Differs from path-not-ascii: the same path with e and U+0301 for U+00E9, since paths are hashed as their bytes, with no Unicode normalization."
+    },
+    {
+      "id": "paths-sorted-by-utf8-bytes",
+      "rules": [
+        "output.content-hash",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "😀",
+            "kind": "file",
+            "link": false,
+            "data": "32"
+          },
+          {
+            "path": "",
+            "kind": "file",
+            "link": false,
+            "data": "31"
+          }
+        ]
+      },
+      "expected": {
+        "content_hash": "6fb6bd01e8e3a6254fdd6fc587ffe958a5bc97b987e11267ed3b2180d24c9316",
+        "outcome": "accept"
+      },
+      "note": "By UTF-8 bytes, U+E000 (EE 80 80) comes before U+1F600 (F0 9F 98 80); by UTF-16 code units, U+1F600 (D83D DE00) comes first."
+    },
+    {
+      "id": "empty",
+      "rules": [
+        "output.content-hash",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": []
+      },
+      "expected": {
+        "content_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "outcome": "accept"
+      },
+      "note": "No files: the hash covers nothing, so it is the SHA-256 of no bytes."
+    },
+    {
+      "id": "only-manifest",
+      "rules": [
+        "output.content-hash",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "manifest.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b22666f726d6174223a2261637469766174696f6e2d73746f7265222c22666f726d61745f76657273696f6e223a22302e37222c2263726561746564223a22323032362d31322d31325431393a33303a30305a227d0a"
+          }
+        ]
+      },
+      "expected": {
+        "content_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "outcome": "accept"
+      },
+      "note": "Same hash as empty."
+    },
+    {
+      "id": "link-to-directory-refused",
+      "rules": [
+        "output.content-hash"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "manifest.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b22666f726d6174223a2261637469766174696f6e2d73746f7265222c22666f726d61745f76657273696f6e223a22302e37222c2263726561746564223a22323032362d31322d31325431393a33303a30305a227d0a"
+          },
+          {
+            "path": "index.parquet",
+            "kind": "file",
+            "link": false,
+            "data": "5041523100010250415231"
+          },
+          {
+            "path": "shards",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "shards/000000.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+          },
+          {
+            "path": "shards/000001.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "202122232425262728292a2b2c2d2e2f"
+          },
+          {
+            "path": "more",
+            "kind": "directory",
+            "link": true
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "broken-link-refused",
+      "rules": [
+        "output.content-hash"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "manifest.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b22666f726d6174223a2261637469766174696f6e2d73746f7265222c22666f726d61745f76657273696f6e223a22302e37222c2263726561746564223a22323032362d31322d31325431393a33303a30305a227d0a"
+          },
+          {
+            "path": "index.parquet",
+            "kind": "file",
+            "link": false,
+            "data": "5041523100010250415231"
+          },
+          {
+            "path": "shards",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "shards/000000.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+          },
+          {
+            "path": "shards/000001.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "202122232425262728292a2b2c2d2e2f"
+          },
+          {
+            "path": "shards/000002.safetensors",
+            "kind": "missing",
+            "link": true
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "other-refused",
+      "rules": [
+        "output.content-hash"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "manifest.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b22666f726d6174223a2261637469766174696f6e2d73746f7265222c22666f726d61745f76657273696f6e223a22302e37222c2263726561746564223a22323032362d31322d31325431393a33303a30305a227d0a"
+          },
+          {
+            "path": "index.parquet",
+            "kind": "file",
+            "link": false,
+            "data": "5041523100010250415231"
+          },
+          {
+            "path": "shards",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "shards/000000.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+          },
+          {
+            "path": "shards/000001.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "202122232425262728292a2b2c2d2e2f"
+          },
+          {
+            "path": "socket",
+            "kind": "other",
+            "link": false
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "link-to-other-refused",
+      "rules": [
+        "output.content-hash"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "manifest.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b22666f726d6174223a2261637469766174696f6e2d73746f7265222c22666f726d61745f76657273696f6e223a22302e37222c2263726561746564223a22323032362d31322d31325431393a33303a30305a227d0a"
+          },
+          {
+            "path": "index.parquet",
+            "kind": "file",
+            "link": false,
+            "data": "5041523100010250415231"
+          },
+          {
+            "path": "shards",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "shards/000000.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+          },
+          {
+            "path": "shards/000001.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "202122232425262728292a2b2c2d2e2f"
+          },
+          {
+            "path": "shards/fifo",
+            "kind": "other",
+            "link": true
+          }
+        ]
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "parent-listed-after-child",
+      "rules": [
+        "output.content-hash",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "shards/000001.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "202122232425262728292a2b2c2d2e2f"
+          },
+          {
+            "path": "shards/000000.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+          },
+          {
+            "path": "shards",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "index.parquet",
+            "kind": "file",
+            "link": false,
+            "data": "5041523100010250415231"
+          },
+          {
+            "path": "manifest.json",
+            "kind": "file",
+            "link": false,
+            "data": "7b22666f726d6174223a2261637469766174696f6e2d73746f7265222c22666f726d61745f76657273696f6e223a22302e37222c2263726561746564223a22323032362d31322d31325431393a33303a30305a227d0a"
+          }
+        ]
+      },
+      "expected": {
+        "content_hash": "ab035414a8cd9c6756b02779c3056598ce6c74db3742bef8bdfa8007637d5295",
+        "outcome": "accept"
+      },
+      "note": "Same hash as store: an entry's parent may come after it in the array. A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.3.md, Directories in operations, point 4."
+    },
+    {
+      "id": "left-out-links-not-checked",
+      "rules": [
+        "output.content-hash",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "index.parquet",
+            "kind": "file",
+            "link": false,
+            "data": "5041523100010250415231"
+          },
+          {
+            "path": "shards",
+            "kind": "directory",
+            "link": false
+          },
+          {
+            "path": "shards/000000.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+          },
+          {
+            "path": "shards/000001.safetensors",
+            "kind": "file",
+            "link": false,
+            "data": "202122232425262728292a2b2c2d2e2f"
+          },
+          {
+            "path": "manifest.json",
+            "kind": "directory",
+            "link": true
+          },
+          {
+            "path": ".dlink",
+            "kind": "directory",
+            "link": true
+          },
+          {
+            "path": ".gone",
+            "kind": "missing",
+            "link": true
+          }
+        ]
+      },
+      "expected": {
+        "content_hash": "ab035414a8cd9c6756b02779c3056598ce6c74db3742bef8bdfa8007637d5295",
+        "outcome": "accept"
+      },
+      "note": "Same hash as store: an entry that is left out isn't checked, even a link to a directory or a broken link. A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.5.md, output.content-hash, point 2."
+    },
+    {
+      "id": "name-with-backslash",
+      "rules": [
+        "output.content-hash",
+        "hash.file-set"
+      ],
+      "input": {
+        "entries": [
+          {
+            "path": "a\\b",
+            "kind": "file",
+            "link": false,
+            "data": "31"
+          }
+        ]
+      },
+      "expected": {
+        "content_hash": "d88f8162d3d562a9fdad29834e82dd3cf726870cb8d00b9247fa4bd4858b3191",
+        "outcome": "accept"
+      },
+      "note": "A backslash is a character of a name, not a separator, so this entry has no parent. A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.3.md, Directories in operations, point 3."
+    }
+  ]
+}

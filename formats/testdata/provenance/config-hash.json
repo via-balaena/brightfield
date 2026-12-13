@@ -1,0 +1,399 @@
+{
+  "op": "provenance.config-hash",
+  "vectors": [
+    {
+      "id": "settings",
+      "rules": [
+        "provenance.config-hash"
+      ],
+      "input": {
+        "text": "{\"hook\":\"resid_post\",\"k\":32,\"layer\":6,\"lr\":0.0003}"
+      },
+      "expected": {
+        "config_hash": "b56c6ccfa78d939ef4c57f04866e3b719bed147c344fc1dc1943236716339260",
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "whitespace-and-order",
+      "rules": [
+        "provenance.config-hash"
+      ],
+      "input": {
+        "text": "{\n  \"lr\": 0.0003,\n  \"layer\": 6,\n  \"k\": 32,\n  \"hook\": \"resid_post\"\n}\n"
+      },
+      "expected": {
+        "config_hash": "b56c6ccfa78d939ef4c57f04866e3b719bed147c344fc1dc1943236716339260",
+        "outcome": "accept"
+      },
+      "note": "Same hash as settings."
+    },
+    {
+      "id": "number-written-otherwise",
+      "rules": [
+        "provenance.config-hash"
+      ],
+      "input": {
+        "text": "{\"hook\":\"resid_post\",\"k\":32,\"layer\":6,\"lr\":3e-4}"
+      },
+      "expected": {
+        "config_hash": "b56c6ccfa78d939ef4c57f04866e3b719bed147c344fc1dc1943236716339260",
+        "outcome": "accept"
+      },
+      "note": "Same hash as settings."
+    },
+    {
+      "id": "value-differs",
+      "rules": [
+        "provenance.config-hash"
+      ],
+      "input": {
+        "text": "{\"hook\":\"resid_post\",\"k\":64,\"layer\":6,\"lr\":0.0003}"
+      },
+      "expected": {
+        "config_hash": "63d40f81ac702c3ac9cc3901f8271ba6e7516a5b6b9aa9ad92c16e8f40727b0c",
+        "outcome": "accept"
+      },
+      "note": "Differs from settings in k only."
+    },
+    {
+      "id": "nested",
+      "rules": [
+        "provenance.config-hash"
+      ],
+      "input": {
+        "text": "{\"train\":{\"steps\":100,\"seeds\":[1,2]}}"
+      },
+      "expected": {
+        "config_hash": "623c31eeb351c53f79df5eafcfc2f16b2d8a1c26d0556322334b81cd1feb636e",
+        "outcome": "accept"
+      }
+    },
+    {
+      "id": "empty-object",
+      "rules": [
+        "provenance.config-hash"
+      ],
+      "input": {
+        "text": "{}"
+      },
+      "expected": {
+        "config_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "outcome": "accept"
+      },
+      "note": "The SHA-256 of the two bytes {}."
+    },
+    {
+      "id": "array",
+      "rules": [
+        "provenance.config-hash"
+      ],
+      "input": {
+        "text": "[]"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "The settings are an object."
+    },
+    {
+      "id": "string",
+      "rules": [
+        "provenance.config-hash"
+      ],
+      "input": {
+        "text": "\"k=32\""
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "not-json",
+      "rules": [
+        "provenance.config-hash"
+      ],
+      "input": {
+        "text": "{k: 32}"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "duplicate-key",
+      "rules": [
+        "provenance.config-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"k\":32,\"k\":64}"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "numbers-rounded",
+      "rules": [
+        "provenance.config-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"n\": 9007199254740993, \"z\": -0}"
+      },
+      "expected": {
+        "config_hash": "b3e074c73bc52b7de7f8d742e9600888b1cd4ccc8c67b1004e136c1b68fe3a94",
+        "outcome": "accept"
+      },
+      "note": "Numbers are read as the nearest f64, and -0 is written 0. A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.3.md, json.integer, point 3, and B.7.md, operation provenance.config-hash, point 1."
+    },
+    {
+      "id": "objects-32-deep",
+      "rules": [
+        "provenance.config-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
+      },
+      "expected": {
+        "config_hash": "4ac972d35fda4363b5846a4b76711d9c78e293e9d304073d34b6c1b962db31da",
+        "outcome": "accept"
+      },
+      "note": "32 levels counting the top-level object: a member's name adds no level. A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.3.md, json.canonical, point 2."
+    },
+    {
+      "id": "names-equal-once-unescaped",
+      "rules": [
+        "provenance.config-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"a\": 1, \"\\u0061\": 2}"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.3.md, json.canonical, point 3."
+    },
+    {
+      "id": "surrogate-pair",
+      "rules": [
+        "provenance.config-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"s\": \"\\uD83D\\uDE00\"}"
+      },
+      "expected": {
+        "config_hash": "f9949e1006d1ca22bc0b60ea94f09779f11a8f0a29bae250fc7ab313d879f5e7",
+        "outcome": "accept"
+      },
+      "note": "A pair of escaped surrogates is U+1F600. A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.3.md, json.canonical, point 4."
+    },
+    {
+      "id": "rounds-down-to-f64-max",
+      "rules": [
+        "provenance.config-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"x\": 1.79769313486231575e+308}"
+      },
+      "expected": {
+        "config_hash": "64c55aaa5fdffd5b3113057960dd9a7b674c0c8891527ea79e12694b81b8b80a",
+        "outcome": "accept"
+      },
+      "note": "A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.3.md, json.canonical, point 5."
+    },
+    {
+      "id": "byte-order-mark",
+      "rules": [
+        "provenance.config-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "﻿{}"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "The text starts with U+FEFF. A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.3.md, json.canonical, point 6."
+    },
+    {
+      "id": "carriage-returns",
+      "rules": [
+        "provenance.config-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\r\n}"
+      },
+      "expected": {
+        "config_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "outcome": "accept"
+      },
+      "note": "Same hash as empty-object: a carriage return is JSON whitespace. A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.3.md, json.canonical, point 7."
+    },
+    {
+      "id": "precomposed-and-decomposed-names",
+      "rules": [
+        "provenance.config-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"\\u00e9\": 1, \"e\\u0301\": 2}"
+      },
+      "expected": {
+        "config_hash": "a7962fb10dc1255be368ece9c22b2256605921dc6d0a8c9409d3ee406bcb86e5",
+        "outcome": "accept"
+      },
+      "note": "Two names: strings aren't normalized. A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.3.md, json.canonical, point 8."
+    },
+    {
+      "id": "control-escape",
+      "rules": [
+        "provenance.config-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"v\": \"\\u000B\"}"
+      },
+      "expected": {
+        "config_hash": "cba4d3681a09b1be933a71b1bdea68c02863c7cdcd43387d25923292e7c81d3c",
+        "outcome": "accept"
+      },
+      "note": "A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.3.md, json.canonical, point 9."
+    },
+    {
+      "id": "names-sorted-by-utf-16",
+      "rules": [
+        "provenance.config-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"\\uE000\": 1, \"\\uD83D\\uDE00\": 2}"
+      },
+      "expected": {
+        "config_hash": "28c95d1bbb2209223307e62f489020e8f9e0cfa16adf2daf6d88127a1e8dd22a",
+        "outcome": "accept"
+      },
+      "note": "U+1F600 (D83D DE00) sorts before U+E000 by UTF-16 code units. A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.3.md, json.canonical, point 10."
+    },
+    {
+      "id": "escaped-solidus",
+      "rules": [
+        "provenance.config-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"p\": \"\\/\"}"
+      },
+      "expected": {
+        "config_hash": "b5d135c400f200e2abbe966066e99bef3663b35b67b13a2dd85f0e00cdfdeec7",
+        "outcome": "accept"
+      },
+      "note": "A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.3.md, json.canonical, point 11."
+    },
+    {
+      "id": "numbers-written-as-ecmascript-does",
+      "rules": [
+        "provenance.config-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"a\": 1.0, \"b\": 1e-6, \"c\": 1e20}"
+      },
+      "expected": {
+        "config_hash": "66818b8d2aa1f4f70b724b57570e47a8b2572a4be31a6a6d26fdb8f605faeac9",
+        "outcome": "accept"
+      },
+      "note": "A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.3.md, json.canonical, point 12."
+    },
+    {
+      "id": "zero-with-huge-exponent",
+      "rules": [
+        "provenance.config-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"y\": -0.0e9999, \"z\": 0e500}"
+      },
+      "expected": {
+        "config_hash": "c152188a7188b5c97e8aa8a379977be925c745109f0b1a2d5234dde0d80297e8",
+        "outcome": "accept"
+      },
+      "note": "A reading the L4 blind writer listed: docs/blind-reference/l4/readings/later.md, point 1."
+    },
+    {
+      "id": "delete-and-c1-controls-as-themselves",
+      "rules": [
+        "provenance.config-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"d\": \"\\u007f\\u009F\"}"
+      },
+      "expected": {
+        "config_hash": "9fcc3feb4ebf7df6c4639a2eaae559bbafaaed21e0481f76c8efda4c6ec1f3b4",
+        "outcome": "accept"
+      },
+      "note": "U+007F and U+0080 to U+009F are written as themselves. A reading the L4 blind writer listed: docs/blind-reference/l4/readings/later.md, point 2."
+    },
+    {
+      "id": "environment-variable-name",
+      "rules": [
+        "provenance.config-hash"
+      ],
+      "input": {
+        "text": "{\"token_env\": \"HF_TOKEN\"}"
+      },
+      "expected": {
+        "config_hash": "484f87ea1f2bcf2e860c87168578c14b15e360ac3de12b78f33ed5f01ce31f9e",
+        "outcome": "accept"
+      },
+      "note": "A reading the L4 blind writer listed: docs/blind-reference/l4/readings/B.7.md, provenance.config-hash, point 1."
+    },
+    {
+      "id": "deeper-than-32",
+      "rules": [
+        "provenance.config-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
+      },
+      "expected": {
+        "outcome": "reject"
+      },
+      "note": "33 levels counting the top-level object."
+    },
+    {
+      "id": "nan",
+      "rules": [
+        "provenance.config-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"x\": NaN}"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    },
+    {
+      "id": "unpaired-surrogate",
+      "rules": [
+        "provenance.config-hash",
+        "json.canonical"
+      ],
+      "input": {
+        "text": "{\"s\": \"\\uD800\"}"
+      },
+      "expected": {
+        "outcome": "reject"
+      }
+    }
+  ]
+}

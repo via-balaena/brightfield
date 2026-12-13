@@ -1,0 +1,1 @@
+{"op": "id.local-weights-hash", "vectors": [{"id": "a", "rules": ["id.local-weights-hash"], "input": {"entries": [{"path": "sub/x", "kind": "file", "link": false, "data": ""}]}, "expected": {"outcome": "accept"}}]}

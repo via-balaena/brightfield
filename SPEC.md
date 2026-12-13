@@ -1,6 +1,6 @@
 # Brightfield — Genome-Style Mapping for Neural Networks
 
-**Status:** Draft v0.23 (see §17 changelog)
+**Status:** Draft v0.24 (see §17 changelog)
 **Formats:** normative definitions live in Appendix B, versioned separately (§5.5)
 **Language:** Rust, edition 2024, for everything users run. Python only in `scripts/`, where Rust has no reasonable equivalent (§5.4). Toolchain pinned in `rust-toolchain.toml` (candle-mi currently needs Rust 1.95+)
 **Primary dev workflow:** Claude Code
@@ -174,7 +174,7 @@ brightfield/
 |---|---|---|
 | Reference fixtures (logits and activations from a standard implementation) | Needs an independent reference implementation; a Rust-only cross-check against candle-transformers is tried first | 0 |
 | SAEBench evaluation of exported maps | SAEBench is a Python suite; reimplementing all of it isn't worth it | 1+ |
-| Converting third-party model files candle can't read (if any, e.g. InterpBench) | Format conversion only; skipped if candle reads them directly | 0, 4 |
+| Converting third-party model files to safetensors (e.g. InterpBench's), for candle or because a local model's identity covers only safetensors (§B.4.1) | Format conversion only; skipped when neither needs it | 0, 4 |
 | SMILES variants and chemical fingerprints (RDKit) | No mature Rust cheminformatics library | Appendix A |
 | Independent reference for conformance test vectors (§B.13): a vector counts only when this reference and `brightfield-formats` agree on it | Decided 2026-12-09: the reference is written in a second language, so it doesn't share the Rust implementation's library defaults. For example, serde_json writes `1e-7` and a raw `é` where Python's `json` writes `1e-07` and `\u00e9` by default | 0+ |
 | Independent reference for `goodhart-gate`'s conformance vectors (`crates/goodhart-gate/SPEC.md`, GQ8): a vector counts only when this reference and the crate agree on it | Decided 2026-12-11 (GQ8), for the reason of the row above. For example, Python's `json` accepts `NaN`, a repeated key and an unpaired surrogate by default, and the gate's contract refuses all three (its §3.2) | Before L3 |
@@ -209,7 +209,7 @@ Each stage reads and writes files on disk, so stages can be rerun independently.
 - **Evaluation stores:** KL recovery and KL-based statistics (§6.5) need every position of each document, in order, because `B_rest(h)` runs B's remaining layers from a full sequence of activations. Evaluation stores are captured with `--mode store --sampling none` on a separate, smaller evaluation corpus (default 500 documents), and are never shuffled. Commands that compute KL recovery refuse sampled or shuffled stores. Alternatively, `h_A` can be recomputed on the fly, one model at a time. For `diff-sae` and `crosscoder`, which use `h_B − h_A` directly, the evaluation stores follow the same precision rule as difference stores: both captured with `--capture-dtype f32 --dtype f32` (or an evaluation difference store), with the same `--allow-bf16-diff` exception. At 500 documents this is cheap.
 - **Statistics stores:** coverage statistics for `same-dict` and `match` (§6.5.3) need many documents but not full sequences. Any pair of stores with document IDs and identical sampling works (default: 20,000 documents); bf16 is fine here, since coverage doesn't depend on small activation differences.
 - **Inherited settings:** `--like <store>` and `--diff-against <store>` capture B on exactly the stored corpus, documents, positions, sampling, layers, hooks, and dtypes, read from that store's index and manifest; only the model changes.
-- **Paired stores for diffing:** diff methods that need both models' activations on the same tokens (`diff-sae`, `crosscoder`, KL recovery) read from two stores captured separately on the same corpus with the same tokenization and sampling. Stores record a corpus/sampling hash, and paired reads are joined on `(doc_id, token_pos)`; mismatched stores are rejected. This avoids loading two models into GPU memory at once.
+- **Paired stores for diffing:** diff methods that need both models' activations on the same tokens (`diff-sae`, `crosscoder`, KL recovery) read from two stores captured separately on the same corpus with the same tokenization and sampling. Stores record their corpus's hash and sampling (§B.9), and paired reads are joined on `(doc_id, token_pos)`; mismatched stores are rejected. This avoids loading two models into GPU memory at once.
 - **Shuffling:** training must not see tokens in document order. Store mode shuffles at shard level and within a large in-memory buffer; stream mode fills a buffer from many documents before sampling batches. Record buffer size and seed in provenance.
 - Support sampling for training stores (e.g. skip BOS, sample N tokens per doc), recorded in the manifest, and resuming an interrupted run.
 - Report "sequencing stats": tokens captured, storage size, activation norm distribution.
@@ -242,7 +242,7 @@ Each stage reads and writes files on disk, so stages can be rerun independently.
 - **Domain-grounded annotation (optional):** for models with a structured domain vocabulary (e.g. one token per gene in CellGemma, Appendix A), also score features against curated reference sets with **enrichment analysis**: take the domain tokens a feature fires on most strongly, test whether they over-represent any curated set (e.g. a Gene Ontology term or Reactome pathway) with a hypergeometric test, and apply FDR correction across all features × sets.
   - **Universe:** the background is the set of domain tokens that actually appear in the annotation corpus (e.g. genes present in the cell sentences), not the full vocabulary. Testing against all ~20,000 genes when the corpus only contains some of them inflates significance. Gene sets are intersected with the universe before testing, and sets left with fewer than a minimum size (default 10) are skipped.
   - **Top tokens:** a token counts as "top" for a feature if its mean activation at that token's positions ranks in the top N (default 100) or passes an activation threshold, recorded in provenance. A rank-based alternative (`--enrichment-method rank`, GSEA-style) tests the full ranked list instead of a cutoff. Reference sets are loaded from standard GMT files (`--gene-sets <file.gmt>`). Significant enrichments are stored alongside LLM labels in `annotations.parquet` and count as independent labels for flag `P` (§10.1).
-- Cache all requests by content hash; support budget limits (`--max-features`, `--max-spend`).
+- Cache all requests by a hash of the request; support budget limits (`--max-features`, `--max-spend`).
 - Record the exact explainer and scorer model IDs, prompt template versions, and sampling settings in provenance. Labels from different model or prompt versions are not mixed in one report without being marked.
 - Humans can override labels; overrides are stored separately and never overwritten.
 
@@ -347,7 +347,7 @@ The formats are defined normatively in **Appendix B** (§5.5). This section summ
 A directory with a manifest, dictionary weights, and Parquet tables for features, activating examples, annotations, and human overrides (§B.6.1).
 
 ### 7.2 Feature IDs
-`<model_short>@<rev7>/<layer>.<hook>/<dict_id>:<index>`, where `dict_id` is `<arch>-<width>-s<seed>-<hash12>` and `hash12` comes from a canonical hash of the dictionary's weights and of the encoder settings that change what it computes, so dictionaries that compute different things get different IDs unless their hashes collide (§B.4.2). Local models without a repository revision use a content hash of their weight files plus a `--model-name` alias; dictionaries trained on two models (diff-SAEs, crosscoders) use both model references (§B.4.3).
+`<model_short>@<rev7>/<layer>.<hook>/<dict_id>:<index>`, where `dict_id` is `<arch>-<width>-s<seed>-<hash12>` and `hash12` comes from a canonical hash of the dictionary's weights and of the encoder settings that change what it computes, so dictionaries that compute different things get different IDs unless their hashes collide (§B.4.2). Local models without a repository revision use the local weights hash of their files (§B.4.1) plus a `--model-name` alias; dictionaries trained on two models (diff-SAEs, crosscoders) use both model references (§B.4.3).
 
 Example: `gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-3f9a1c08b2d4:4821`
 
@@ -737,6 +737,11 @@ Brightfield builds on or interoperates with:
 
 ## 17. Changelog
 
+**v0.24**
+- Layer L4 of `docs/plan-spec-fixes.md`: the hash rules. Appendix B goes to formats 0.7 (§B.14). The owner's decisions behind it are in `docs/open-questions.md` (2026-12-12).
+- §5.4: a model file is converted to safetensors when candle can't read it, or when it is a local model's weights, since a local model's identity covers only safetensors.
+- §6.1 and §7.2 use Appendix B's hashes: a store records its corpus's hash (§B.9), and a local model is identified by the local weights hash of its files (§B.4.1).
+
 **v0.23**
 - The end of Phase 3 is a hard gate (owner, 2026-12-12). §11: Phase 4 starts only after a third review checkpoint, and after one run of Phase 3's go/no-go, on the code as it stands after that checkpoint's fixes, in which both modes meet both bars. When a mode's false discovery rate check fails, its QUAL may still ship labeled uncalibrated, at formats 0.x, but Phase 3 isn't accepted; its acceptance needs the check passed in full. A reassessment may change the approach and rerun. From the first run on, only the owner changes the check itself: its bars with α's value, `planted-v1`'s cases and don't-care rule, the modes and the variant types each can call, and the rule for estimates. Checkpoint 3 runs once the go/no-go has passed in full and Phase 3's milestone report records it. It reviews the whole core again and every section Phase 4's bullets name, against Phases 0–3, and the core formats are released as 1.0 after its Critical and Major findings are fixed. §3 and §12 follow.
 - No format changes.
@@ -918,7 +923,7 @@ Brightfield builds on or interoperates with:
 
 ## Appendix B. Formats specification (normative)
 
-**Formats version:** Draft 0.6, versioned separately from the rest of this spec (§B.2).
+**Formats version:** Draft 0.7, versioned separately from the rest of this spec (§B.2).
 **Scope:** file formats, identifiers, quality fields, and benchmark packages for mapping and diffing neural-network features.
 **Relationship to the tool:** this appendix is normative and independent of any implementation. The Brightfield tool described in the rest of this spec is one implementation; any program that reads and writes these formats and passes the conformance tests (§B.13) is conformant. When the formats reach 1.0, this appendix is published as a standalone document so other tools can adopt it without the rest of the spec.
 
@@ -944,29 +949,31 @@ The key words MUST, MUST NOT, SHOULD, and MAY are used as in RFC 2119.
 
 | `format` (§B.5) | Defined in | Version | Status |
 |---|---|---|---|
-| `activation-store` | §B.6.2 | 0.6 | core |
-| `bfdict` | §B.6.3 | 0.6 | core; crosscoder dictionaries provisional until Phase 4 |
-| `bfmap` | §B.6.1 | 0.6 | core |
-| `knockout-log` | §B.6.4 | 0.6 | core |
-| `fvf` | §B.11 | 0.9 | core; variant types first used in Phase 4 provisional until then |
-| `bench-package` | §B.12 | 0.6 | core |
-| `bench-results` | §B.12.3 | 0.6 | core |
-| `screen` | §B.6.5 | 0.6 | provisional until Phase 4 |
-| `pan-graph` | §B.6.6 | 0.6 | provisional until Phase 4 |
-| `invariance-report` | §B.6.7 | 0.6 | provisional until Phase 4 |
+| `activation-store` | §B.6.2 | 0.7 | core |
+| `bfdict` | §B.6.3 | 0.7 | core; crosscoder dictionaries provisional until Phase 4 |
+| `bfmap` | §B.6.1 | 0.7 | core |
+| `knockout-log` | §B.6.4 | 0.7 | core |
+| `fvf` | §B.11 | 0.10 | core; variant types first used in Phase 4 provisional until then |
+| `bench-package` | §B.12 | 0.7 | core |
+| `bench-results` | §B.12.3 | 0.7 | core |
+| `screen` | §B.6.5 | 0.7 | provisional until Phase 4 |
+| `pan-graph` | §B.6.6 | 0.7 | provisional until Phase 4 |
+| `invariance-report` | §B.6.7 | 0.7 | provisional until Phase 4 |
 
-- **Hash scheme:** the hashes and identifiers this appendix defines (§B.4, §B.9), and §B.3's rules for the JSON they hash (`json.integer`, `json.canonical`, `json.f32-exact`, `json.hashed-object`), form one hash scheme, with an integer version, currently `3`. The version changes whenever one of those rules changes what it computes. Every manifest records, as `hash_scheme` (§B.5), the version its hashes and IDs were computed with. Before 1.0, a formats bump may change the scheme, and with it the IDs of existing dictionaries and features. From 1.0, a scheme change is a MAJOR change of every format. `rule:version.hash-scheme-recorded`
+- **Hash scheme:** the hashes and identifiers this appendix defines (§B.3's file-set hash, §B.4, §B.5's content hash, §B.7's `config_hash`, §B.9), and §B.3's rules for the JSON they hash (`json.integer`, `json.canonical`, `json.f32-exact`, `json.hashed-object`), form one hash scheme, with an integer version, currently `4`. The version changes whenever one of those rules changes what it computes. Every manifest records, as `hash_scheme` (§B.5), the version its hashes and IDs were computed with. Before 1.0, a formats bump may change the scheme, and with it the IDs of existing dictionaries and features. From 1.0, a scheme change is a MAJOR change of every format. `rule:version.hash-scheme-recorded`
 
 ### B.3 Common conventions
 
-- **Text:** UTF-8, Unix line endings.
+- **Text:** UTF-8, Unix line endings. A file read as text, such as `generator.json` or `tokenizer.json`, is its bytes as UTF-8, with nothing removed, not even a byte-order mark, and is refused when they aren't UTF-8. `rule:text.utf8`
 - **Hashes** that this appendix defines: SHA-256, written as lowercase hex. Short forms use a prefix of the full hash; the length is stated wherever a short form is used.
 - **Timestamps:** RFC 3339 in UTC (e.g. `2026-12-09T19:30:00Z`).
 - **Floating point:** IEEE 754. Tensor dtypes use safetensors names (`F32`, `BF16`, ...).
 - **Integers in JSON:** a number with no fraction, no exponent and no minus sign on zero, from −9007199254740991 to 9007199254740991 (2^53 − 1), so that every implementation reads it exactly. `rule:json.integer`
 - **Canonical JSON:** where this appendix hashes JSON, it hashes the UTF-8 bytes of the value's canonical form, as RFC 8785 (the JSON Canonicalization Scheme) defines it: no whitespace; object members sorted by the UTF-16 code units of their names; strings and numbers written as ECMAScript writes them, so `-0` is written `0`, 10^−7 is written `1e-7`, and `é` is written as itself, not escaped. Hashed JSON has no duplicate member names, no unpaired surrogates, no number that rounds to an infinite f64, and no value nested more than 32 deep, counting the top-level value as depth 1. `rule:json.canonical`
 - **f32 values in JSON:** a value stored as an f32 is written as the exact f64 value of that f32, so 0.1 stored as an f32 is written `0.10000000149011612`. `rule:json.f32-exact`
-- **Hashed objects:** the objects whose contents this appendix hashes, the `encoder` of a dictionary (§B.6.3) and a synthetic generator's `generator.json` (§B.12.4), have no default values: each holds every key this appendix defines for it, and no other. A reader rejects one that lacks a key, or in which a key's value has the wrong form, as malformed. Otherwise it rejects one that holds a key this appendix doesn't define for it as unsupported, where §B.1 has readers ignore unknown fields elsewhere. Adding a key to a hashed object changes the hash scheme (§B.2). `rule:json.hashed-object`
+- **Hashed objects:** the `encoder` of a dictionary (§B.6.3) and a synthetic generator's `generator.json` (§B.12.4) have no default values: each holds every key this appendix defines for it, and no other. A reader rejects one that lacks a key, or in which a key's value has the wrong form, as malformed. Otherwise it rejects one that holds a key this appendix doesn't define for it as unsupported, where §B.1 has readers ignore unknown fields elsewhere. Adding a key to a hashed object changes the hash scheme (§B.2). `rule:json.hashed-object`
+- **File-set hash:** SHA-256 over a list of files, each with a path: for each file, in order of the UTF-8 bytes of the paths, the path's byte length (u64 little-endian) and bytes, the file's byte length (u64 little-endian), and the SHA-256 of the file's bytes, as its 32 bytes. A path is used as its UTF-8 bytes, with no Unicode normalization. Each file is hashed on its own, so the files can be hashed in parallel. There is no hash when a file can't be read. `rule:hash.file-set`
+- **Directories in operations** (§B.13): an operation's input gives a directory as an array of entries, each an object with exactly the keys `path`, `kind` and `link`, and `data` for a file. `path` is the entry's path relative to the directory: its names joined by `/`, each name non-empty and neither `.` nor `..`. `kind` is `file`, `directory`, `missing` (a symbolic link that resolves to nothing: its target doesn't exist or can't be reached, as in a loop of links) or `other` (anything else, such as a named pipe). `link` is true when the entry is a symbolic link, and its `kind` is then what the link resolves to. `data` is a file's bytes as lowercase hex, two digits for each byte. No two entries have the same path, a `missing` entry is a link, and the part of a path before its last `/`, when it has one, is the path of an entry of kind `directory` that isn't a link.
 - **Operations on JSON** (§B.13). Each result is `{"outcome": "reject"}`, or an object whose `outcome` is `"accept"`:
   - `json.canonicalize`: the input is an object with exactly one key, `text`, a string holding JSON text (RFC 8259). The text is carried as a string so that the vector file's own parser can't change it first. Each number in it is rounded to the nearest f64, ties to even, so `9007199254740993` becomes `9007199254740992`. The text is rejected when it isn't JSON or breaks rule `json.canonical`; otherwise the result's `canonical` is its canonical form, as a string.
   - `json.format-number`: the input is an object with exactly one key, `bits`: 8 lowercase hex digits, the bits of an f32 with the most significant first, or 16 for an f64. NaN and the infinities are rejected; otherwise the result's `canonical` is the number as canonical JSON writes it.
@@ -976,17 +983,21 @@ The key words MUST, MUST NOT, SHOULD, and MAY are used as in RFC 2119.
 
 ### B.4 Identifiers
 
-- **Names:** a `model_short`, an alias, a case ID (§B.12.1) and a truth-set package name are each a name: lowercase ASCII letters, digits, `.` and `-`, starting with a letter or a digit (`[a-z0-9][a-z0-9.-]*`). `rule:id.name`
+- **Names:** a `model_short`, an alias, a case ID (§B.12.1), the name of a planted model's directory (§B.4.1) and a truth-set package name are each a name: lowercase ASCII letters, digits, `.` and `-`, starting with a letter or a digit (`[a-z0-9][a-z0-9.-]*`). `rule:id.name`
 - **Numbers** in identifiers (a layer, a seed, an index, and a width or the `n` of a width written `<n>k`) are ASCII digits with no sign and no leading zero, except `0` itself, and are at most 9007199254740991 (2^53 − 1, as in §B.3). `rule:id.number`
 - **Malformed or unsupported:** a reader rejects an identifier that breaks any rule of this section as malformed. It rejects one that breaks none, but has an `arch`, a hook or a site this appendix doesn't define, as unsupported.
 
 #### B.4.1 Model reference
 `<model_short>@<rev7>`, where `rev7` is 7 lowercase hex characters. `rule:id.model-ref`
 - **Hub models:** `model_short` defaults to the repository name, which is the part of the repository ID after its last `/`, or the whole ID if it has none, with ASCII letters lowercased and every other character outside `[a-z0-9.-]` replaced by `-`, one for each Unicode code point, with no normalization first (e.g. `google/gemma-2-2b` → `gemma-2-2b`, `HuggingFaceTB/SmolLM2-135M` → `smollm2-135m`). If the result isn't a name, `--model-name` is required. `rule:id.model-short-from-repo` A user-supplied alias (`--model-name`) MAY replace it and is recorded in the manifest; an alias is a name. `rev7` is the first 7 characters of the repository revision, which is the full git commit ID: 40 lowercase hex characters, or 64 in a repository that uses SHA-256 object IDs. It is not one of this appendix's SHA-256 hashes. `rule:id.rev7-from-revision` The full repository ID and revision MUST be recorded in the comparability key (§B.9).
-- **Local models:** `--model-name` is required and becomes `model_short`. `rev7` is the first 7 hex characters of the **local weights hash**: SHA-256 over the model's weight files (`*.safetensors`, `*.bin`, `*.pth`, `*.pt`, `*.gguf`, and their index files) in the model directory, using paths relative to that directory with `/` as the separator, sorted by their UTF-8 bytes. Each file contributes its path length (u64 little-endian), its path, its byte length (u64 little-endian), and its bytes. The comparability key records `model_repo: "local:<model-name>"` and the full hash as `model_revision`.
-- **Synthetic models** (truth-set generators): `model_short` is the case ID, and `rev7` comes from the local weights hash rule applied to the case's `generator/` directory (all files in it).
+- **Local models:** `--model-name` is required and becomes `model_short`. `rev7` is the first 7 hex characters of the model directory's **local weights hash**: the file-set hash (§B.3) of its identity files, each with its name as its path. The comparability key records `model_repo: "local:<model-name>"` and the full hash as `model_revision`. `rule:id.local-weights-hash`
+- **Identity files:** `config.json`, `model.safetensors.index.json` if there is one, and each file whose name ends in `.safetensors` and doesn't start with `.`, all directly in the model directory. Nothing in a subdirectory, and no other file, is an identity file; weights in another format are converted to safetensors first (§5.4). The identity files are found by listing the directory, and names are compared as UTF-8 bytes, with no Unicode normalization and no case folding, even where the filesystem ignores case. A symbolic link counts as what it resolves to, as in a Hugging Face cache, where a snapshot's files are links to blobs. The hash is refused when there is no `config.json` or no identity file ending in `.safetensors`, when an entry with an identity file's name resolves to anything but a file, or when an identity file's name isn't UTF-8. `rule:id.local-files`
+- **Synthetic models** (truth-set generators): `model_short` is the case ID, and `rev7` is the first 7 hex characters of the **generator hash**: the weights hash of §B.4.2 computed over the tensors of `embedding.safetensors`, with the canonical JSON of `generator.json` in place of the `encoder`'s. No other file in `generator/` is read, and neither the whitespace and member order of `generator.json` nor the layout of `embedding.safetensors`, such as the order of its tensors, changes it. `rule:id.generator-hash`
+- **Planted models** (the models of a planted-difference case, §10.3): each is a local model directory in its case's `models/` (§B.12.1), and its `model_revision` is that directory's local weights hash, whose first 7 hex characters are its `rev7`, so a package's models are identified by the weights it ships, whether or not training them again would give the same weights (§7.4). Its `model_short` is `<case_id>-<model>` and its `model_repo` is `bench:<package>@<version>/<case_id>/<model>`, where `<package>@<version>` is the package's reference (§B.4.5) and `<model>`, a name (§B.4), is the name of the model's directory. How the models were trained is recorded in the package manifest's `provenance` (§B.7). `rule:id.planted-model`
 - **Operation `id.model-short`** (§B.13): the input is an object with exactly one key, `repo`, a string holding a repository ID. The result is `{"outcome": "accept", "model_short": …}` with the default `model_short`, or `{"outcome": "reject"}` when that isn't a name.
 - **Operation `id.rev7`** (§B.13): the input is an object with exactly one key, `revision`, a string. The result is `{"outcome": "accept", "rev7": …}` when the string is a full git commit ID as rule `id.rev7-from-revision` describes, or `{"outcome": "reject"}`.
+- **Operation `id.local-weights-hash`** (§B.13): the input is an object with exactly one key, `entries`, a directory (§B.3). The result is `{"outcome": "accept", "local_weights_hash": …, "rev7": …}`, the directory's local weights hash as 64 lowercase hex characters and its first 7, or `{"outcome": "reject"}` when rule `id.local-files` refuses the directory. A name that isn't UTF-8 can't be given in this input.
+- **Operation `id.generator-hash`** (§B.13): the input is an object with exactly two keys: `text`, a string holding the text of `generator.json`; and `tensors`, as in operation `dict.weights-hash` (§B.4.2). The result is `{"outcome": "reject"}` when the text isn't JSON or breaks rule `json.canonical`, with numbers read as operation `json.canonicalize` reads them; otherwise `{"outcome": "accept", "generator_hash": …, "rev7": …}`, the generator hash as 64 lowercase hex characters and its first 7. The operation checks neither rule `synth.config` nor rule `synth.tensors`.
 
 #### B.4.2 Dictionary ID
 `<arch>-<width>-s<seed>-<hash12>`: four parts joined by `-`, where `hash12` is 12 lowercase hex characters. `rule:id.dict-id`
@@ -995,8 +1006,8 @@ The key words MUST, MUST NOT, SHOULD, and MAY are used as in RFC 2119.
 - `seed`: training seed, or `0` for imported dictionaries without one.
 - `hash12`: the first 12 hex characters (48 bits) of the **weights hash**. The full hash is in the dictionary manifest. `rule:id.hash12` Collisions are improbable at any realistic number of dictionaries; the validator still checks the full hash and reports a collision as an error rather than changing the ID.
 
-**Weights hash:** SHA-256 over the dictionary's tensors and its `encoder` in a canonical form, so re-saving the same dictionary in the same dtype doesn't change it, and dictionaries that compute different things get different hashes. A dictionary re-saved in another dtype gets a different hash. Sort tensor names by their UTF-8 bytes. For each tensor, append, in order: the name's byte length (u64 little-endian) and bytes; the dtype name's byte length (u64 little-endian) and bytes; the rank (u64 little-endian); each dimension (u64 little-endian); the data's byte length (u64 little-endian) and its raw little-endian bytes. Then append the byte length (u64 little-endian) and bytes of the canonical JSON (§B.3) of the manifest's `encoder` object (§B.6.3), since it changes what the dictionary computes. Nothing else is hashed. `rule:dict.weights-hash`
-- **Operation `dict.weights-hash`** (§B.13): the input is an object with exactly two keys: `encoder`, an object; and `tensors`, an array of objects, each with exactly the keys `name`, a string; `dtype`, `F32` or `BF16`; `shape`, an array of integers from 0 to 2^53 − 1; and `data`, a string of lowercase hex digits holding the tensor's raw little-endian bytes, two digits for each byte, as many bytes as the shape and dtype require. No two tensors have the same name. The result is `{"outcome": "accept", "weights_hash": …, "hash12": …}`: the weights hash of those tensors and that `encoder`, as 64 lowercase hex characters, and its first 12. The operation checks neither the tensors (rule `dict.tensors`) nor the `encoder` (rule `dict.encoder`).
+**Weights hash:** SHA-256 over the dictionary's tensors and its `encoder` in a canonical form, so re-saving the same dictionary in the same dtype doesn't change it, and dictionaries that compute different things get different hashes. A dictionary re-saved in another dtype gets a different hash. Sort tensor names by their UTF-8 bytes. For each tensor, append, in order: the name's byte length (u64 little-endian) and bytes; the dtype name's byte length (u64 little-endian) and bytes; the rank (u64 little-endian); each dimension (u64 little-endian); the data's byte length (u64 little-endian) and its raw little-endian bytes, with the elements in row-major order (the last index varies fastest). Then append the byte length (u64 little-endian) and bytes of the canonical JSON (§B.3) of the manifest's `encoder` object (§B.6.3), since it changes what the dictionary computes. Nothing else is hashed. `rule:dict.weights-hash`
+- **Operation `dict.weights-hash`** (§B.13): the input is an object with exactly two keys: `encoder`, an object; and `tensors`, an array of objects, each with exactly the keys `name`, a string; `dtype`, `F32` or `BF16`; `shape`, an array of integers from 0 to 2^53 − 1; and `data`, a string of lowercase hex digits holding the tensor's raw little-endian bytes in row-major order, two digits for each byte, as many bytes as the shape and dtype require. No two tensors have the same name. The result is `{"outcome": "accept", "weights_hash": …, "hash12": …}`: the weights hash of those tensors and that `encoder`, as 64 lowercase hex characters, and its first 12. The operation checks neither the tensors (rule `dict.tensors`) nor the `encoder` (rule `dict.encoder`).
 
 #### B.4.3 Feature ID
 - **Single-model dictionaries:** `<model_ref>/<site>/<dict_id>:<index>`, e.g. `gemma-2-2b@a1b2c3d/12.resid_post/topk-16k-s42-3f9a1c08b2d4:4821`.
@@ -1040,8 +1051,12 @@ Every directory format (§B.6) and every standalone output has a manifest with a
 | `provenance` | object | §B.7 |
 | `comparability` | object | §B.9. Outputs that involve two models (difference stores, two-model dictionaries, FVF files) carry `comparability_a` and `comparability_b` instead. |
 | `licensing` | object | §B.8 |
+| `content_hash` | string | Directory formats only: the content hash (below), as 64 lowercase hex characters |
 
 Directory formats store it as `manifest.json`. Single-file outputs store it in a sidecar file named `<file>.json` (e.g. `inst.fvf.json`). Formats add their own fields alongside these.
+
+**Content hash:** the file-set hash (§B.3) of a directory's content files: each file under it, at any depth, with its path relative to the directory, its names joined by `/`. Left out, with everything under them, are the entry `manifest.json` directly in the directory and every entry, at any depth, whose name starts with `.`. A symbolic link counts as the file it resolves to. The hash is refused when an entry that isn't left out is a link to a directory, resolves to nothing, is neither a file nor a directory, or has a name that isn't UTF-8. There is no hash when a directory under it that isn't left out can't be listed. A writer computes it after writing every other file of the output, and a reader can recompute it. `rule:output.content-hash`
+- **Operation `output.content-hash`** (§B.13): the input is an object with exactly one key, `entries`, a directory (§B.3). The result is `{"outcome": "accept", "content_hash": …}`, as 64 lowercase hex characters, or `{"outcome": "reject"}` when rule `output.content-hash` refuses the directory.
 
 ### B.6 Output formats
 
@@ -1143,14 +1158,16 @@ One row per feature: `index`, `icc`, `within_set_p`, `sets_active`, `surface_for
 Every manifest's `provenance` object records:
 - `tool`, `tool_version`, `tool_git_hash`;
 - `command`: the command line with secrets removed;
-- `config_hash`;
+- `config_hash`: SHA-256 of the canonical JSON (§B.3) of the run's settings, an object. Which settings each command records is defined with the command. `rule:provenance.config-hash`
 - `seeds`;
 - `hardware` and `backend`;
-- `inputs`: each input file or model with its hash or revision;
+- `inputs`: each input, by its own identifier where it has one: a Hub model by its repository ID and revision, a local or planted model by its local weights hash and a synthetic one by its generator hash (§B.4.1), a dictionary by its `dict_id` and weights hash, and a truth-set package by its reference (§B.4.5); any other directory by its content hash (§B.5), and a single file by the SHA-256 of its bytes. `rule:provenance.input-hash`
 - for annotation: explainer and scorer model IDs and prompt template versions;
 - for script-produced files: script name and version.
 
 **Provenance MUST NOT contain secrets.** Where an environment variable was used, record its name, never its value.
+
+- **Operation `provenance.config-hash`** (§B.13): the input is an object with exactly one key, `text`, a string holding the settings as JSON text. The result is `{"outcome": "accept", "config_hash": …}`, as 64 lowercase hex characters, or `{"outcome": "reject"}` when the text isn't JSON, breaks rule `json.canonical`, or isn't an object.
 
 ### B.8 Licensing and redistribution
 
@@ -1170,13 +1187,15 @@ Every manifest's `comparability` object (or `comparability_a` and `comparability
 
 | Field | Meaning |
 |---|---|
-| `model_repo`, `model_revision` | Full repository ID and revision (§B.4.1 for local and synthetic models) |
+| `model_repo`, `model_revision` | Full repository ID and revision (§B.4.1 for local, synthetic and planted models) |
 | `layers`, `hooks` | Where activations were read (lists; single-layer outputs have one entry each) |
 | `capture_dtype` | Precision the model ran in during capture |
 | `quantization` | `none` or the method used |
-| `tokenizer_hash` | SHA-256 of the canonical JSON (§B.3) of the tokenizer's `model` (vocabulary and merges), `normalizer`, `pre_tokenizer`, `added_tokens` and `post_processor` sections from `tokenizer.json`. `rule:comparability.tokenizer-sections` Its `decoder`, `truncation` and `padding`, chat templates and other configuration are excluded: decoding doesn't change the token IDs a model receives, and truncation and padding are off (below). Null for synthetic models. |
-| `corpus` | `{id, hash, sampling}`; null for synthetic models |
+| `tokenizer_hash` | SHA-256 of the canonical JSON (§B.3) of an object holding the tokenizer's `model` (vocabulary and merges), `normalizer`, `pre_tokenizer`, `added_tokens` and `post_processor` sections from `tokenizer.json`. `rule:comparability.tokenizer-sections` The object has exactly those five keys, each holding the member of that name of the top-level object of `tokenizer.json`, or null when it has none. The hash is refused when the text of `tokenizer.json` (§B.3) isn't JSON, breaks rule `json.canonical`, or isn't an object. `rule:comparability.tokenizer-hash` The `decoder`, `truncation` and `padding` of `tokenizer.json`, chat templates and other configuration are excluded: decoding doesn't change the token IDs a model receives, and truncation and padding are off (below). Null for synthetic models. |
+| `corpus` | `{id, hash, sampling}`, where `hash` is the corpus's content hash (§B.5) when it is a directory, or the SHA-256 of its bytes when it is one file. `rule:comparability.corpus-hash` Null for synthetic models. |
 | `synthetic` | Whether activations came from a truth-set generator rather than a language model |
+
+- **Operation `comparability.tokenizer-hash`** (§B.13): the input is an object with exactly one key, `text`, a string holding the text of `tokenizer.json`. The result is `{"outcome": "accept", "tokenizer_hash": …}`, as 64 lowercase hex characters, or `{"outcome": "reject"}` when rule `comparability.tokenizer-hash` refuses it.
 
 **Tokenization:** a tool tokenizes with the tokenizer's truncation and padding off, and refuses a language model that has no `tokenizer.json`. `rule:comparability.tokenizer-settings`
 
@@ -1254,7 +1273,7 @@ Space-aligned here for readability; real files use tabs. Rows are excerpts, so t
 
 A `same-dict` file (Phase 2a):
 ```
-##fvf_version=0.9
+##fvf_version=0.10
 ##diff_mode=same-dict
 ##map_a=smollm2-135m@12ab34c/6.resid_post/topk-16k-s42-3f9a1c08b2d4
 ##model_b=smollm2-135m-instruct@56de78f
@@ -1277,7 +1296,7 @@ SHIFT  :640       :640       .      .     .       low_count              0.00000
 
 A `diff-sae` file (Phase 2b):
 ```
-##fvf_version=0.9
+##fvf_version=0.10
 ##diff_mode=diff-sae
 ##diff_dicts=smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s42-9c0d1e5a7f31,smollm2-135m@12ab34c~smollm2-135m-instruct@56de78f/6.resid_post/topk-4k-s43-77a0b2c4e9d6
 ##model_a=smollm2-135m@12ab34c
@@ -1307,7 +1326,7 @@ planted-v1.bench/
 └── cases/
     └── <case_id>/
         ├── case.json            # case type, models, layer/hook, task description
-        ├── models/              # model weights (safetensors) + config, or references; planted-diff cases include A, B, and the sham B′
+        ├── models/              # one local model directory (§B.4.1) per model, or a reference; planted-diff cases include A, B, and the sham B′
         ├── generator/           # synthetic cases only: the activation generator (weights + config)
         ├── truth/
         │   ├── features.parquet   # feature-recovery cases: index, direction (list<f32>), label
@@ -1352,6 +1371,16 @@ A `generator/` directory holds `generator.json` and `embedding.safetensors`, and
 - **Conformant implementation:** one whose result matches `expected` for every vector in the suite, and whose outputs pass the validator.
 
 ### B.14 Changelog
+
+**0.7** — The hash rules, with operations that test them (§B.13).
+- §B.3: the file-set hash covers each file's path, as its UTF-8 bytes, byte length and SHA-256, so files can be hashed in parallel, and there is none when a file can't be read. Nothing is removed from a file read as text, not even a byte-order mark. An operation's input can give a directory.
+- §B.4.1: a local model's identity files are `config.json`, `model.safetensors.index.json` and the `.safetensors` files directly in its directory whose names don't start with `.`, and its weights hash is their file-set hash; other files and subdirectories are left out, and a symbolic link counts as what it resolves to. A synthetic model's `rev7` comes from its generator hash, over `generator.json`'s canonical JSON and its tensors, so other files and formatting don't change it. A planted model is identified by the weights its package ships, its `model_repo` names the package, case and model, and its directory's name is a name (rule `id.name`).
+- §B.4.2: tensor elements are hashed in row-major order.
+- §B.5: a directory format's manifest records `content_hash`, the file-set hash of its files, leaving out the top-level `manifest.json` and entries whose names start with `.`; there is none when a directory under it that isn't left out can't be listed.
+- §B.7: `config_hash` is the SHA-256 of the canonical JSON of the run's settings, and each input is recorded by its own identifier or hash.
+- §B.9: the tokenizer hash covers one object holding the five sections, null for one `tokenizer.json` lacks, and is refused when the whole file breaks rule `json.canonical` or isn't an object. A corpus's `hash` is its content hash, or its file's SHA-256.
+- §B.12.1: a case's `models/` holds one local model directory per model, or a reference.
+- The hash scheme goes to `4` (§B.2), and covers the file-set, content and settings hashes. Every format's version goes up: FVF to 0.10 and the others to 0.7.
 
 **0.6** — The schemas of the content that gets hashed, with operations that test them (§B.13).
 - §B.3: a hashed object has no default values. It holds every key defined for it and no other: a reader rejects one that lacks a key, or holds a value of the wrong form, as malformed, and otherwise one with an unknown key as unsupported. Adding a key to one changes the hash scheme.

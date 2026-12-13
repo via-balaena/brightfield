@@ -547,6 +547,54 @@ pub const RETIRED: &[Retired] = &[
         version: "v0.22",
         was: r#"- **Phase 3:** on `planted-v1`, for `same-dict` and `diff-sae` separately, over the variant types each mode can call (`same-dict`: `SHIFT`, `DEL`; `diff-sae`: all), excluding don't-care regions: recall ≥ 0.7 among `PASS` calls, **and** the observed false discovery rate among `PASS` calls is at most 2α. If the false discovery rate check fails for a mode, that mode's QUAL ships labeled uncalibrated and its defaults are revisited."#,
     },
+    Retired {
+        finding: "P0-7, owner 2026-12-12",
+        pattern: r#"`\*\.bin`, `\*\.pth`, `\*\.pt`, `\*\.gguf`"#,
+        version: "v0.23",
+        was: r#"- **Local models:** `--model-name` is required and becomes `model_short`. `rev7` is the first 7 hex characters of the **local weights hash**: SHA-256 over the model's weight files (`*.safetensors`, `*.bin`, `*.pth`, `*.pt`, `*.gguf`, and their index files) in the model directory, using paths relative to that directory with `/` as the separator, sorted by their UTF-8 bytes. Each file contributes its path length (u64 little-endian), its path, its byte length (u64 little-endian), and its bytes. The comparability key records `model_repo: "local:<model-name>"` and the full hash as `model_revision`."#,
+    },
+    Retired {
+        finding: "P0-8, owner 2026-12-12",
+        pattern: r#"applied to the case's `generator/` directory \(all files in it\)"#,
+        version: "v0.23",
+        was: r#"- **Synthetic models** (truth-set generators): `model_short` is the case ID, and `rev7` comes from the local weights hash rule applied to the case's `generator/` directory (all files in it)."#,
+    },
+    Retired {
+        finding: "P0-6b",
+        pattern: r#"canonical JSON \(§B\.3\) of the tokenizer's `model`"#,
+        version: "v0.23",
+        was: r#"| `tokenizer_hash` | SHA-256 of the canonical JSON (§B.3) of the tokenizer's `model` (vocabulary and merges), `normalizer`, `pre_tokenizer`, `added_tokens` and `post_processor` sections from `tokenizer.json`. `rule:comparability.tokenizer-sections` Its `decoder`, `truncation` and `padding`, chat templates and other configuration are excluded: decoding doesn't change the token IDs a model receives, and truncation and padding are off (below). Null for synthetic models. |"#,
+    },
+    Retired {
+        finding: "P0-12a",
+        pattern: r#"^- `config_hash`;$"#,
+        version: "v0.23",
+        was: r#"- `config_hash`;"#,
+    },
+    Retired {
+        finding: "P0-12a, N10 owner 2026-12-12",
+        pattern: r#"each input file or model with its hash or revision"#,
+        version: "v0.23",
+        was: r#"- `inputs`: each input file or model with its hash or revision;"#,
+    },
+    Retired {
+        finding: "P0-7, owner 2026-12-12 (L4's fresh review)",
+        pattern: r#"content hash of their weight files"#,
+        version: "v0.23",
+        was: r#"Local models without a repository revision use a content hash of their weight files plus a `--model-name` alias; dictionaries trained on two models (diff-SAEs, crosscoders) use both model references (§B.4.3)."#,
+    },
+    Retired {
+        finding: "N10, owner 2026-12-12 (L4's fresh review)",
+        pattern: r#"corpus/sampling hash"#,
+        version: "v0.23",
+        was: r#"Stores record a corpus/sampling hash, and paired reads are joined on `(doc_id, token_pos)`; mismatched stores are rejected."#,
+    },
+    Retired {
+        finding: "P0-12a (L4's fresh review): the run's settings are hashed too",
+        pattern: r#"the objects whose contents this appendix hashes"#,
+        version: "v0.23",
+        was: r#"- **Hashed objects:** the objects whose contents this appendix hashes, the `encoder` of a dictionary (§B.6.3) and a synthetic generator's `generator.json` (§B.12.4), have no default values:"#,
+    },
 ];
 
 /// Values compare as written, except that a comma between digits is a thousands separator

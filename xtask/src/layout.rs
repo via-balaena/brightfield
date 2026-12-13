@@ -17,6 +17,7 @@ const NOT_ROOT: &[(&str, &str)] = &[
         "a directory inside a truth-set package (§B.12.4)",
     ),
     ("truth", "a directory inside a truth-set package (§B.12)"),
+    ("models", "a directory inside a truth-set package (§B.12.1)"),
 ];
 
 /// Top-level names in the first code block after the `## 5. ` heading.

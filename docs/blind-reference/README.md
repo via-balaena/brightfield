@@ -2,6 +2,8 @@
 
 `scripts/conformance/check.py` was written by a model given only a brief and Appendix B. The brief told it to read nothing else, and its report says it didn't (`REPORT.md`). This folder holds what that writer was given and what it wrote, except its Python, and the patch the layer's fresh review led to. N1 in `docs/open-questions.md` is the decision behind it.
 
+`scripts/conformance/l4.py`, which `check.py` loads for L4's operations, was written the same way in a second run; `l4/` holds that run's record.
+
 ## The run
 
 - **Writer:** Gemini 4 Carbon at thinking level High, in Antigravity, run by the owner on 2026-12-12.
@@ -14,7 +16,7 @@
   - `readings/`, with 75 points: 8 in §B.2, 14 in §B.3, 24 in §B.4, 10 in §B.6, 7 in §B.12, 10 in §B.13 and 2 in `later.md`. Each point names two or three readings and an input on which they differ.
   - `REPORT.md`.
   - `my-tests/`: 13 vector files with 92 vectors, and 17 invalid files.
-  - `check.py`, SHA-256 `7f0dd74339a017b538fd2b8438dec37c3bf98ada7e9bb8f9e067e597e200c71f`. `scripts/conformance/check.py` is that file with `check-py.patch` applied (below).
+  - `check.py`, SHA-256 `7f0dd74339a017b538fd2b8438dec37c3bf98ada7e9bb8f9e067e597e200c71f`. `scripts/conformance/check.py` is that file with `check-py.patch` applied (below), and, from L4, a section that loads `l4.py` (`l4/README.md`).
   - `build_tests.py`, which generated `my-tests/` (SHA-256 `879911fc9988e75f95ecf5007db9e8495df4940a647c29b747ce0a6fef318163`). It isn't kept, because §5.4 puts Python only under `scripts/`.
 
 ## First run
@@ -52,7 +54,7 @@ The layer's fresh review (two reviewers, at `a07f838`) found four defects in the
 - Its six regular expressions end in `$` and are called with `.match`. Python's `$` also matches just before a final newline, so an `arch`, a name, a site, an integer or a rule ID followed by a newline passed. This reached L2's operations as well as L3's.
 - `dict.check-tensors` with an `arch` or `objective` that isn't a string, and `dict.encode` with an `encoder.arch` that isn't one, crashed it with a `TypeError` instead of giving invalid input.
 
-The owner approved patching it here rather than returning it to the writer. `check-py.patch` holds the whole change: `\Z` for `$` in the six expressions, and three `is_str` checks on two lines. The vectors and invalid files that catch each defect were added with it: the vectors whose IDs end in `trailing-newline`, in `dict/check-encoder.json`, `id/parse-feature.json`, `id/package-ref.json` and `json/read-integer.json`, `shape--rule-trailing-newline.json`, and `input--check-tensors-arch-not-a-string.json`, `input--check-tensors-objective-not-a-string.json` and `input--encode-arch-not-a-string.json`. On them, the original reported 7 mismatches, accepted `shape--rule-trailing-newline.json` and crashed on the other three; the patched file and the Rust agree.
+The owner approved patching it here rather than returning it to the writer. `check-py.patch` holds the whole change to the writer's code: `\Z` for `$` in the six expressions, and three `is_str` checks on two lines. The vectors and invalid files that catch each defect were added with it: the vectors whose IDs end in `trailing-newline`, in `dict/check-encoder.json`, `id/parse-feature.json`, `id/package-ref.json` and `json/read-integer.json`, `shape--rule-trailing-newline.json`, and `input--check-tensors-arch-not-a-string.json`, `input--check-tensors-objective-not-a-string.json` and `input--encode-arch-not-a-string.json`. On them, the original reported 7 mismatches, accepted `shape--rule-trailing-newline.json` and crashed on the other three; the patched file and the Rust agree.
 
 Reverting any one of the patch's nine changes makes `check.py formats/testdata` or `check.py --invalid formats/invalid-vectors` fail.
 
