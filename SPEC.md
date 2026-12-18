@@ -1,6 +1,6 @@
 # Brightfield — Genome-Style Mapping for Neural Networks
 
-**Status:** Draft v0.25 (see §17 changelog)
+**Status:** Draft v0.26 (see §17 changelog)
 **Formats:** normative definitions live in Appendix B, versioned separately (§5.5)
 **Language:** Rust, edition 2024, for everything users run. Python only in `scripts/`, where Rust has no reasonable equivalent (§5.4). Toolchain pinned in `rust-toolchain.toml` (candle-mi currently needs Rust 1.95+)
 **Primary dev workflow:** Claude Code
@@ -102,7 +102,6 @@ brightfield/
 │   ├── brightfield-pan/       # pan-dictionary assembly (§10.4)
 │   ├── brightfield-bench/     # truth sets, planted-difference pairs, scoring (§10.3)
 │   ├── brightfield-graph/     # attribution graphs (Phase 5)
-│   ├── goodhart-gate/         # a gate between an optimizer and its held-out evaluations; its own spec and version (§5.5)
 │   └── brightfield-cli/       # `brightfield` binary
 ├── xtask/                     # repository checks of this file (`cargo xtask check`; xtask/src/main.rs lists them)
 ├── formats/                   # JSON schemas (formats/schemas/), conformance vectors (formats/testdata/), invalid vector files (formats/invalid-vectors/), rules still without vectors (formats/pending.json)
@@ -177,7 +176,6 @@ brightfield/
 | Converting third-party model files to safetensors (e.g. InterpBench's), for candle or because a local model's identity covers only safetensors (§B.4.1) | Format conversion only; skipped when neither needs it | 0, 4 |
 | SMILES variants and chemical fingerprints (RDKit) | No mature Rust cheminformatics library | Appendix A |
 | Independent reference for conformance test vectors (§B.13): a vector counts only when this reference and `brightfield-formats` agree on it | Decided 2026-12-09: the reference is written in a second language, so it doesn't share the Rust implementation's library defaults. For example, serde_json writes `1e-7` and a raw `é` where Python's `json` writes `1e-07` and `\u00e9` by default | 0+ |
-| Independent reference for `goodhart-gate`'s conformance vectors (`crates/goodhart-gate/SPEC.md`, GQ8): a vector counts only when this reference and the crate agree on it | Decided 2026-12-11 (GQ8), for the reason of the row above. For example, Python's `json` accepts `NaN`, a repeated key and an unpaired surrogate by default, and the gate's contract refuses all three (its §3.2) | Before L3 |
 
 - **The boundary is files, never code:** Python reads and writes the same Parquet, safetensors, JSON, and text files Brightfield uses. Brightfield never calls Python, embeds it, or shells out to it. `cargo build`, `cargo test`, and the `brightfield` binary work on a machine with no Python installed; script outputs that tests need are committed as fixtures.
 - **Every script is justified:** `scripts/README.md` lists each script, what it produces, and what Rust lacks. When a Rust replacement becomes reasonable, the script is removed.
@@ -193,7 +191,7 @@ The formats, quality fields, and truth sets are meant to outlive any one tool, a
 - **All other `brightfield-*` crates use `brightfield-formats`** for every file they read or write; no `brightfield-*` crate writes a format by hand.
 - **Truth sets are released as standalone data packages** (§B.12): versioned, with their own licenses and a documented scoring protocol, so any tool can be scored against them, not just Brightfield.
 - **Conformance:** `formats/` holds the conformance vectors and the JSON Schemas (§B.13). `brightfield validate <path>` checks any output with `brightfield-formats`' validator, which decides where a schema can't (§B.13).
-- **`goodhart-gate` stands apart too** (owner, 2026-12-11). It is meant to be the only way that an agent which changes models, and keeps the changes that score better, learns how they score on held-out evaluations. Whether it is depends on how it is deployed. It answers with coarse decisions, counts and caps the submissions, and logs everything for people. It has its own spec and version, `crates/goodhart-gate/SPEC.md`, and depends on no Brightfield crate, so that it can move to its own repository. Its code is in the same crate, and an independent Python reference, `scripts/goodhart-gate/check.py` (§5.4), checks its conformance vectors.
+- **`goodhart-gate` stands apart too** (owner, 2026-12-11), in its own repository, github.com/via-balaena/goodhart-gate (owner, 2026-12-17). It is a gate between an optimizer and its held-out evaluations. Its spec, version, code, conformance vectors and open questions (GQ-numbered) are there.
 
 ## 6. Pipeline stages
 
@@ -736,6 +734,10 @@ Brightfield builds on or interoperates with:
 | Ripple-65B Preview (Ricursive Intelligence, Dec 2026; huggingface.co/ricursiveAI/Ripple-65B-Preview; ricursive.com/ripple) | Open-weight dense 65B model with a 1,048,576-token context, released in BF16 and NVFP4, with a BF16 base model | Example target model (§3) |
 
 ## 17. Changelog
+
+**v0.26**
+- `goodhart-gate` moved to its own repository, github.com/via-balaena/goodhart-gate, as it stood at commit `7aabf8c` (owner, 2026-12-17). §5: its line leaves the tree. §5.4: its row leaves the table, and `scripts/goodhart-gate/check.py` leaves `scripts/`. §5.5: its entry points to that repository.
+- No format changes.
 
 **v0.25**
 - Layer L5 of `docs/plan-spec-fixes.md`: composed identifiers and references. Appendix B goes to formats 0.8 (§B.14). The owner's decisions behind it are in `docs/open-questions.md` (2026-12-12).

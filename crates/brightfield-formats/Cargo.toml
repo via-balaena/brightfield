@@ -11,7 +11,7 @@ publish = false
 # dependency-tree step checks for the crate names its comment lists.
 [dependencies]
 # SHA-256 for the weights hash (SPEC.md §B.4.2); §5.5 lists sha2 among this crate's light
-# dependencies, and the workspace already locks it for goodhart-gate.
+# dependencies.
 sha2 = "0.11"
 
 [dev-dependencies]
