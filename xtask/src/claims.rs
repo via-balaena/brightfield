@@ -649,6 +649,24 @@ pub const RETIRED: &[Retired] = &[
         version: "v0.24",
         was: r#"| `FEATURE_A`, `FEATURE_B` | Feature IDs (short form allowed); `.` if absent; comma-separated for the multi-feature side of `SPLIT` / `MERGE`. In `same-dict` files both columns hold the same A-dictionary feature. In `DIFF` rows, `FEATURE_A` is `.` and `FEATURE_B` is the diff latent's ID (§B.4.3). |"#,
     },
+    Retired {
+        finding: "owner, 2026-12-17 (goodhart-gate moved to its own repository)",
+        pattern: r#"── goodhart-gate/"#,
+        version: "v0.25",
+        was: r#"│   ├── goodhart-gate/         # a gate between an optimizer and its held-out evaluations; its own spec and version (§5.5)"#,
+    },
+    Retired {
+        finding: "owner, 2026-12-17 (goodhart-gate moved to its own repository)",
+        pattern: r#"Independent reference for `goodhart-gate`"#,
+        version: "v0.25",
+        was: r#"| Independent reference for `goodhart-gate`'s conformance vectors (`crates/goodhart-gate/SPEC.md`, GQ8): a vector counts only when this reference and the crate agree on it | Decided 2026-12-11 (GQ8), for the reason of the row above. For example, Python's `json` accepts `NaN`, a repeated key and an unpaired surrogate by default, and the gate's contract refuses all three (its §3.2) | Before L3 |"#,
+    },
+    Retired {
+        finding: "owner, 2026-12-17 (goodhart-gate moved to its own repository)",
+        pattern: r#"(crates|scripts)/goodhart-gate"#,
+        version: "v0.25",
+        was: r#"- **`goodhart-gate` stands apart too** (owner, 2026-12-11). It is meant to be the only way that an agent which changes models, and keeps the changes that score better, learns how they score on held-out evaluations. Whether it is depends on how it is deployed. It answers with coarse decisions, counts and caps the submissions, and logs everything for people. It has its own spec and version, `crates/goodhart-gate/SPEC.md`, and depends on no Brightfield crate, so that it can move to its own repository. Its code is in the same crate, and an independent Python reference, `scripts/goodhart-gate/check.py` (§5.4), checks its conformance vectors."#,
+    },
 ];
 
 /// Values compare as written, except that a comma between digits is a thousands separator
