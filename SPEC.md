@@ -191,7 +191,7 @@ The formats, quality fields, and truth sets are meant to outlive any one tool, a
 - **All other `brightfield-*` crates use `brightfield-formats`** for every file they read or write; no `brightfield-*` crate writes a format by hand.
 - **Truth sets are released as standalone data packages** (§B.12): versioned, with their own licenses and a documented scoring protocol, so any tool can be scored against them, not just Brightfield.
 - **Conformance:** `formats/` holds the conformance vectors and the JSON Schemas (§B.13). `brightfield validate <path>` checks any output with `brightfield-formats`' validator, which decides where a schema can't (§B.13).
-- **`goodhart-gate` stands apart too** (owner, 2026-12-11), in its own repository, github.com/via-balaena/goodhart-gate (owner, 2026-12-17). It is a gate between an optimizer and its held-out evaluations. Its spec, version, code, conformance vectors and open questions (GQ-numbered) are there.
+- **`goodhart-gate` stands apart too** (owner, 2026-12-11), in its own repository, github.com/via-balaena/goodhart-gate (owner, 2026-12-17). It is a gate between an optimizer and its held-out evaluations.
 
 ## 6. Pipeline stages
 
@@ -736,7 +736,7 @@ Brightfield builds on or interoperates with:
 ## 17. Changelog
 
 **v0.26**
-- `goodhart-gate` moved to its own repository, github.com/via-balaena/goodhart-gate, as it stood at commit `7aabf8c` (owner, 2026-12-17). §5: its line leaves the tree. §5.4: its row leaves the table, and `scripts/goodhart-gate/check.py` leaves `scripts/`. §5.5: its entry points to that repository.
+- `goodhart-gate` moved to its own repository, github.com/via-balaena/goodhart-gate, from commit `7aabf8c` (owner, 2026-12-17). `crates/goodhart-gate/` and `scripts/goodhart-gate/` leave this repository. §5: its line leaves the tree. §5.4: its row leaves the table. §5.5: its entry names that repository, and the rest of the old entry is cut.
 - No format changes.
 
 **v0.25**
